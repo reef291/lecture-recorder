@@ -127,7 +127,8 @@ audio{width:100%;height:36px}
     <div class="row"><span class="saved-check">✓</span><h2>ההקלטה של היום נשמרה</h2></div>
     <p class="hint" id="doneWhere"></p>
     <button class="btn primary wide" id="doneGo" type="button"></button>
-    <p class="hint">במחברת שנפתחת: לוחצים <b>הוספת מקור</b> ← <b>העלאה</b> ← נכנסים לתיקייה שבחרת ← בוחרים את הקבצים של היום. אחר כך כותבים: <b>"סכם את היום"</b>.</p>
+    <p class="hint">הכפתור פותח גם את המחברת וגם את התיקייה עם הקבצים. גוררים את הקבצים של היום מהתיקייה לתוך המחברת, וכותבים: <b>"סכם את היום"</b>.</p>
+    <button class="btn" id="doneFolder" type="button">📂 פתח את התיקייה עם הקבצים</button>
     <button class="btn" id="doneBack" type="button">חזרה למסך הראשי</button>
   </section>
 
@@ -152,8 +153,9 @@ audio{width:100%;height:36px}
   <!-- History -->
   <section class="card" id="histCard">
     <h2>ההקלטות שלי</h2>
-    <div class="path" id="folderPath"></div>
+    <button class="btn primary" id="openFolderBtn" type="button">📂 פתח את תיקיית ההקלטות</button>
     <p class="hint" id="folderHint"></p>
+    <div class="path" id="folderPath" hidden></div>
     <div class="hist" id="hist"></div>
   </section>
 
@@ -232,7 +234,7 @@ async function loadFolder(){
   $("setupFolder").hidden = !!dir || !window.showDirectoryPicker;
   $("nbBadge").hidden = !!dir;
   $("folderPath").textContent = dir ? `שולחן העבודה ← ${dir.name}` : "עדיין לא נבחרה תיקייה. בינתיים הקבצים יורדים לתיקיית הורדות.";
-  $("folderHint").textContent = dir ? `כדי להגיע לשם מהר: בשולחן העבודה יש תיקייה בשם "${dir.name}". קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים לבד, כדי לא למלא את המחשב.` : "";
+  $("folderHint").textContent = dir ? `קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים לבד, כדי לא למלא את המחשב.` : "";
   renderHistory();
 }
 async function grant(){ if(!dir) return false; if (dirOk) return true; try { dirOk = (await dir.requestPermission({mode:"readwrite"}))==="granted" } catch(e){} return dirOk }
@@ -279,7 +281,7 @@ async function renderHistory(){
       row.append(n, open); el.appendChild(row);
     }
     const go=document.createElement("button"); go.className="btn small primary"; go.type="button";
-    const nb = currentNb(); go.textContent = nb ? `פתח את "${nb.name}" כדי להעלות` : "חבר מחברת כדי להעלות";
+    const nb = currentNb(); go.textContent = nb ? `📒 פתח את "${nb.name}" + התיקייה` : "חבר מחברת כדי להעלות";
     go.onclick = () => openNotebook(k); el.appendChild(go);
     box.appendChild(el);
   }
@@ -312,11 +314,12 @@ $("nbSave").onclick = e => act(e.currentTarget, async () => {
   $("nbUrl").value=""; $("nbName").value=""; say("");
   setTimeout(()=>{ $("nbAdd").hidden=true; renderNotebooks(); renderHistory(); $("nbList").classList.add("flash") }, 900);
 }, "המחברת נשמרה והיא ברירת המחדל", "הכתובת לא נכונה – העתק אותה משורת הכתובת של המחברת (מתחילה ב-https://notebook.google.com/)");
+function openFolder(){ location.href = "lecturefolder:open"; toast("✓ פותח את תיקיית ההקלטות") }
 function openNotebook(day){
   const nb = currentNb();
   if (!nb) { $("nbAdd").hidden=false; $("nbCard").scrollIntoView({behavior:"smooth"}); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
   if (day) { const s=ls.get("sent",{}); s[day]=nb.name; ls.set("sent",s) }
-  window.open(nb.url, "_blank", "noopener"); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
+  window.open(nb.url, "_blank", "noopener"); setTimeout(openFolder, 600); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
 }
 
 /* ---------- recording ---------- */
@@ -427,7 +430,7 @@ async function finish(id, silent){
   if (silent) return;
   $("doneWhere").textContent = where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
   const nb = currentNb();
-  $("doneGo").textContent = nb ? `📒 פתח את "${nb.name}" ב-NotebookLM` : "📒 חבר מחברת NotebookLM";
+  $("doneGo").textContent = nb ? `📒 פתח את "${nb.name}" ואת התיקייה` : "📒 חבר מחברת NotebookLM";
   $("doneGo").onclick = () => openNotebook(day);
   show("vDone"); renderHistory(); toast(`✓ נשמרו ${count} קבצים`);
 }
@@ -438,6 +441,8 @@ if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serv
 let installEvt; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false });
 $("installBtn").onclick = async e => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome==="accepted"){ $("installBtn").hidden=true; toast("✓ הותקן – יש עכשיו אייקון בשולחן העבודה ובתפריט התחל") } };
 $("stopBtn").onclick = stop;
+$("openFolderBtn").onclick = openFolder;
+$("doneFolder").onclick = openFolder;
 $("doneBack").onclick = () => { show("vIdle"); renderHistory() };
 window.addEventListener("beforeunload", e => { if (rec){ e.preventDefault(); e.returnValue="" } });
 (async () => {
