@@ -170,7 +170,7 @@ audio{width:100%;height:36px}
 </div>
 
 <script>
-const KBPS = 48000, SLICE_MS = 30000, KEEP_DAYS = 3;
+const KBPS = 48000, SLICE_MS = 5000, KEEP_DAYS = 3, PART_MS = 3*3600e3;   // a new file every 3 hours (NotebookLM takes up to 200MB per file)
 const $ = id => document.getElementById(id);
 const MIME = ["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 const EXT = MIME.startsWith("audio/mp4") ? "m4a" : "webm";
@@ -241,14 +241,16 @@ async function shareFiles(list, btn){
     catch(e){ if (e.name!=="AbortError") { mark(btn,false); toast("השיתוף לא עבד, נסה 'הורד'", true) } }
   } else { for (const f of files) saveDownload(f, f.name); mark(btn,true,"✓ ירד"); toast("✓ הקבצים ירדו לתיקיית ההורדות") }
 }
-function fileRow(f, box){
-  const url=URL.createObjectURL(f.blob); blobUrls.push(url);
+let doneUrls = [];
+function fileRow(f, box, done){
+  const url=URL.createObjectURL(f.blob); (done ? doneUrls : blobUrls).push(url);
   if (f.name.startsWith("הרצאה")) { const a=document.createElement("audio"); a.controls=true; a.preload="none"; a.src=url; box.appendChild(a) }
   const row=document.createElement("div"); row.className="row";
-  const n=document.createElement("span"); n.className="meta"; n.style.flex="1"; n.textContent=`${f.name} (${(f.blob.size/1048576).toFixed(0)}MB)`;
+  const n=document.createElement("span"); n.className="meta"; n.style.flex="1"; n.textContent=`${f.name} (${f.blob.size<1048576 ? Math.max(1,Math.round(f.blob.size/1024))+"KB" : (f.blob.size/1048576).toFixed(0)+"MB"})`;
   const sh=document.createElement("button"); sh.className="btn small primary"; sh.type="button"; sh.textContent="📤 שתף ל-NotebookLM"; sh.onclick=()=>shareFiles([f], sh);
   const dl=document.createElement("button"); dl.className="btn small"; dl.type="button"; dl.textContent="⬇ הורד"; dl.onclick=()=>{ saveDownload(f.blob,f.name); mark(dl,true,"✓ ירד") };
-  row.append(n,sh,dl); box.appendChild(row);
+  if (PHONE) row.append(n,sh,dl); else { dl.className="btn small primary"; row.append(n,dl) }
+  box.appendChild(row);
 }
 
 /* ---------- the recordings folder ---------- */
@@ -259,7 +261,7 @@ async function loadFolder(){
   if (dir) { try { dirOk = (await dir.queryPermission({mode:"readwrite"}))==="granted" } catch(e){} }
   $("setupFolder").hidden = !!dir || !window.showDirectoryPicker;
   $("nbBadge").hidden = !!dir;
-  $("folderPath").textContent = dir ? `שולחן העבודה ← ${dir.name}` : "עדיין לא נבחרה תיקייה. בינתיים הקבצים יורדים לתיקיית הורדות.";
+  $("folderPath").textContent = dir ? `שולחן העבודה ← ${dir.name}` : "עדיין לא נבחרה תיקייה. בינתיים ההקלטות נשמרות כאן בדף, ברשימה למטה.";
   if (PHONE) { $("openFolderBtn").hidden = true; $("doneFolder").hidden = true; $("nbBadge").hidden = true }
   $("folderHint").textContent = PHONE ? `ההקלטות נשמרות כאן באפליקציה ${KEEP_DAYS} ימים ואז נמחקות לבד. שולחים אותן ל-NotebookLM בכפתור "שתף".` : dir ? `קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים לבד, כדי לא למלא את המחשב.` : "";
   renderHistory();
@@ -276,9 +278,10 @@ let blobUrls = [];
 async function renderHistory(){
   const box = $("hist"); box.textContent = "";
   blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [];
-  if (!dir && PHONE) {
-    const kept = (await getAll("files")).sort((a,b)=>b.name.localeCompare(a.name));
+  const kept = (await getAll("files").catch(()=>[])).sort((a,b)=>b.name.localeCompare(a.name));
+  if (!dir || kept.length) {
     if (!kept.length) { box.innerHTML = '<div class="empty">עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.</div>'; return }
+    if (dir) { const n=document.createElement("p"); n.className="hint"; n.textContent="הקלטות ששמורות כאן בדף (כשאין גישה לתיקייה):"; box.appendChild(n) }
     const days={}; for (const f of kept) (days[f.day] ||= []).push(f);
     for (const k of Object.keys(days).sort().reverse()){
       const el=document.createElement("div"); el.className="day";
@@ -290,7 +293,7 @@ async function renderHistory(){
       for (const f of days[k]) fileRow(f, el);
       box.appendChild(el);
     }
-    return;
+    if (!dir) return;
   }
   if (!dir) { box.innerHTML = '<div class="empty">ההקלטות יופיעו כאן אחרי שתבחר תיקייה.</div>'; return }
   if (!dirOk) {
@@ -366,7 +369,7 @@ function openNotebook(day){
 }
 
 /* ---------- recording ---------- */
-let mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+let partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
@@ -375,7 +378,7 @@ async function connectMic(){
   micSrc = mixCtx.createMediaStreamSource(micStream); micSrc.connect(mixDest); micSrc.connect(analyser);
   micStream.getAudioTracks()[0].onended = async () => {
     if (stopping) return;
-    for (let i=0;i<40 && !stopping;i++){ try { await connectMic(); return } catch(e){ await new Promise(r=>setTimeout(r,3000)) } }
+    for (let i=0;i<40 && !stopping;i++){ try { await connectMic(); if (PHONE && !screenStream && rec) { recStream = micStream; await nextPart() } return } catch(e){ await new Promise(r=>setTimeout(r,3000)) } }
   };
 }
 function meter(){ const buf=new Uint8Array(analyser.fftSize); const loop=()=>{ analyser.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); $("level").style.width=Math.min(100,m/0.6)+"%"; raf=requestAnimationFrame(loop) }; loop() }
@@ -410,17 +413,30 @@ async function start(){
     } catch(e){ screenStream = null; say("לא נבחר מסך לשיתוף, אז מקליטים רק קול.") }
   }
   try { await connectMic() } catch(e){ mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) }
-  sid = "s"+Date.now(); startedAt = Date.now(); stopping = false; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
-  await put("sessions",{sid, startedAt, done:false});
-  rec = new MediaRecorder(PHONE && !screenStream ? micStream : mixDest.stream, {mimeType: MIME, audioBitsPerSecond: KBPS});
-  rec.ondataavailable = e => { if (e.data && e.data.size) add("chunks",{sid, blob:e.data}).catch(()=>{}) };
-  rec.start(SLICE_MS);
+  startedAt = Date.now(); stopping = false; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
+  recStream = PHONE && !screenStream ? micStream : mixDest.stream;
+  await newPart();
+  clearInterval(partTimer); partTimer = setInterval(nextPart, PART_MS);
   if (screenStream) watchSlides();
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
   clearInterval(tick); tick = setInterval(()=>$("clock").textContent = fmt(Date.now()-startedAt), 1000);
 }
+async function newPart(){
+  const id = "s"+Date.now(); sid = id;
+  await put("sessions",{sid:id, startedAt:Date.now(), done:false});
+  rec = new MediaRecorder(recStream, {mimeType: MIME, audioBitsPerSecond: KBPS});
+  rec.ondataavailable = e => { if (e.data && e.data.size) add("chunks",{sid:id, blob:e.data}).catch(()=>{}) };
+  rec.start(SLICE_MS);
+}
+async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
+  if (!rec || stopping) return;
+  const old = rec, oldId = sid;
+  old.onstop = () => setTimeout(() => finish(oldId, true).then(() => { toast("✓ חלק מההקלטה נשמר, ממשיכים להקליט"); renderHistory() }).catch(()=>{}), 300);
+  await newPart(); old.stop();
+}
 function stop(){
   if (!rec) return;
+  clearInterval(partTimer);
   stopping = true; $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
     clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf);
@@ -435,7 +451,7 @@ function stop(){
 /* ---------- saving ---------- */
 async function writeOut(name, blob){
   if (dir && await grant()) { const fh = await dir.getFileHandle(name,{create:true}); const w = await fh.createWritable(); await w.write(blob); await w.close(); return "folder" }
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),120000); return "downloads";
+  await keepFile(name, (name.match(/\d{4}-\d\d-\d\d/)||[dayOf(Date.now())])[0], blob); return "app";
 }
 async function cleanFolder(){
   if (!dir || !dirOk) return;
@@ -456,26 +472,26 @@ async function slidesPdf(slides){
   return doc.output("blob");
 }
 async function finish(id, silent){
-  show("vSave");
+  if (!silent) show("vSave");
   const sess = (await getAll("sessions")).find(s=>s.sid===id) || {startedAt: Date.now()};
-  const st = new Date(sess.startedAt), day = dayOf(sess.startedAt), stamp = `${day} ${pad(st.getHours())}-${pad(st.getMinutes())}`;
+  const st = new Date(sess.startedAt), day = dayOf(sess.startedAt), stamp = `${day} ${pad(st.getHours())}-${pad(st.getMinutes())}-${pad(st.getSeconds())}`;
   let where = "downloads", count = 0;
   $("saveProgress").textContent = "קובץ הקול…";
   const audio = new Blob((await bySid("chunks",id)).map(c=>c.blob), {type: MIME||"audio/webm"});
   const made = [];
-  if (audio.size) { const n = `הרצאה ${stamp}.${EXT}`; if (PHONE && !dir) { await keepFile(n, day, audio); where = "app" } else where = await writeOut(n, audio); made.push(n); count++ }
+  if (audio.size) { const n = `הרצאה ${stamp}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++ }
   const slides = await bySid("slides",id);
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
-    if (window.jspdf) { await writeOut(`שקפים ${stamp}.pdf`, await slidesPdf(slides)); count++ }
-    else for (const s of slides) { await writeOut(`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`, s.blob); count++ }
+    if (window.jspdf) { const n=`שקפים ${stamp}.pdf`; await writeOut(n, await slidesPdf(slides)); made.push(n); count++ }
+    else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await writeOut(n, s.blob); made.push(n); count++ }
   }
-  await wipe(id); await cleanFolder(); if (PHONE) await cleanKept();
+  await wipe(id); await cleanFolder(); await cleanKept();
   if (silent) return;
-  const ds = $("doneShare"); ds.textContent = "";
-  if (where==="app") for (const f of (await getAll("files")).filter(f=>made.includes(f.name))) fileRow(f, ds);
+  const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
+  if (where==="app") for (const f of (await getAll("files")).filter(f=>made.includes(f.name))) fileRow(f, ds, true);
   $("doneHow").hidden = where==="app";
-  $("doneWhere").textContent = where==="app" ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
+  $("doneWhere").textContent = where==="app" ? (PHONE ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : "ההקלטה שמורה כאן בדף. לוחצים 'הורד' כדי לקבל את הקובץ, ואז גוררים אותו ל-NotebookLM.") : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
   const nb = currentNb();
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
   $("doneGo").onclick = () => openNotebook(day);
