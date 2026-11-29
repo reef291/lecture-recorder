@@ -31,6 +31,17 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #f0b7
 @keyframes blink{50%{opacity:.55}}
 .btn.star{background:#ffd54a;border-color:#f2b705;color:#4a3500;font-size:1.2rem;padding:12px 26px;flex-direction:column;gap:2px}
 .btn.star small{font-weight:400;font-size:.85rem}
+.warn{background:var(--soft);border:1px solid #f0b73a;border-radius:12px;padding:9px 13px;font-size:.93rem;font-weight:600}
+.news{border:2px solid var(--go);background:linear-gradient(180deg,#e9f6f2,#fff)}
+.news ul{margin:0;padding-inline-start:4px;list-style:none;display:grid;gap:9px}
+.news li{display:flex;gap:10px;align-items:flex-start}
+.news li span{flex:none;font-size:1.25rem;line-height:1.3}
+.news li small{display:block;color:var(--muted);font-size:.86rem}
+.prompt{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.prompt b{font-size:1.02rem}
+.statline{color:var(--go);font-weight:600;font-size:.95rem;margin:0}
+.notebox{display:flex;gap:8px;width:100%;max-width:420px}
+.notebox input{flex:1}
 .meter i{display:block;height:100%;width:0;background:var(--go);transition:width .1s}
 .hint{color:var(--muted);font-size:.93rem;margin:0}
 .btn{font:600 .98rem "Segoe UI",Arial;border-radius:12px;padding:10px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
@@ -91,7 +102,24 @@ audio{width:100%;height:36px}
     <p class="sub" id="sub">בבוקר לוחצים התחל, בערב לוחצים סיים. הקבצים נשמרים בתיקייה, ומשם גוררים אותם ל-NotebookLM.</p>
   </header>
 
+  <section class="card news" id="whatsNew" hidden>
+    <h2>✨ מה חדש במקליט</h2>
+    <ul>
+      <li><span>⭐</span><div><b>כפתור "חשוב!" בזמן ההקלטה</b><small>לוחצים (או מקש <b>רווח</b>) כשנאמר משהו חשוב. אפשר להוסיף מילה או שתיים. נשמר קובץ "חשוב" שעולה ל-NotebookLM עם ההקלטה.</small></div></li>
+      <li><span>🔔</span><div><b>התראה כשמשהו לא בסדר</b><small>צפצוף והודעה אדומה אם המיקרופון לא קולט קול 5 דקות, או אם ההקלטה נעצרה.</small></div></li>
+      <li><span>●</span><div><b>רואים בשורת המשימות שזה מקליט</b><small>בכותרת החלון כתוב "● מקליט" והזמן, גם כשהחלון ממוזער.</small></div></li>
+      <li><span>📋</span><div><b>בקשת סיכום מוכנה</b><small>הכפתור שפותח את המחברת גם מעתיק בקשת סיכום ליום. ב-NotebookLM רק מדביקים בצ'אט (Ctrl+V).</small></div></li>
+      <li><span>🎓</span><div><b>הכנה למבחן</b><small>למטה יש בקשות מוכנות: מבחן תרגול, כרטיסיות, סיכום כל הקורס ומה הכי סביר שיישאל.</small></div></li>
+      <li><span>📅</span><div><b>מספר יום וסיכום שעות</b><small>כל הקלטה מקבלת "יום 1", "יום 2"… בשם, ורואים כמה שעות הוקלטו וכמה רגעים סומנו.</small></div></li>
+      <li><span>🔌</span><div><b>אזהרות לפני שמתחילים</b><small>אם המחשב לא מחובר לחשמל או שנגמר המקום.</small></div></li>
+      <li><span>🛟</span><div><b>הקלטה בטוחה יותר</b><small>נשמר כל 5 שניות, קובץ חדש כל 3 שעות (כדי ש-NotebookLM יקבל אותו), ונשמר גם בלי תיקייה. כשפותחים מהאייקון בשולחן העבודה, המחשב לא נרדם.</small></div></li>
+    </ul>
+    <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
+  </section>
+
   <div class="alert" id="msg" hidden></div>
+  <div class="warn" id="warnPower" hidden>🔌 המחשב לא מחובר לחשמל. יום שלם של הקלטה ירוקן את הסוללה – כדאי לחבר.</div>
+  <div class="warn" id="warnSpace" hidden></div>
   <button class="btn primary" id="installBtn" type="button" hidden>⬇ התקן כאפליקציה במחשב (פותחים בלחיצה אחת, וההרשאות נשמרות)</button>
 
   <!-- First-time setup: folder -->
@@ -103,6 +131,7 @@ audio{width:100%;height:36px}
 
   <!-- Idle -->
   <section class="card center" id="vIdle">
+    <p class="statline" id="courseInfo" hidden></p>
     <button class="big start" id="startBtn" type="button">▶ התחל<small>הקלטה</small></button>
     <label class="opt" for="optScreen">
       <input type="checkbox" id="optScreen">
@@ -118,7 +147,8 @@ audio{width:100%;height:36px}
     <p class="hint">הפס הירוק זז כשמדברים. <span id="slideCount"></span></p>
     <div class="alarm" id="alarm" role="alert" hidden></div>
     <button class="btn star" id="starBtn" type="button">⭐ חשוב!<small>לוחצים כשנאמר משהו חשוב או "זה יהיה במבחן"</small></button>
-    <p class="hint" id="starInfo">הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.</p>
+    <p class="hint" id="starInfo">אפשר גם ללחוץ על מקש <b>רווח</b>. הרגעים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.</p>
+    <div class="notebox" id="noteBox" hidden><input type="text" id="starNote" maxlength="80" placeholder="מה היה חשוב? מילה או שתיים (לא חובה)"><button class="btn small primary" id="noteSave" type="button">שמור</button></div>
     <button class="big stop" id="stopBtn" type="button">■ סיים<small>את היום</small></button>
     <p class="hint" id="recTip">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל כמה שניות, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
   </section>
@@ -135,7 +165,7 @@ audio{width:100%;height:36px}
     <p class="hint" id="doneWhere"></p>
     <div id="doneShare" class="hist"></div>
     <button class="btn primary wide" id="doneGo" type="button"></button>
-    <p class="hint" id="doneHow">הכפתור פותח גם את המחברת וגם את התיקייה עם הקבצים. גוררים את הקבצים של היום מהתיקייה לתוך המחברת, וכותבים: <b>"סכם את היום"</b>.</p>
+    <p class="hint" id="doneHow">הכפתור פותח את המחברת ואת התיקייה, <b>ומעתיק בקשת סיכום מוכנה</b>. גוררים את הקבצים של היום לתוך המחברת, ובצ'אט לוחצים <b>Ctrl+V</b> ואז Enter.</p>
     <button class="btn" id="doneFolder" type="button">📂 פתח את התיקייה עם הקבצים</button>
     <button class="btn" id="doneBack" type="button">חזרה למסך הראשי</button>
   </section>
@@ -156,6 +186,13 @@ audio{width:100%;height:36px}
       <input type="text" id="nbName" placeholder="שם קצר למחברת, למשל: קורס פיקוח">
       <button class="btn primary" id="nbSave" type="button">שמור מחברת</button>
     </div>
+  </section>
+
+  <!-- Exam prep -->
+  <section class="card" id="examCard">
+    <h2>🎓 הכנה למבחן</h2>
+    <p class="hint">לוחצים "העתק", פותחים את המחברת ומדביקים בצ'אט (Ctrl+V). כדאי אחרי שכל ימי הקורס כבר במחברת. ב-NotebookLM יש גם כפתורים מוכנים של <b>כרטיסיות</b> ו<b>בוחן</b> בחלק של Studio.</p>
+    <div id="examList" class="hist"></div>
   </section>
 
   <!-- History -->
@@ -211,7 +248,7 @@ async function act(btn, fn, okMsg, badMsg){
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
 function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":""); m.textContent=t||"" }
-function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy; $("examCard").hidden = busy; $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
 const dbp = new Promise((res, rej) => {
@@ -295,9 +332,10 @@ async function renderHistory(){
       const head=document.createElement("div"); head.className="dayhead";
       const t=document.createElement("b"); t.textContent=heDate(k);
       const left=Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...days[k].map(f=>f.at)))/864e5));
-      const m=document.createElement("span"); m.className="meta"; m.textContent=`יימחק בעוד ${left} ימים`;
+      const m=document.createElement("span"); m.className="meta"; m.textContent=[dayLabel(k), `יימחק בעוד ${left} ימים`].filter(Boolean).join(" · ");
       head.append(t,m); el.appendChild(head);
       for (const f of days[k]) fileRow(f, el);
+      const cp=document.createElement("button"); cp.className="btn small"; cp.type="button"; cp.textContent="📋 העתק בקשת סיכום ליום הזה"; cp.onclick=()=>copyText(dailyPrompt(k), cp); el.appendChild(cp);
       box.appendChild(el);
     }
     if (!dir) return;
@@ -322,7 +360,7 @@ async function renderHistory(){
     const t = document.createElement("b"); t.textContent = heDate(k);
     const left = Math.max(0, KEEP_DAYS - Math.floor((Date.now()-Math.min(...items.map(i=>i.file.lastModified)))/864e5));
     const meta = document.createElement("span"); meta.className="meta";
-    meta.textContent = `${(items.reduce((s,i)=>s+i.file.size,0)/1048576).toFixed(0)}MB · יימחק בעוד ${left} ימים`;
+    meta.textContent = [dayLabel(k), `${(items.reduce((s,i)=>s+i.file.size,0)/1048576).toFixed(0)}MB`, `יימחק בעוד ${left} ימים`].filter(Boolean).join(" · ");
     head.append(t, meta); el.appendChild(head);
     if (sent[k]) { const s=document.createElement("span"); s.className="sent"; s.textContent = "✔ נפתח במחברת: " + sent[k]; el.appendChild(s) }
     for (const it of items){
@@ -335,7 +373,8 @@ async function renderHistory(){
     }
     const go=document.createElement("button"); go.className="btn small primary"; go.type="button";
     const nb = currentNb(); go.textContent = nb ? `📒 פתח את "${nb.name}" + התיקייה` : "חבר מחברת כדי להעלות";
-    go.onclick = () => openNotebook(k); el.appendChild(go);
+    go.onclick = async () => { if (nb) { await copyRaw(dailyPrompt(k)); } openNotebook(k) }; el.appendChild(go);
+    const cp=document.createElement("button"); cp.className="btn small"; cp.type="button"; cp.textContent="📋 העתק בקשת סיכום ליום הזה"; cp.onclick=()=>copyText(dailyPrompt(k), cp); el.appendChild(cp);
     box.appendChild(el);
   }
 }
@@ -368,15 +407,97 @@ $("nbSave").onclick = e => act(e.currentTarget, async () => {
   setTimeout(()=>{ $("nbAdd").hidden=true; renderNotebooks(); renderHistory(); $("nbList").classList.add("flash") }, 900);
 }, "המחברת נשמרה והיא ברירת המחדל", "הכתובת לא נכונה – העתק אותה משורת הכתובת של המחברת (מתחילה ב-https://notebook.google.com/)");
 function openFolder(){ location.href = "lecturefolder:open"; toast("✓ פותח את תיקיית ההקלטות") }
-function openNotebook(day){
+function openNotebook(day, noFolder){
   const nb = currentNb();
   if (!nb) { $("nbAdd").hidden=false; $("nbCard").scrollIntoView({behavior:"smooth"}); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
   if (day) { const s=ls.get("sent",{}); s[day]=nb.name; ls.set("sent",s) }
-  window.open(nb.url, "_blank", "noopener"); if (!PHONE) setTimeout(openFolder, 600); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
+  window.open(nb.url, "_blank", "noopener"); if (!PHONE && !noFolder) setTimeout(openFolder, 600); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
 }
 
+/* ---------- course days & stats ---------- */
+const courseDays = () => ls.get("courseDays", []);
+const dayNo = d => courseDays().indexOf(d) + 1;          // 0 = not a course day (a short test)
+const hrs = ms => { const m = Math.round(ms/60000); return Math.floor(m/60) + ":" + pad(m%60) };
+function addStats(day, ms, stars){
+  const st = ls.get("stats", {}); const x = st[day] || {ms:0, stars:0}; x.ms += ms; x.stars += stars; st[day] = x; ls.set("stats", st);
+  if (ms >= 15*60e3 || x.ms >= 15*60e3) { const d = courseDays(); if (!d.includes(day)) { d.push(day); d.sort(); ls.set("courseDays", d) } }
+}
+function dayLabel(k){ const n = dayNo(k), x = ls.get("stats", {})[k]; const parts = [];
+  if (n) parts.push(`יום ${n} בקורס`); if (x && x.ms) parts.push(`${hrs(x.ms)} שעות`); if (x && x.stars) parts.push(`⭐ ${x.stars}`); return parts.join(" · ") }
+function renderCourseInfo(){
+  const d = courseDays(), st = ls.get("stats", {}); const el = $("courseInfo");
+  if (!d.length) { el.textContent = ""; el.hidden = true; return }
+  const ms = d.reduce((a,k)=>a+((st[k]||{}).ms||0),0), stars = d.reduce((a,k)=>a+((st[k]||{}).stars||0),0);
+  const today = dayOf(Date.now()), n = dayNo(today) || d.length + 1;
+  el.textContent = `היום: יום ${n} בקורס · עד עכשיו ${hrs(ms)} שעות הקלטה ב-${d.length} ימים · ⭐ ${stars} רגעים חשובים`;
+  el.hidden = !$("vIdle") || $("vIdle").hidden;
+}
+
+/* ---------- ready-made NotebookLM requests ---------- */
+function dailyPrompt(day){
+  const n = dayNo(day), name = (n ? `יום ${n} בקורס, ` : "") + heDate(day);
+  return [
+    `אני בקורס פיקוח עירוני, ובסוף יש מבחן. סכם לי את ההקלטה של ${name}.`,
+    `אם יש קובץ "חשוב" מאותו יום – תן עדיפות לרגעים שמסומנים בו.`,
+    ``,
+    `1. סיכום מסודר לפי נושאים, בנקודות קצרות וברורות.`,
+    `2. טבלה של כל החוקים, הסעיפים, התקנות, הסמכויות של הפקח והמספרים (קנסות, מועדים, סכומים) שהוזכרו.`,
+    `3. מושגים והגדרות חשובים.`,
+    `4. מה המרצה הדגיש, חזר עליו או אמר שיהיה במבחן.`,
+    `5. 10 שאלות תרגול למבחן, ואחריהן התשובות.`,
+    ``,
+    `דלג על דיבורי סרק, הפסקות, בדיחות והפרעות. ליד כל נקודה כתוב את הזמן בהקלטה.`
+  ].join("\n");
+}
+const EXAM = [
+  ["📝 מבחן תרגול", "25 שאלות אמריקאיות על כל הקורס, עם תשובות והסבר בסוף.",
+   "צור לי מבחן תרגול של 25 שאלות אמריקאיות (4 תשובות לכל שאלה) על כל החומר של קורס הפיקוח העירוני שבמקורות. תן משקל גדול לחוקים, לסמכויות הפקח, למספרים ולמה שהמרצים הדגישו או סימנו כחשוב. את התשובות הנכונות וההסבר הקצר לכל אחת שים רק בסוף."],
+  ["🃏 כרטיסיות שינון", "40 כרטיסיות של שאלה ותשובה קצרה.",
+   "צור 40 כרטיסיות שינון בפורמט 'שאלה – תשובה קצרה' על החומר של הקורס: הגדרות, חוקים וסעיפים, סמכויות הפקח, נהלים ומספרים (קנסות, מועדים). כרטיס אחד לכל עובדה."],
+  ["📚 סיכום כל הקורס", "דף סיכום מרוכז של כל הימים, לפי נושאים.",
+   "כתוב סיכום מרוכז של כל קורס הפיקוח העירוני, מכל המקורות, מחולק לנושאים ולא לפי ימים. בסוף הוסף טבלה מרכזת של החוקים והסמכויות, ורשימה של כל המספרים שצריך לזכור. עד 4 עמודים."],
+  ["🎯 מה הכי סביר שיישאל", "15 הנושאים שהכי סביר שיופיעו במבחן, ולמה.",
+   "על סמך מה שהמרצים הדגישו, חזרו עליו, סימנו כחשוב או אמרו במפורש שיהיה במבחן – מה 15 הנושאים שהכי סביר שיופיעו במבחן? לכל נושא: למה אתה חושב כך, ומה בדיוק צריך לדעת עליו."],
+  ["🗣 תבחן אותי", "שאלות אחת-אחת, והוא בודק את התשובות שלך.",
+   "תבחן אותי על החומר של הקורס: שאל אותי שאלה אחת בכל פעם, חכה לתשובה שלי, תגיד אם צדקתי ותסביר בקצרה. התחל מהנושאים החשובים ביותר. אחרי 10 שאלות תגיד לי מה כדאי לי לחזור עליו."]
+];
+async function copyRaw(text){
+  try { await navigator.clipboard.writeText(text); return true } catch(e){}
+  try { const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0;top:0"; document.body.appendChild(t); t.select();
+    const ok = document.execCommand("copy"); t.remove(); return ok } catch(e){ return false }
+}
+async function copyText(text, btn){
+  if (await copyRaw(text)) { mark(btn, true, "✓ הועתק"); toast("✓ הבקשה הועתקה – מדביקים בצ'אט של NotebookLM עם Ctrl+V"); return true }
+  mark(btn, false, "✗ לא הועתק"); toast("ההעתקה לא עבדה – לחץ שוב", true); return false
+}
+function renderExam(){
+  const box = $("examList"); box.textContent = "";
+  for (const [title, desc, text] of EXAM){
+    const el = document.createElement("div"); el.className = "prompt";
+    const t = document.createElement("b"); t.textContent = title;
+    const d = document.createElement("span"); d.className = "meta"; d.textContent = desc;
+    const row = document.createElement("div"); row.className = "row";
+    const c = document.createElement("button"); c.className = "btn small"; c.type = "button"; c.textContent = "📋 העתק"; c.onclick = () => copyText(text, c);
+    const go = document.createElement("button"); go.className = "btn small primary"; go.type = "button"; go.textContent = "📋 העתק ופתח את המחברת";
+    go.onclick = async () => { if (await copyText(text, go)) openNotebook(null, true) };
+    row.append(c, go); el.append(t, d, row); box.appendChild(el);
+  }
+}
+
+/* ---------- warnings before starting: power and space ---------- */
+async function checkSpace(){
+  try { const e = await navigator.storage.estimate(); const free = (e.quota - e.usage)/1048576;
+    $("warnSpace").hidden = free > 1500; $("warnSpace").textContent = `💾 נשאר מעט מקום (${Math.round(free)}MB). יום של הקלטה צריך בערך 350MB – כדאי לפנות מקום במחשב.` } catch(e){}
+}
+if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
+
+/* ---------- what's new: shown once after each update ---------- */
+const VERSION = "2026-11-30";
+if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
+$("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
+
 /* ---------- recording ---------- */
-let partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+let lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
@@ -424,6 +545,7 @@ async function start(){
   recStream = PHONE && !screenStream ? micStream : mixDest.stream;
   await newPart();
   clearInterval(partTimer); partTimer = setInterval(nextPart, PART_MS);
+  $("noteBox").hidden = true; try { navigator.storage.persist && navigator.storage.persist() } catch(e){}
   starTotal = 0; $("starInfo").textContent = "הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.";
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
@@ -462,10 +584,22 @@ function beep(){ try {
 async function star(btn){
   if (!rec) return;
   const at = Date.now()-partStart, total = fmt(Date.now()-startedAt);
-  const s = (await getAll("sessions")).find(x => x.sid===sid); if (!s) return mark(btn, false);
-  (s.stars ||= []).push(at); await put("sessions", s);
+  const cur = sid;
+  const ok = await serial(async () => { const s = (await getAll("sessions")).find(x => x.sid===cur); if (!s) return false;
+    (s.stars ||= []).push({at, note:""}); lastStar = {sid:cur, i: s.stars.length-1}; await put("sessions", s); return true });
+  if (!ok) return mark(btn, false);
+  $("starNote").value = ""; $("noteBox").hidden = false;
   starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון ב-${total}.`;
   mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב (${total})`);
+}
+let sessQ = Promise.resolve();
+const serial = fn => (sessQ = sessQ.then(fn, fn));   // one change to a recording's data at a time
+async function saveNote(){
+  const v = $("starNote").value.trim(); $("noteBox").hidden = true; $("starNote").blur(); if (!v) return;
+  const ls_ = lastStar; if (!ls_) return;
+  const ok = await serial(async () => { const s = (await getAll("sessions")).find(x => x.sid===ls_.sid); if (!s || !s.stars || !s.stars[ls_.i]) return false;
+    const t = s.stars[ls_.i]; s.stars[ls_.i] = {at: typeof t === "object" ? t.at : t, note: v}; await put("sessions", s); return true });
+  ok ? toast(`✓ נשמר: "${v}"`) : toast("ההערה לא נשמרה", true);
 }
 async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
   if (!rec || stopping) return;
@@ -516,25 +650,28 @@ async function finish(id, silent){
   const st = new Date(sess.startedAt), day = dayOf(sess.startedAt), stamp = `${day} ${pad(st.getHours())}-${pad(st.getMinutes())}-${pad(st.getSeconds())}`;
   let where = "downloads", count = 0;
   $("saveProgress").textContent = "קובץ הקול…";
-  const audio = new Blob((await bySid("chunks",id)).map(c=>c.blob), {type: MIME||"audio/webm"});
+  const chunks = await bySid("chunks",id);
+  const audio = new Blob(chunks.map(c=>c.blob), {type: MIME||"audio/webm"});
+  addStats(day, Math.max(0, chunks.length-1)*SLICE_MS, (sess.stars||[]).length);
+  const n0 = dayNo(day), tag = n0 ? ` יום ${n0}` : "";
   const made = [];
-  if (audio.size) { const n = `הרצאה ${stamp}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++ }
+  if (audio.size) { const n = `הרצאה ${stamp}${tag}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++ }
   if (sess.stars && sess.stars.length) {
-    const n = `חשוב ${stamp}.txt`;
+    const n = `חשוב ${stamp}${tag}.txt`;
     const txt = "\ufeff" + [
-      `רגעים חשובים בהקלטה "הרצאה ${stamp}.${EXT}"`,
+      `רגעים חשובים בהקלטה "הרצאה ${stamp}${tag}.${EXT}"`,
       "סימנתי את הרגעים האלה בזמן ההרצאה, כי נאמר בהם משהו חשוב או משהו שיהיה במבחן.",
       "החלק החשוב נמצא בערך בשתי הדקות שלפני כל זמן ובדקה שאחריו.",
       "בבקשה תן לחלקים האלה עדיפות בסיכום, בדגשים ובשאלות לתרגול למבחן.",
       "",
-      ...sess.stars.map((t,i) => `⭐ ${i+1}  –  ${fmt(t)}`), ""
+      ...sess.stars.map((t,i) => { const at = typeof t === "object" ? t.at : t, note = typeof t === "object" && t.note ? `  –  ${t.note}` : ""; return `⭐ ${i+1}  –  ${fmt(at)}${note}` }), ""
     ].join("\n");
     await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
   const slides = await bySid("slides",id);
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
-    if (window.jspdf) { const n=`שקפים ${stamp}.pdf`; await writeOut(n, await slidesPdf(slides)); made.push(n); count++ }
+    if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await writeOut(n, await slidesPdf(slides)); made.push(n); count++ }
     else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await writeOut(n, s.blob); made.push(n); count++ }
   }
   await wipe(id); await cleanFolder(); await cleanKept();
@@ -545,7 +682,8 @@ async function finish(id, silent){
   $("doneWhere").textContent = where==="app" ? (PHONE ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : "ההקלטה שמורה כאן בדף. לוחצים 'הורד' כדי לקבל את הקובץ, ואז גוררים אותו ל-NotebookLM.") : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
   const nb = currentNb();
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
-  $("doneGo").onclick = () => openNotebook(day);
+  $("doneGo").onclick = async () => { if (nb) { await copyRaw(dailyPrompt(day)); } openNotebook(day) };
+  renderCourseInfo();
   show("vDone"); renderHistory(); toast(`✓ נשמרו ${count} קבצים`);
 }
 
@@ -556,12 +694,20 @@ let installEvt; addEventListener("beforeinstallprompt", e => { e.preventDefault(
 $("installBtn").onclick = async e => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome==="accepted"){ $("installBtn").hidden=true; toast("✓ הותקן – יש עכשיו אייקון בשולחן העבודה ובתפריט התחל") } };
 $("stopBtn").onclick = stop;
 $("starBtn").onclick = e => star(e.currentTarget);
+$("noteSave").onclick = saveNote;
+$("starNote").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveNote() } });
+document.addEventListener("keydown", e => {   // space bar = "important!" while recording (not while typing a note)
+  if (e.code !== "Space" || !rec || stopping) return;
+  if (["INPUT","TEXTAREA"].includes(document.activeElement && document.activeElement.tagName)) return;
+  e.preventDefault(); star($("starBtn"));
+});
+renderExam(); renderCourseInfo(); checkSpace();
 if (PHONE) $("sub").textContent = "לוחצים התחל בתחילת ההרצאה וסיים בסוף. אחר כך שולחים את ההקלטה ל-NotebookLM בלחיצה על שתף.";
 if (!CAN_SCREEN) $("optScreen").closest("label").hidden = true;
 if (PHONE) $("recTip").innerHTML = "<b>משאירים את הדף פתוח והמסך דולק</b> (הדף לא נותן למסך לכבות). באייפון, נעילת המסך או מעבר לאפליקציה אחרת עוצרים את ההקלטה. אם זה קרה, לוחצים סיים ואז התחל מחדש.";
 $("openFolderBtn").onclick = openFolder;
 $("doneFolder").onclick = openFolder;
-$("doneBack").onclick = () => { show("vIdle"); renderHistory() };
+$("doneBack").onclick = () => { show("vIdle"); renderHistory(); renderCourseInfo() };
 window.addEventListener("beforeunload", e => { if (rec){ e.preventDefault(); e.returnValue="" } });
 (async () => {
   const hp = new URLSearchParams(location.hash.slice(1));   // personal link: #nb=<notebook url>&name=<name>
