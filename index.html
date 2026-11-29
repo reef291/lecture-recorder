@@ -27,6 +27,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #f0b7
 .dot{width:14px;height:14px;border-radius:50%;background:var(--rec);animation:p 1.2s infinite}
 @keyframes p{50%{opacity:.3}}
 .meter{width:100%;max-width:360px;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.alarm{background:#fde2e1;color:#a40000;border:2px solid #e53935;border-radius:12px;padding:10px 14px;font-weight:700;max-width:420px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+.btn.star{background:#ffd54a;border-color:#f2b705;color:#4a3500;font-size:1.2rem;padding:12px 26px;flex-direction:column;gap:2px}
+.btn.star small{font-weight:400;font-size:.85rem}
 .meter i{display:block;height:100%;width:0;background:var(--go);transition:width .1s}
 .hint{color:var(--muted);font-size:.93rem;margin:0}
 .btn{font:600 .98rem "Segoe UI",Arial;border-radius:12px;padding:10px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
@@ -112,8 +116,11 @@ audio{width:100%;height:36px}
     <div class="clock" id="clock">00:00:00</div>
     <div class="meter"><i id="level"></i></div>
     <p class="hint">הפס הירוק זז כשמדברים. <span id="slideCount"></span></p>
+    <div class="alarm" id="alarm" role="alert" hidden></div>
+    <button class="btn star" id="starBtn" type="button">⭐ חשוב!<small>לוחצים כשנאמר משהו חשוב או "זה יהיה במבחן"</small></button>
+    <p class="hint" id="starInfo">הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.</p>
     <button class="big stop" id="stopBtn" type="button">■ סיים<small>את היום</small></button>
-    <p class="hint" id="recTip">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל חצי דקה, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
+    <p class="hint" id="recTip">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל כמה שניות, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
   </section>
 
   <!-- Saving -->
@@ -204,7 +211,7 @@ async function act(btn, fn, okMsg, badMsg){
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
 function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":""); m.textContent=t||"" }
-function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
 const dbp = new Promise((res, rej) => {
@@ -232,7 +239,7 @@ async function wipe(sid){
 /* ---------- phone storage: finished files kept inside the app for a few days ---------- */
 async function keepFile(name, day, blob){ await put("files",{name, day, at:Date.now(), blob}) }
 async function cleanKept(){ const limit=Date.now()-KEEP_DAYS*864e5; for (const f of await getAll("files")) if (f.at<limit) await req("files","readwrite",st=>st.delete(f.name)) }
-function fileOf(f){ return new File([f.blob], f.name, {type: f.blob.type || (f.name.endsWith(".pdf")?"application/pdf":MIME)}) }
+function fileOf(f){ return new File([f.blob], f.name, {type: f.blob.type || (f.name.endsWith(".pdf")?"application/pdf":f.name.endsWith(".txt")?"text/plain":MIME)}) }
 function saveDownload(blob, name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),120000) }
 async function shareFiles(list, btn){
   const files = list.map(fileOf);
@@ -302,7 +309,7 @@ async function renderHistory(){
   }
   const days = {};
   for await (const [name, h] of dir.entries()) {
-    const m = h.kind==="file" && name.match(/^(הרצאה|שקפים) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)/); if (!m) continue;
+    const m = h.kind==="file" && name.match(/^(הרצאה|שקפים|חשוב) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)/); if (!m) continue;
     const f = await h.getFile(); (days[m[2]] ||= []).push({type:m[1], time:m[3]+":"+m[4], name, file:f});
   }
   const keys = Object.keys(days).sort().reverse();
@@ -323,7 +330,7 @@ async function renderHistory(){
       if (it.type==="הרצאה") { const a=document.createElement("audio"); a.controls=true; a.preload="none"; a.src=url; el.appendChild(a) }
       const row=document.createElement("div"); row.className="row";
       const n=document.createElement("span"); n.className="meta"; n.textContent = it.name; n.style.flex="1";
-      const open=document.createElement("a"); open.className="btn small"; open.href=url; open.target="_blank"; open.textContent = it.type==="שקפים" ? "פתח שקפים" : "פתח";
+      const open=document.createElement("a"); open.className="btn small"; open.href=url; open.target="_blank"; open.textContent = it.type==="שקפים" ? "פתח שקפים" : it.type==="חשוב" ? "⭐ רגעים חשובים" : "פתח";
       row.append(n, open); el.appendChild(row);
     }
     const go=document.createElement("button"); go.className="btn small primary"; go.type="button";
@@ -369,7 +376,7 @@ function openNotebook(day){
 }
 
 /* ---------- recording ---------- */
-let partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+let partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
@@ -417,16 +424,48 @@ async function start(){
   recStream = PHONE && !screenStream ? micStream : mixDest.stream;
   await newPart();
   clearInterval(partTimer); partTimer = setInterval(nextPart, PART_MS);
+  starTotal = 0; $("starInfo").textContent = "הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.";
+  lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
+  clearInterval(watchT); watchT = setInterval(watch, 2000);
   if (screenStream) watchSlides();
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
-  clearInterval(tick); tick = setInterval(()=>$("clock").textContent = fmt(Date.now()-startedAt), 1000);
+  clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה" }, 1000);
 }
 async function newPart(){
-  const id = "s"+Date.now(); sid = id;
-  await put("sessions",{sid:id, startedAt:Date.now(), done:false});
+  const id = "s"+Date.now(); sid = id; partStart = Date.now(); lastChunk = Date.now();
+  await put("sessions",{sid:id, startedAt:partStart, done:false, stars:[]});
   rec = new MediaRecorder(recStream, {mimeType: MIME, audioBitsPerSecond: KBPS});
-  rec.ondataavailable = e => { if (e.data && e.data.size) add("chunks",{sid:id, blob:e.data}).catch(()=>{}) };
+  rec.ondataavailable = e => { if (e.data && e.data.size) { lastChunk = Date.now(); add("chunks",{sid:id, blob:e.data}).catch(()=>{}) } };
   rec.start(SLICE_MS);
+}
+const SILENCE_MS = 5*60e3;
+function watch(){   // warns when the mic hears nothing for 5 minutes, or when recording has stopped by itself
+  if (!rec || stopping) return;
+  const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
+  let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v-128));
+  if (m > 3) lastLoud = Date.now();
+  let p = "";
+  if (rec.state !== "recording" || Date.now()-lastChunk > 30000) p = "ההקלטה נעצרה! לחץ סיים ואז התחל מחדש.";
+  else if (Date.now()-lastLoud > SILENCE_MS) p = "המיקרופון לא קולט קול כבר 5 דקות. אם זו הפסקה, הכול בסדר. אם לא, בדוק שהמיקרופון מחובר ולא מושתק.";
+  setAlarm(p);
+}
+function setAlarm(p){
+  const a = $("alarm");
+  if (!p) { if (alarmOn) { a.hidden = true; alarmOn = false; logAction("ההקלטה תקינה שוב") } return }
+  a.textContent = "⚠ " + p; a.hidden = false;
+  if (!alarmOn) { alarmOn = true; beep(); logAction(p, true) }
+}
+function beep(){ try {
+  const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination);
+  [0,.18,.36,.54].forEach((t,i) => g.gain.setValueAtTime(i%2 ? 0 : .12, c.currentTime+t)); o.start(); o.stop(c.currentTime+.75); setTimeout(()=>c.close(), 1500)
+} catch(e){} }
+async function star(btn){
+  if (!rec) return;
+  const at = Date.now()-partStart, total = fmt(Date.now()-startedAt);
+  const s = (await getAll("sessions")).find(x => x.sid===sid); if (!s) return mark(btn, false);
+  (s.stars ||= []).push(at); await put("sessions", s);
+  starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון ב-${total}.`;
+  mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב (${total})`);
 }
 async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
   if (!rec || stopping) return;
@@ -436,7 +475,7 @@ async function nextPart(){   // long days: close this file and keep recording in
 }
 function stop(){
   if (!rec) return;
-  clearInterval(partTimer);
+  clearInterval(partTimer); clearInterval(watchT); $("alarm").hidden = true; alarmOn = false; document.title = "הקלטת הרצאה";
   stopping = true; $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
     clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf);
@@ -457,7 +496,7 @@ async function cleanFolder(){
   if (!dir || !dirOk) return;
   const limit = Date.now() - KEEP_DAYS*864e5;
   for await (const [name, h] of dir.entries()) {
-    if (h.kind!=="file" || !/^(הרצאה|שקפים) \d{4}-\d\d-\d\d/.test(name)) continue;
+    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב) \d{4}-\d\d-\d\d/.test(name)) continue;
     try { const f = await h.getFile(); if (f.lastModified < limit) await dir.removeEntry(name) } catch(e){}
   }
 }
@@ -480,6 +519,18 @@ async function finish(id, silent){
   const audio = new Blob((await bySid("chunks",id)).map(c=>c.blob), {type: MIME||"audio/webm"});
   const made = [];
   if (audio.size) { const n = `הרצאה ${stamp}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++ }
+  if (sess.stars && sess.stars.length) {
+    const n = `חשוב ${stamp}.txt`;
+    const txt = "\ufeff" + [
+      `רגעים חשובים בהקלטה "הרצאה ${stamp}.${EXT}"`,
+      "סימנתי את הרגעים האלה בזמן ההרצאה, כי נאמר בהם משהו חשוב או משהו שיהיה במבחן.",
+      "החלק החשוב נמצא בערך בשתי הדקות שלפני כל זמן ובדקה שאחריו.",
+      "בבקשה תן לחלקים האלה עדיפות בסיכום, בדגשים ובשאלות לתרגול למבחן.",
+      "",
+      ...sess.stars.map((t,i) => `⭐ ${i+1}  –  ${fmt(t)}`), ""
+    ].join("\n");
+    await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
+  }
   const slides = await bySid("slides",id);
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
@@ -504,6 +555,7 @@ if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serv
 let installEvt; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false });
 $("installBtn").onclick = async e => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome==="accepted"){ $("installBtn").hidden=true; toast("✓ הותקן – יש עכשיו אייקון בשולחן העבודה ובתפריט התחל") } };
 $("stopBtn").onclick = stop;
+$("starBtn").onclick = e => star(e.currentTarget);
 if (PHONE) $("sub").textContent = "לוחצים התחל בתחילת ההרצאה וסיים בסוף. אחר כך שולחים את ההקלטה ל-NotebookLM בלחיצה על שתף.";
 if (!CAN_SCREEN) $("optScreen").closest("label").hidden = true;
 if (PHONE) $("recTip").innerHTML = "<b>משאירים את הדף פתוח והמסך דולק</b> (הדף לא נותן למסך לכבות). באייפון, נעילת המסך או מעבר לאפליקציה אחרת עוצרים את ההקלטה. אם זה קרה, לוחצים סיים ואז התחל מחדש.";
