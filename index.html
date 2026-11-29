@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הקלטת הרצאה</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0f6b5a">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f2f5f4;--card:#fff;--ink:#14302a;--muted:#5e706b;--line:#d5dedb;--go:#0f6b5a;--go-soft:#e3f1ed;--rec:#c8372d;--soft:#fff4dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.55;padding:22px 16px}
+.wrap{max-width:660px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:1.7rem} h2{margin:0;font-size:1.15rem}
+.sub{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.center{align-items:center;text-align:center}
+.big{width:190px;height:190px;border-radius:50%;border:0;color:#fff;font:700 1.5rem "Segoe UI",Arial;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.big small{font-weight:400;font-size:.95rem;opacity:.9}
+.big.start{background:var(--go)} .big.stop{background:var(--rec)}
+.big:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #f0b73a;outline-offset:3px}
+.clock{font-size:2.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.state{display:flex;align-items:center;gap:10px;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--rec);animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.3}}
+.meter{width:100%;max-width:360px;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--go);transition:width .1s}
+.hint{color:var(--muted);font-size:.93rem;margin:0}
+.btn{font:600 .98rem "Segoe UI",Arial;border-radius:12px;padding:10px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--go);color:#fff;border-color:var(--go)}
+.btn.small{padding:5px 11px;font-size:.88rem;border-radius:9px}
+.btn.wide{justify-content:center;width:100%;padding:14px;font-size:1.05rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 13px;cursor:pointer;text-align:start}
+.opt input{width:22px;height:22px;margin-top:3px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:.86rem}
+.alert{background:var(--soft);border:1px solid #f0b73a;border-radius:12px;padding:12px 14px;font-size:.95rem}
+.alert.bad{background:#fde7e5;border-color:var(--rec)}
+.setup{border:2px dashed var(--go);background:var(--go-soft)}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--go);color:#fff;font-weight:700;font-size:.9rem;flex:none}
+.stephead{display:flex;gap:10px;align-items:center}
+ol.howto{margin:0;padding-inline-start:22px;font-size:.95rem}
+ol.howto kbd{background:#eef2f1;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-family:inherit;font-size:.85rem}
+.nbitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.nbitem.on{border-color:var(--go);background:var(--go-soft)}
+.nbitem label{flex:1;display:flex;gap:10px;align-items:center;cursor:pointer;min-width:0}
+.nbitem input{width:20px;height:20px;flex:none}
+.x{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:2px 6px}
+input[type=text],input[type=url]{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.hist{display:flex;flex-direction:column;gap:10px}
+.day{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.dayhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.dayhead b{font-size:1.05rem}
+.meta{color:var(--muted);font-size:.85rem}
+.sent{color:var(--go);font-size:.85rem;font-weight:600}
+audio{width:100%;height:36px}
+.path{font-family:Consolas,monospace;font-size:.85rem;background:#eef2f1;border-radius:8px;padding:6px 10px;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.empty{color:var(--muted);text-align:center;padding:10px}
+[hidden]{display:none!important}
+/* feedback: press, busy, success, error */
+.btn,.big,.x{transition:transform .12s ease,background-color .25s,box-shadow .2s}
+.btn:active,.big:active,.x:active{transform:scale(.94)}
+.btn:hover{box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.is-busy{pointer-events:none;opacity:.85}
+.is-busy::before{content:"";width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.is-ok{background:#1d7a3e!important;color:#fff!important;border-color:#1d7a3e!important;animation:pop .35s ease}
+.is-bad{background:var(--rec)!important;color:#fff!important;border-color:var(--rec)!important;animation:shake .4s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(29,122,62,.6)}100%{box-shadow:0 0 0 14px rgba(29,122,62,0)}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#1d7a3e;color:#fff;font-weight:600;padding:12px 20px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);transition:all .3s ease;z-index:10;max-width:90vw;text-align:center;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#toast.bad{background:var(--rec)}
+.saved-check{display:inline-flex;width:64px;height:64px;border-radius:50%;background:#1d7a3e;color:#fff;font-size:2rem;align-items:center;justify-content:center;animation:pop .5s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>הקלטת הרצאה</h1>
+    <p class="sub">בבוקר לוחצים התחל, בערב לוחצים סיים. הקבצים נשמרים בתיקייה, ומשם גוררים אותם ל-NotebookLM.</p>
+  </header>
+
+  <div class="alert" id="msg" hidden></div>
+  <button class="btn primary" id="installBtn" type="button" hidden>⬇ התקן כאפליקציה במחשב (פותחים בלחיצה אחת, וההרשאות נשמרות)</button>
+
+  <!-- First-time setup: folder -->
+  <section class="card setup" id="setupFolder" hidden>
+    <div class="stephead"><span class="badge">1</span><h2>איפה לשמור את ההקלטות?</h2></div>
+    <p class="hint">לוחצים על הכפתור, בוחרים תיקייה (מומלץ: בשולחן העבודה, תיקייה חדשה בשם <b>הקלטות קורס</b>), לוחצים <b>בחירת תיקייה</b> ואז <b>עריכת קבצים</b>. אם Chrome מציע <b>"לאפשר בכל ביקור"</b> – בוחרים בזה, וזה לא ישאל שוב.</p>
+    <button class="btn primary" id="pickFolder" type="button">בחר תיקייה לשמירה</button>
+  </section>
+
+  <!-- Idle -->
+  <section class="card center" id="vIdle">
+    <button class="big start" id="startBtn" type="button">▶ התחל<small>הקלטה</small></button>
+    <label class="opt" for="optScreen">
+      <input type="checkbox" id="optScreen">
+      <span><b>גם לצלם את המסך</b><small>שומר תמונה של כל שקף חדש על המסך, וקולט גם את הקול של המחשב (למשל זום). Chrome ישאל איזה מסך לשתף.</small></span>
+    </label>
+  </section>
+
+  <!-- Recording -->
+  <section class="card center" id="vRec" hidden>
+    <div class="state"><span class="dot"></span>מקליט</div>
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="meter"><i id="level"></i></div>
+    <p class="hint">הפס הירוק זז כשמדברים. <span id="slideCount"></span></p>
+    <button class="big stop" id="stopBtn" type="button">■ סיים<small>את היום</small></button>
+    <p class="hint">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל חצי דקה, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
+  </section>
+
+  <!-- Saving -->
+  <section class="card center" id="vSave" hidden>
+    <div class="state">שומר את הקבצים…</div>
+    <p class="hint" id="saveProgress"></p>
+  </section>
+
+  <!-- Just finished -->
+  <section class="card" id="vDone" hidden>
+    <div class="row"><span class="saved-check">✓</span><h2>ההקלטה של היום נשמרה</h2></div>
+    <p class="hint" id="doneWhere"></p>
+    <button class="btn primary wide" id="doneGo" type="button"></button>
+    <p class="hint">במחברת שנפתחת: לוחצים <b>הוספת מקור</b> ← <b>העלאה</b> ← נכנסים לתיקייה שבחרת ← בוחרים את הקבצים של היום. אחר כך כותבים: <b>"סכם את היום"</b>.</p>
+    <button class="btn" id="doneBack" type="button">חזרה למסך הראשי</button>
+  </section>
+
+  <!-- Notebook -->
+  <section class="card" id="nbCard">
+    <div class="stephead"><span class="badge" id="nbBadge">2</span><h2>המחברת שלי ב-NotebookLM</h2></div>
+    <div id="nbList" class="hist"></div>
+    <button class="btn" id="nbAddToggle" type="button">＋ חבר מחברת</button>
+    <div id="nbAdd" hidden class="card" style="padding:14px;background:#fafcfb">
+      <ol class="howto">
+        <li>לוחצים <a class="btn small" href="https://notebooklm.google.com" target="_blank" rel="noopener">פתח את NotebookLM</a></li>
+        <li>נכנסים למחברת של הקורס. אם אין עדיין, לוחצים <b>יצירת מחברת חדשה</b>.</li>
+        <li>מעתיקים את הכתובת של המחברת: לוחצים <kbd>Ctrl</kbd>+<kbd>L</kbd> ואז <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+        <li>חוזרים לכאן ומדביקים בשדה למטה (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+      </ol>
+      <input type="url" id="nbUrl" placeholder="הדבק כאן: https://notebook.google.com/notebook/...">
+      <input type="text" id="nbName" placeholder="שם קצר למחברת, למשל: קורס פיקוח">
+      <button class="btn primary" id="nbSave" type="button">שמור מחברת</button>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section class="card" id="histCard">
+    <h2>ההקלטות שלי</h2>
+    <div class="path" id="folderPath"></div>
+    <p class="hint" id="folderHint"></p>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <!-- Action log -->
+  <section class="card" id="logCard">
+    <details>
+      <summary style="cursor:pointer;font-weight:600">יומן פעולות – מה עשית ומתי</summary>
+      <ul id="logList" class="files" style="list-style:none;padding:0;margin-top:10px;display:grid;gap:4px;font-size:.9rem"></ul>
+    </details>
+  </section>
+</div>
+
+<script>
+const KBPS = 48000, SLICE_MS = 30000, KEEP_DAYS = 3;
+const $ = id => document.getElementById(id);
+const MIME = ["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+const EXT = MIME.startsWith("audio/mp4") ? "m4a" : "webm";
+const pad = n => String(n).padStart(2,"0");
+const fmt = ms => { const s=Math.floor(ms/1000); return pad(Math.floor(s/3600))+":"+pad(Math.floor(s/60)%60)+":"+pad(s%60) };
+const dayOf = t => { const d=new Date(t); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()) };
+const heDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}) };
+const ls = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} } };
+/* feedback helpers: every button shows working → ✓ done / ✗ failed, plus a toast message */
+const toastEl = Object.assign(document.createElement("div"), {id:"toast", role:"status"}); document.body.appendChild(toastEl);
+let toastT; function toast(t, bad){ toastEl.textContent=t; toastEl.className="show"+(bad?" bad":""); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.className=bad?"bad":"",3200); logAction(t, bad) }
+/* action log: every success/failure message is kept (last 40) */
+function logAction(text, bad){ const l=ls.get("log",[]); l.unshift({at:Date.now(), text:text.replace(/^✓ /,""), bad:!!bad}); ls.set("log", l.slice(0,40)); renderLog() }
+function renderLog(){
+  const box=document.getElementById("logList"); if(!box) return; box.textContent="";
+  const l=ls.get("log",[]); if(!l.length){ box.innerHTML='<li class="meta">עוד אין פעולות.</li>'; return }
+  for (const e of l){ const li=document.createElement("li"); const d=new Date(e.at);
+    li.textContent = `${e.bad?"✗":"✓"} ${d.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})} ${pad(d.getHours())}:${pad(d.getMinutes())} – ${e.text}`;
+    li.style.color = e.bad ? "var(--rec)" : "var(--ink)"; box.appendChild(li) }
+}
+function mark(btn, ok, label){
+  if (!btn) return; const keep = btn.dataset.label ?? btn.innerHTML; btn.dataset.label = keep;
+  btn.classList.remove("is-busy"); btn.classList.add(ok?"is-ok":"is-bad"); if (label) btn.textContent = label;
+  setTimeout(()=>{ btn.classList.remove("is-ok","is-bad"); if (btn.isConnected && btn.dataset.label!==undefined){ btn.innerHTML = btn.dataset.label; delete btn.dataset.label } }, 1800);
+}
+async function act(btn, fn, okMsg, badMsg){
+  btn.classList.add("is-busy");
+  try { const r = await fn(); if (r===false) throw 0; mark(btn, true, "✓ " + (okMsg||"בוצע")); if (okMsg) toast("✓ " + okMsg); return r }
+  catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
+}
+function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":""); m.textContent=t||"" }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy }
+
+/* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
+const dbp = new Promise((res, rej) => {
+  const r = indexedDB.open("course-recorder", 2);
+  r.onupgradeneeded = () => { const d=r.result;
+    for (const n of ["chunks","slides"]) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n,{autoIncrement:true}).createIndex("sid","sid");
+    if (!d.objectStoreNames.contains("sessions")) d.createObjectStore("sessions",{keyPath:"sid"});
+    if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function req(store, mode, fn){ const d=await dbp; return new Promise((res,rej)=>{ const t=d.transaction(store,mode); const q=fn(t.objectStore(store)); let out; if(q) q.onsuccess=()=>out=q.result; t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error) }) }
+const put = (s,v,k) => req(s,"readwrite",st=> k===undefined ? st.put(v) : st.put(v,k));
+const add = (s,v) => req(s,"readwrite",st=>st.add(v));
+const getAll = s => req(s,"readonly",st=>st.getAll());
+const bySid = (s,sid) => req(s,"readonly",st=>st.index("sid").getAll(sid));
+const kvGet = k => req("kv","readonly",st=>st.get(k));
+async function wipe(sid){
+  const d=await dbp;
+  await new Promise(res=>{ const t=d.transaction(["chunks","slides","sessions"],"readwrite");
+    for (const s of ["chunks","slides"]) t.objectStore(s).index("sid").openCursor(IDBKeyRange.only(sid)).onsuccess=e=>{const c=e.target.result; if(c){c.delete();c.continue()}};
+    t.objectStore("sessions").delete(sid); t.oncomplete=res; });
+}
+
+/* ---------- the recordings folder ---------- */
+let dir = null, dirOk = false;
+async function loadFolder(){
+  dir = await kvGet("dir").catch(()=>null);
+  dirOk = false;
+  if (dir) { try { dirOk = (await dir.queryPermission({mode:"readwrite"}))==="granted" } catch(e){} }
+  $("setupFolder").hidden = !!dir || !window.showDirectoryPicker;
+  $("nbBadge").hidden = !!dir;
+  $("folderPath").textContent = dir ? `שולחן העבודה ← ${dir.name}` : "עדיין לא נבחרה תיקייה. בינתיים הקבצים יורדים לתיקיית הורדות.";
+  $("folderHint").textContent = dir ? `כדי להגיע לשם מהר: בשולחן העבודה יש תיקייה בשם "${dir.name}". קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים לבד, כדי לא למלא את המחשב.` : "";
+  renderHistory();
+}
+async function grant(){ if(!dir) return false; if (dirOk) return true; try { dirOk = (await dir.requestPermission({mode:"readwrite"}))==="granted" } catch(e){} return dirOk }
+$("pickFolder").onclick = e => act(e.currentTarget, async () => {
+  const h = await showDirectoryPicker({mode:"readwrite", startIn:"desktop", id:"course"});
+  await put("kv",h,"dir"); dir = h; dirOk = (await h.requestPermission({mode:"readwrite"}))==="granted";
+  await loadFolder(); $("histCard").classList.add("flash"); return dirOk;
+}, "התיקייה נבחרה – מעכשיו הכול נשמר בה", "התיקייה לא נבחרה. לחץ שוב ובחר תיקייה");
+
+/* ---------- history (read from the folder itself) ---------- */
+let blobUrls = [];
+async function renderHistory(){
+  const box = $("hist"); box.textContent = "";
+  blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [];
+  if (!dir) { box.innerHTML = '<div class="empty">ההקלטות יופיעו כאן אחרי שתבחר תיקייה.</div>'; return }
+  if (!dirOk) {
+    const b=document.createElement("button"); b.className="btn"; b.type="button"; b.textContent="הצג את ההקלטות שלי";
+    b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b); return;
+  }
+  const days = {};
+  for await (const [name, h] of dir.entries()) {
+    const m = h.kind==="file" && name.match(/^(הרצאה|שקפים) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)/); if (!m) continue;
+    const f = await h.getFile(); (days[m[2]] ||= []).push({type:m[1], time:m[3]+":"+m[4], name, file:f});
+  }
+  const keys = Object.keys(days).sort().reverse();
+  if (!keys.length) { box.innerHTML = '<div class="empty">עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.</div>'; return }
+  const sent = ls.get("sent",{});
+  for (const k of keys){
+    const items = days[k].sort((a,b)=>a.name.localeCompare(b.name));
+    const el = document.createElement("div"); el.className="day";
+    const head = document.createElement("div"); head.className="dayhead";
+    const t = document.createElement("b"); t.textContent = heDate(k);
+    const left = Math.max(0, KEEP_DAYS - Math.floor((Date.now()-Math.min(...items.map(i=>i.file.lastModified)))/864e5));
+    const meta = document.createElement("span"); meta.className="meta";
+    meta.textContent = `${(items.reduce((s,i)=>s+i.file.size,0)/1048576).toFixed(0)}MB · יימחק בעוד ${left} ימים`;
+    head.append(t, meta); el.appendChild(head);
+    if (sent[k]) { const s=document.createElement("span"); s.className="sent"; s.textContent = "✔ נפתח במחברת: " + sent[k]; el.appendChild(s) }
+    for (const it of items){
+      const url = URL.createObjectURL(it.file); blobUrls.push(url);
+      if (it.type==="הרצאה") { const a=document.createElement("audio"); a.controls=true; a.preload="none"; a.src=url; el.appendChild(a) }
+      const row=document.createElement("div"); row.className="row";
+      const n=document.createElement("span"); n.className="meta"; n.textContent = it.name; n.style.flex="1";
+      const open=document.createElement("a"); open.className="btn small"; open.href=url; open.target="_blank"; open.textContent = it.type==="שקפים" ? "פתח שקפים" : "פתח";
+      row.append(n, open); el.appendChild(row);
+    }
+    const go=document.createElement("button"); go.className="btn small primary"; go.type="button";
+    const nb = currentNb(); go.textContent = nb ? `פתח את "${nb.name}" כדי להעלות` : "חבר מחברת כדי להעלות";
+    go.onclick = () => openNotebook(k); el.appendChild(go);
+    box.appendChild(el);
+  }
+}
+
+/* ---------- notebooks ---------- */
+function currentNb(){ const list=ls.get("notebooks",[]); const last=ls.get("lastNb",null); return list.find(n=>n.url===last) || list[0] || null }
+function renderNotebooks(){
+  const list = ls.get("notebooks",[]), cur = currentNb();
+  const box = $("nbList"); box.textContent = "";
+  if (!list.length) { box.innerHTML = '<div class="empty">עוד לא חיברת מחברת. לחץ "חבר מחברת" למטה.</div>'; $("nbAdd").hidden=false; $("nbAddToggle").hidden=true; return }
+  $("nbAddToggle").hidden=false;
+  for (const n of list){
+    const row=document.createElement("div"); row.className="nbitem"+(cur&&cur.url===n.url?" on":"");
+    const l=document.createElement("label"); const r=document.createElement("input"); r.type="radio"; r.name="nb"; r.checked = cur&&cur.url===n.url;
+    r.onchange=()=>{ ls.set("lastNb", n.url); renderNotebooks(); renderHistory(); toast(`✓ "${n.name}" היא עכשיו ברירת המחדל`) };
+    const s=document.createElement("span"); s.textContent = n.name + (cur&&cur.url===n.url ? "  (ברירת מחדל)" : "");
+    l.append(r,s);
+    const o=document.createElement("a"); o.className="btn small"; o.href=n.url; o.target="_blank"; o.rel="noopener"; o.textContent="פתח";
+    const x=document.createElement("button"); x.className="x"; x.type="button"; x.title="הסר מהרשימה"; x.textContent="×";
+    x.onclick=()=>{ ls.set("notebooks", list.filter(m=>m.url!==n.url)); renderNotebooks(); renderHistory(); toast(`"${n.name}" הוסרה מהרשימה`) };
+    row.append(l,o,x); box.appendChild(row);
+  }
+}
+$("nbAddToggle").onclick = () => { $("nbAdd").hidden = !$("nbAdd").hidden };
+$("nbSave").onclick = e => act(e.currentTarget, async () => {
+  const url = $("nbUrl").value.trim(), name = $("nbName").value.trim() || "המחברת שלי";
+  if (!/^https:\/\/notebook(lm)?\.google\.com\//.test(url)) { $("nbUrl").classList.add("is-bad"); setTimeout(()=>$("nbUrl").classList.remove("is-bad"),500); return false }
+  const list = ls.get("notebooks",[]).filter(n=>n.url!==url); list.unshift({name,url}); ls.set("notebooks",list); ls.set("lastNb",url);
+  $("nbUrl").value=""; $("nbName").value=""; say("");
+  setTimeout(()=>{ $("nbAdd").hidden=true; renderNotebooks(); renderHistory(); $("nbList").classList.add("flash") }, 900);
+}, "המחברת נשמרה והיא ברירת המחדל", "הכתובת לא נכונה – העתק אותה משורת הכתובת של המחברת (מתחילה ב-https://notebook.google.com/)");
+function openNotebook(day){
+  const nb = currentNb();
+  if (!nb) { $("nbAdd").hidden=false; $("nbCard").scrollIntoView({behavior:"smooth"}); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
+  if (day) { const s=ls.get("sent",{}); s[day]=nb.name; ls.set("sent",s) }
+  window.open(nb.url, "_blank", "noopener"); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
+}
+
+/* ---------- recording ---------- */
+let mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
+document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
+async function connectMic(){
+  micStream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
+  if (micSrc) try{ micSrc.disconnect() }catch(e){}
+  micSrc = mixCtx.createMediaStreamSource(micStream); micSrc.connect(mixDest); micSrc.connect(analyser);
+  micStream.getAudioTracks()[0].onended = async () => {
+    if (stopping) return;
+    for (let i=0;i<40 && !stopping;i++){ try { await connectMic(); return } catch(e){ await new Promise(r=>setTimeout(r,3000)) } }
+  };
+}
+function meter(){ const buf=new Uint8Array(analyser.fftSize); const loop=()=>{ analyser.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); $("level").style.width=Math.min(100,m/0.6)+"%"; raf=requestAnimationFrame(loop) }; loop() }
+function watchSlides(){
+  videoEl = document.createElement("video"); videoEl.muted = true; videoEl.srcObject = screenStream; videoEl.play();
+  const small = document.createElement("canvas"); small.width=48; small.height=27; const sctx = small.getContext("2d",{willReadFrequently:true});
+  slideTimer = setInterval(async () => {
+    if (!videoEl.videoWidth) return;
+    sctx.drawImage(videoEl,0,0,48,27); const px = sctx.getImageData(0,0,48,27).data;
+    let diff = 0; if (lastThumb) for (let i=0;i<px.length;i+=4) diff += Math.abs(px[i]-lastThumb[i])+Math.abs(px[i+1]-lastThumb[i+1])+Math.abs(px[i+2]-lastThumb[i+2]);
+    if (lastThumb && diff/(48*27*3) <= 12) return;
+    lastThumb = px;
+    const w = Math.min(1600, videoEl.videoWidth), h = Math.round(videoEl.videoHeight*w/videoEl.videoWidth);
+    const c = document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(videoEl,0,0,w,h);
+    const blob = await new Promise(r=>c.toBlob(r,"image/jpeg",0.7));
+    await add("slides",{sid, at: Date.now()-startedAt, w, h, blob});
+    slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`;
+  }, 4000);
+  screenStream.getVideoTracks()[0].onended = () => { clearInterval(slideTimer); $("slideCount").textContent = `שיתוף המסך הופסק (${slideN} שקפים נשמרו). הקול ממשיך להיות מוקלט.` };
+}
+async function start(){
+  say("");
+  if (!MIME) return say("הדפדפן הזה לא יודע להקליט. פתח את הדף ב-Chrome.", true);
+  if (dir) await grant();
+  mixCtx = new AudioContext(); mixDest = mixCtx.createMediaStreamDestination();
+  analyser = mixCtx.createAnalyser(); analyser.fftSize = 512;
+  screenStream = null;
+  if ($("optScreen").checked) {
+    try {
+      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1}, audio:true, systemAudio:"include"});
+      if (screenStream.getAudioTracks().length) { const s = mixCtx.createMediaStreamSource(new MediaStream(screenStream.getAudioTracks())); s.connect(mixDest); s.connect(analyser) }
+    } catch(e){ screenStream = null; say("לא נבחר מסך לשיתוף, אז מקליטים רק קול.") }
+  }
+  try { await connectMic() } catch(e){ mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) }
+  sid = "s"+Date.now(); startedAt = Date.now(); stopping = false; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
+  await put("sessions",{sid, startedAt, done:false});
+  rec = new MediaRecorder(mixDest.stream, {mimeType: MIME, audioBitsPerSecond: KBPS});
+  rec.ondataavailable = e => { if (e.data && e.data.size) add("chunks",{sid, blob:e.data}).catch(()=>{}) };
+  rec.start(SLICE_MS);
+  if (screenStream) watchSlides();
+  meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
+  clearInterval(tick); tick = setInterval(()=>$("clock").textContent = fmt(Date.now()-startedAt), 1000);
+}
+function stop(){
+  if (!rec) return;
+  stopping = true; $("stopBtn").classList.add("is-busy");
+  rec.onstop = async () => {
+    clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf);
+    [micStream, screenStream].forEach(s => s && s.getTracks().forEach(t=>t.stop()));
+    try{ wake && wake.release() }catch(e){} try{ mixCtx.close() }catch(e){}
+    rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
+    finish(sid).catch(() => { show("vIdle"); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
+  };
+  rec.stop();
+}
+
+/* ---------- saving ---------- */
+async function writeOut(name, blob){
+  if (dir && await grant()) { const fh = await dir.getFileHandle(name,{create:true}); const w = await fh.createWritable(); await w.write(blob); await w.close(); return "folder" }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),120000); return "downloads";
+}
+async function cleanFolder(){
+  if (!dir || !dirOk) return;
+  const limit = Date.now() - KEEP_DAYS*864e5;
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind!=="file" || !/^(הרצאה|שקפים) \d{4}-\d\d-\d\d/.test(name)) continue;
+    try { const f = await h.getFile(); if (f.lastModified < limit) await dir.removeEntry(name) } catch(e){}
+  }
+}
+async function slidesPdf(slides){
+  const { jsPDF } = window.jspdf; let doc;
+  for (let i=0;i<slides.length;i++){ const s=slides[i];
+    const url = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(s.blob) });
+    const o = s.w>=s.h ? "l" : "p";
+    if (!doc) doc = new jsPDF({orientation:o, unit:"px", format:[s.w, s.h+40]}); else doc.addPage([s.w, s.h+40], o);
+    doc.addImage(url,"JPEG",0,40,s.w,s.h); doc.setFontSize(22); doc.text("#"+(i+1)+"   "+fmt(s.at), 16, 28);
+  }
+  return doc.output("blob");
+}
+async function finish(id, silent){
+  show("vSave");
+  const sess = (await getAll("sessions")).find(s=>s.sid===id) || {startedAt: Date.now()};
+  const st = new Date(sess.startedAt), day = dayOf(sess.startedAt), stamp = `${day} ${pad(st.getHours())}-${pad(st.getMinutes())}`;
+  let where = "downloads", count = 0;
+  $("saveProgress").textContent = "קובץ הקול…";
+  const audio = new Blob((await bySid("chunks",id)).map(c=>c.blob), {type: MIME||"audio/webm"});
+  if (audio.size) { where = await writeOut(`הרצאה ${stamp}.${EXT}`, audio); count++ }
+  const slides = await bySid("slides",id);
+  if (slides.length) {
+    $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
+    if (window.jspdf) { await writeOut(`שקפים ${stamp}.pdf`, await slidesPdf(slides)); count++ }
+    else for (const s of slides) { await writeOut(`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`, s.blob); count++ }
+  }
+  await wipe(id); await cleanFolder();
+  if (silent) return;
+  $("doneWhere").textContent = where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
+  const nb = currentNb();
+  $("doneGo").textContent = nb ? `📒 פתח את "${nb.name}" ב-NotebookLM` : "📒 חבר מחברת NotebookLM";
+  $("doneGo").onclick = () => openNotebook(day);
+  show("vDone"); renderHistory(); toast(`✓ נשמרו ${count} קבצים`);
+}
+
+/* ---------- buttons, recovery ---------- */
+$("startBtn").onclick = start;
+if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+let installEvt; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false });
+$("installBtn").onclick = async e => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome==="accepted"){ $("installBtn").hidden=true; toast("✓ הותקן – יש עכשיו אייקון בשולחן העבודה ובתפריט התחל") } };
+$("stopBtn").onclick = stop;
+$("doneBack").onclick = () => { show("vIdle"); renderHistory() };
+window.addEventListener("beforeunload", e => { if (rec){ e.preventDefault(); e.returnValue="" } });
+(async () => {
+  const hp = new URLSearchParams(location.hash.slice(1));   // personal link: #nb=<notebook url>&name=<name>
+  if (hp.get("nb") && /^https:\/\/notebook(lm)?\.google\.com\//.test(hp.get("nb"))) {
+    const url = hp.get("nb"), name = hp.get("name") || "המחברת שלי";
+    const list = ls.get("notebooks",[]).filter(n=>n.url!==url); list.unshift({name,url}); ls.set("notebooks",list); ls.set("lastNb",url);
+    history.replaceState(null,"",location.pathname); logAction(`המחברת "${name}" חוברה והיא ברירת המחדל`);
+  }
+  renderLog(); renderNotebooks(); await loadFolder();
+  const open = (await getAll("sessions").catch(()=>[])).filter(s=>!s.done);
+  if (!open.length) return;
+  const m=$("msg"); m.hidden=false; m.className="alert"; m.textContent="נמצאה הקלטה שלא הסתיימה (החלון נסגר באמצע). ";
+  const b=document.createElement("button"); b.className="btn primary small"; b.type="button"; b.textContent="שמור אותה עכשיו";
+  b.onclick = () => act(b, async () => { for (const s of open) await finish(s.sid, s!==open[open.length-1]); say("") }, "ההקלטה שלא הסתיימה נשמרה", "לא הצלחתי לשמור. נסה שוב");
+  m.appendChild(b);
+})();
+</script>
+</body>
+</html>
