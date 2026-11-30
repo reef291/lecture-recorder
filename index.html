@@ -498,12 +498,30 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
   #vRec.side .slides .live{flex:none}
   #vRec.side .strip{max-height:none;flex:1;min-height:0;align-content:start}
 }
+.rec .row{justify-content:flex-end}   /* the icons of every recording sit on the left, in the same place */
+.hsearch{display:flex;flex-direction:column;gap:6px}
+.hsearch input{width:100%;font:inherit;font-size:.95rem;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.hsearch input:focus{outline:3px solid #bfe3d6;border-color:var(--go)}
+#hResults{display:flex;flex-direction:column;gap:2px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fbfaf7}
+.hres{display:flex;flex-direction:column;align-items:flex-start;text-align:start;border:0;background:none;font:inherit;padding:6px 8px;border-radius:8px;cursor:pointer}
+.hres:hover{background:var(--go-soft)}
+.hrw{font-size:.75rem;color:var(--muted)} .hrw b{color:var(--go)}
+.hrt{font-size:.9rem;line-height:1.45} .hrt em{font-style:normal;font-weight:800;color:var(--go)}
+.rec.flash{animation:justsaved 2.4s ease}
+.ready{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
+.rd{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
+.rd svg.i{width:14px;height:14px}
+.rd.ok{color:#0b6b4a;border-color:#bfe3d6;background:#f1faf6} .rd.warn{color:#8a5a00;border-color:#f0d08a;background:#fff8e6} .rd.bad{color:#a40000;border-color:#f3b7b2;background:#fdeceb}
+.winbtn{align-self:flex-start}
+.gloss summary{cursor:pointer;font-weight:600;color:var(--muted)}
+#glossList{line-height:1.7}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 42</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 43</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -587,6 +605,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
       <label class="pill" for="optScreen" data-tip="שקפים: שומר תמונה של כל שקף חדש שמוצג על המסך (מצגת או זום)"><input type="checkbox" id="optScreen"><i data-i="slides"></i><small>שקפים</small></label>
     </div>
     <div class="srcnote" id="srcNote"></div>
+    <div class="ready" id="ready"></div>
   </section>
 
   <!-- Recording -->
@@ -636,6 +655,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
     <h3 data-tip="שקף חדש נשמר לבד. לחיצה מגדילה, ✕ מוחק."><i data-i="slides"></i> שקפים</h3>
     <div class="live" id="liveBox"><video id="liveVid" muted playsinline></video><span id="liveTag">עכשיו על המסך</span></div>
     <button class="ib" id="snapBtn" type="button" data-tip="שמור את מה שעל המסך עכשיו כשקף"><i data-i="camera"></i></button>
+    <button class="btn small winbtn" id="winBtn" type="button" hidden data-tip="הקול ממשיך מכל המסך, והשקפים נלקחים רק מהחלון שתבחר. ככה לא נשמרים דברים אחרים שעל המסך">שקפים רק מחלון הזום</button>
     <div class="warn" id="monWarn" hidden>שיתפת את <b>כל המסך</b>, אז נשמר גם מה שלא שקף. עדיף: סיים, התחל שוב, ובחלון של Chrome בחר <b>"חלון"</b> ואת החלון של זום או של המצגת.</div>
     <p class="hint" id="slideHint" hidden></p>
     <div class="strip" id="strip"></div>
@@ -667,6 +687,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
     <div class="sechead"><h2><i data-i="headphones"></i> ההקלטות שלי</h2><button class="btn small" id="selBtn" type="button" data-tip="בחירת כמה הקלטות כדי למזג אותן להקלטה אחת">בחר</button><button class="fchip" id="openFolderBtn" type="button"></button></div>
     <p class="hint" id="folderHint" hidden></p>
     <div class="path" id="folderPath" hidden></div>
+    <div class="hsearch"><input type="search" id="hSearch" placeholder="חיפוש בכל ההרצאות – מילה או מונח" autocomplete="off"><div id="hResults" hidden></div></div>
     <div class="hist" id="hist"></div>
   </section>
 
@@ -703,7 +724,29 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
       <h3>מחובר</h3>
       <p class="hint" id="aiOnText"></p>
       <button class="btn small" id="aiRemove" type="button">נתק את המפתח</button>
+      <p class="hint small" id="aiUse"></p>
     </div>
+
+    <div class="sheetsec" id="groqBox">
+      <h3>גיבוי חינמי <span class="hint">(לא חובה)</span> <span class="chip" id="groqState">לא מחובר</span></h3>
+      <p class="hint">כש-Gemini מגיע למכסה היומית או עמוס, שירות חינמי שני (Groq) ממשיך במקומו: תמלול מדויק בעברית (Whisper), תיקונים, שאלות ותשובות. יש לו מכסה נפרדת.</p>
+      <div id="groqSetup">
+        <ol class="steps">
+          <li><div>נכנסים ל-Groq ונרשמים בחינם (אפשר עם חשבון Google).</div><a class="btn small" href="https://console.groq.com/keys" target="_blank" rel="noopener">פתח את Groq</a></li>
+          <li><div>לוחצים <b>Create API Key</b>, מעתיקים, מדביקים כאן ולוחצים <b>Enter</b>.</div></li>
+        </ol>
+        <div class="row keyrow"><input type="text" id="groqKey" placeholder="הדבק כאן את המפתח של Groq" autocomplete="off"><button class="btn" id="groqSave" type="button">חבר גיבוי</button></div>
+      </div>
+      <button class="btn small" id="groqRemove" type="button" hidden>נתק את הגיבוי</button>
+      <p class="aimsg" id="groqMsg" hidden></p>
+    </div>
+
+    <details class="sheetsec gloss">
+      <summary>מילון מונחים של הקורס</summary>
+      <label class="hint"><input type="checkbox" id="glossOn"> ללמוד לבד מונחים מהתיקונים, ולשלוח אותם עם כל בקשה כדי שהתמלול יזהה אותם נכון</label>
+      <p class="hint small" id="glossList"></p>
+      <button class="btn small" id="glossClear" type="button">נקה את המילון</button>
+    </details>
   </section>
 
   <section class="card sheet" id="nbCard" hidden>
@@ -823,7 +866,7 @@ async function act(btn, fn, okMsg, badMsg){
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
 function say(t, bad){ if (t && bad) try { logAction(t, true) } catch(e){} const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":(t||"").startsWith("✓")?" ok":""); m.textContent=t||"" }
-function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); if (v === "vIdle") setTimeout(() => window.renderReady && renderReady(), 0); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
 const dbp = new Promise((res, rej) => {
@@ -931,7 +974,7 @@ async function folderChipClick(e){
 
 /* ---------- history: one card per day, one block per recording ---------- */
 let blobUrls = [], openDays = null;
-const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום|סרטון|תצוגה) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
+const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום|סרטון|תצוגה|שאלות) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
 const fmtDur = ms => { if (ms < 60000) return `${Math.max(1,Math.round(ms/1000))} שנ׳`; const m = Math.round(ms/60000); return m < 60 ? `${m} דק׳` : `${Math.floor(m/60)}:${pad(m%60)} שע׳` };
 function realDur(blob){   // reads the true length of a recording (fragmented m4a reports "Infinity" until asked to seek to the end)
   return new Promise(res => {
@@ -1148,6 +1191,39 @@ ${(transcript || []).filter(l => !l.triv).map(l => l.text).join(" ").slice(0, 60
   } catch(e){}
 }
 function flashNewest(){ const r = document.querySelector("#hist .rec.latest"); if (r) { r.classList.add("justsaved"); setTimeout(() => r.classList.remove("justsaved"), 6000) } }
+let histFiles = [], searchT = null; const textCache = new Map();
+async function fileText(f){ const key = f.name + ":" + (f.blob.size || 0); if (!textCache.has(key)) textCache.set(key, await f.blob.text().catch(() => "")); return textCache.get(key) }
+async function runSearch(){
+  const term = $("hSearch").value.trim(), box = $("hResults");
+  if (term.length < 2) { box.hidden = true; box.textContent = ""; return }
+  const norm = t => t.replace(/[\u0591-\u05C7]/g, "").toLowerCase(), nt = norm(term), hits = [];
+  for (const f of histFiles.filter(f => f.type === "סיכום" || f.type === "שאלות").sort((a, b) => b.name.localeCompare(a.name))) {
+    const t = await fileText(f), [head, tail = ""] = f.type === "סיכום" ? t.split(SUM_SPLIT) : ["", t];
+    for (const line of tail.split("\n")) { if (!norm(line).includes(nt)) continue;
+      const m = line.match(/\[(\d\d):(\d\d):(\d\d)\]\s*(.*)$/); hits.push({f, sec: m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null, text: (m ? m[4] : line).trim()}); if (hits.length >= 60) break }
+    if (hits.length < 60) for (const line of head.split("\n")) if (norm(line).includes(nt) && line.trim().length > 3) { hits.push({f, sec: null, text: line.replace(/^[#•\s*]+/, "").replace(/\*\*/g, "").trim(), inSum: true}); if (hits.length >= 60) break }
+    if (hits.length >= 60) break;
+  }
+  box.hidden = false; box.textContent = "";
+  if (!hits.length) { box.appendChild(el("div", "hint", `לא נמצא "${term}" בהרצאות שבתיקייה.`)); return }
+  box.appendChild(el("div", "hint small", `נמצא ${hits.length >= 60 ? "יותר מ-60" : hits.length} פעמים. לחיצה מנגנת מאותו רגע.`));
+  const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+  for (const h of hits) {
+    const it = el("button", "hres"); it.type = "button";
+    const title = recTitle(h.f.key) || shortDate(h.f.day);
+    it.innerHTML = `<span class="hrw">${esc(shortDate(h.f.day))} · ${esc(title.slice(0, 50))}${h.sec != null ? ` · <b>${fmt(h.sec * 1000)}</b>` : h.inSum ? " · בסיכום" : ""}</span><span class="hrt">${esc(h.text.slice(0, 220)).replace(re, x => `<em>${x}</em>`)}</span>`;
+    it.onclick = () => openRec(h.f, h.sec);
+    box.appendChild(it);
+  }
+}
+async function openRec(f, sec){   // open the day, find the recording and play it from that second
+  (openDays ||= new Set()).add(f.day);
+  let card = document.querySelector(`#hist details.day[data-day="${f.day}"]`); if (card) card.open = true;
+  const rec = [...document.querySelectorAll("#hist .rec")].find(r => (r.dataset.keys || "").split("|").includes(f.key)); if (!rec) return;
+  rec.scrollIntoView({behavior: "smooth", block: "center"}); rec.classList.remove("flash"); void rec.offsetWidth; rec.classList.add("flash");
+  if (sec != null && rec._playAt) rec._playAt(sec + (rec._offOf ? rec._offOf(f) : 0) / 1000);
+}
+$("hSearch").addEventListener("input", () => { clearTimeout(searchT); searchT = setTimeout(runSearch, 300) });
 async function renderHistory(){
   const gen = ++histGen;   // a newer call wins, so the list is never drawn twice
   const box = $("hist");
@@ -1161,19 +1237,21 @@ async function renderHistory(){
     b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b);
   }
   if (!files.length) { if (!(dir && !dirOk)) box.appendChild(el("div","empty","עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.")); return }
+  histFiles = files;
   const days = {}; for (const f of files) ((days[f.day] ||= {})[f.key] ||= []).push(f);
   const keys = Object.keys(days).sort().reverse();
   if (!openDays) openDays = new Set([keys[0]]);
   const sent = ls.get("sent",{}), nb = currentNb();
   for (const k of keys){
     const recs = days[k], all = Object.values(recs).flat();
-    const card = el("details","day"); card.open = openDays.has(k);
+    const card = el("details","day"); card.open = openDays.has(k); card.dataset.day = k;
     card.ontoggle = () => { card.open ? openDays.add(k) : openDays.delete(k) };
     const sum = el("summary"), hd = el("div","dayhead2");
     const nRec = Object.keys(recs).length;
     const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
-    const t = el("b"); t.innerHTML = icon("calendar") + " " + (dayNo(k) ? `יום ${dayNo(k)} בקורס` : shortDate(k)) + '<span class="daytot"></span>';
-    const sub = el("div", "daysub", dayNo(k) ? `${dayName(k)} · ${shortDate(k)}` : `יום ${dayName(k)}`);
+    const headOwn = ls.get("dayHeads", {})[k];
+    const t = el("b"); t.innerHTML = icon("calendar") + " " + esc(headOwn || `יום ${dayName(k)}, ${shortDate(k)}`) + '<span class="daytot"></span>';
+    const sub = el("div", "daysub", [headOwn ? `יום ${dayName(k)}, ${shortDate(k)}` : "", dayNo(k) ? `יום ${dayNo(k)} בהקלטות` : ""].filter(Boolean).join(" · "));
     const ch = el("div","chips");
     ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), (() => { const c = el("span","chip"); c.innerHTML = icon("timer") + ` ${left} ימים`; c.dataset.tip = `נמחק לבד בעוד ${left} ימים`; return c })());
     const dayName2 = ls.get("dayTitles", {})[k] || [...new Set(Object.keys(recs).sort().map(rk => recTitle(rk)).filter(Boolean).join(", ").split(/\s*,\s*/))].slice(0, 5).join(", ");
@@ -1183,7 +1261,9 @@ async function renderHistory(){
     const acts = el("div","dayacts");
     const stop = f => e => { e.preventDefault(); e.stopPropagation(); f(e) };
     const pen = el("button","ib"); pen.type = "button"; pen.innerHTML = icon("edit"); pen.dataset.tip = "שנה את שם היום";
-    pen.onclick = stop(() => editName("שם היום", ls.get("dayTitles", {})[k] || dayName2, "שם שמתאר מה למדו ביום הזה.", v => setTitle("dayTitles", k, v)));
+    pen.onclick = stop(() => editName("כותרת היום", headOwn || "", "למשל: מפגש 3 – סמכויות פקח. אם משאירים ריק, הכותרת היא התאריך.", v => setTitle("dayHeads", k, v)));
+    dn.title = "לחץ כדי לשנות את הנושאים של היום"; dn.style.cursor = "pointer";
+    dn.onclick = stop(() => editName("הנושאים של היום", ls.get("dayTitles", {})[k] || dayName2, "הנושאים שנלמדו ביום הזה, מופרדים בפסיקים.", v => setTitle("dayTitles", k, v)));
     acts.appendChild(pen);
     if (dir) { const go = el("button","ib"); go.innerHTML = icon("notebook"); go.dataset.tip = nb ? `פתח את "${nb.name}" והעתק בקשת סיכום` : "חבר מחברת כדי להעלות"; go.type = "button";
       go.onclick = stop(async () => { if (nb) await copyRaw(dailyPrompt(k)); openNotebook(k) }); acts.appendChild(go) }
@@ -1210,7 +1290,7 @@ async function renderHistory(){
       const offs = []; { let acc = 0; for (const a of audios) { offs.push(acc); acc += partMs(a) } }
       const offOf = f => { const i = audios.findIndex(a => stampOf2(a) === stampOf2(f)); return i >= 0 ? offs[i] : 0 };
       const latest = k === keys[0] && idx === 0;
-      const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top");
+      const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top"); rec.dataset.keys = (group || [rk]).join("|");
       let ms = audio ? durs[audio.name] : null, approx = false;
       if (audios.length > 1) { ms = audios.reduce((a, f) => a + partMs(f), 0); approx = false }
       if (audio && ms == null) { ms = null; approx = true }   // older recordings: measured from the file below
@@ -1279,8 +1359,11 @@ async function renderHistory(){
         const go = () => { player.currentTime = Math.max(0, (ms2 - offs[pi]) / 1000); player.play().catch(()=>{}); if (!s2) plab.innerHTML = `${icon("play")} כל ההקלטה${partLabel()}` };
         if (pi !== curPart || player.readyState < 1) (pi !== curPart ? loadPart(pi) : new Promise(r => player.addEventListener("loadedmetadata", r, {once: true}))).then(go); else go();
       };
+      rec._playAt = playAt; rec._offOf = offOf;
       const play = el("button","ib"); play.innerHTML = icon("play"); play.type="button"; play.dataset.tip = "השמע את כל ההקלטה";
       if (audio) { play.onclick = () => playAt(0); row.appendChild(play) }
+      const qaF = list.filter(f => f.type === "שאלות").sort(byName)[0];
+      if (qaF) { const qb = el("button","ib"); qb.type = "button"; qb.innerHTML = icon("exam"); qb.dataset.tip = "השאלות והתשובות מההרצאה"; qb.onclick = () => openNamed(qaF.blob, qaF.name); row.appendChild(qb) }
       if (stars && audio) {
         const box = el("div","stars"); const sbh = el("b"); sbh.innerHTML = icon("star") + " קטעים חשובים"; box.append(sbh);
         Promise.all(starsAll.map(f => readStars(f.blob).then(l => l.map(x => Object.assign(x, {from: x.from + offOf(f), at: x.at + offOf(f)}))))).then(ls2 => ls2.flat()).then(list2 => { if (!list2.length) { box.remove(); return }
@@ -1625,8 +1708,58 @@ function rotateModel(from){   // the current model is busy: move on to the next 
   const list = ls.get("gemModelList", []) || [], i = list.indexOf(from), next = list[(i + 1) % Math.max(1, list.length)];
   if (next && next !== from) ls.set("gemModel", next);
 }
-async function gemini(prompt, opt = {}){
-  const model = opt.model || await gemModel();
+/* how many AI requests went out today. The free Gemini quota is roughly 1,000 a day per model:
+   above GEM_SOFT the extras (corrections, automatic question wording) slow down or stop, unless a backup key is connected. */
+const GEM_SOFT = 800;
+let gemPause = 0;
+function useToday(){ const u = ls.get("aiUse", {}); return u.day === dayOf(Date.now()) ? u : {day: dayOf(Date.now()), gem: 0, groq: 0, limit: 0} }
+function aiCount(kind){ const u = useToday(); u[kind] = (u[kind] || 0) + 1; ls.set("aiUse", u); renderUse() }
+const extraOk = () => !!groqKey() || (useToday().gem || 0) < GEM_SOFT;
+function renderUse(){
+  const e = $("aiUse"); if (!e) return; const u = useToday();
+  e.textContent = `היום: ${u.gem || 0} בקשות ל-Gemini (המכסה החינמית היא בערך 1,000 ביום)` + (groqKey() ? `, ${u.groq || 0} לגיבוי.` : ".")
+    + ((u.gem || 0) >= GEM_SOFT && !groqKey() ? " קרוב למכסה, אז התיקונים האוטומטיים הואטו." : "") + (Date.now() < gemPause ? " Gemini הגיע למגבלה, ממשיכים בגיבוי." : "");
+}
+const groqKey = () => ls.get("groqKey", "");
+async function gemini(prompt, opt = {}){   // Gemini first; when it is out of quota or busy, the backup (if connected) answers instead
+  if (groqKey() && (!gemKey() || Date.now() < gemPause)) return groqAsk(prompt, opt);
+  try { return await geminiCore(prompt, opt) }
+  catch(e) {
+    if (e.status === 429) { gemPause = Date.now() + (/day|daily|PerDay/i.test(e.detail || "") ? 3600e3 : 60e3); const u = useToday(); u.limit = (u.limit || 0) + 1; ls.set("aiUse", u); renderUse() }
+    if (groqKey() && e.message !== "badkey") { try { return await groqAsk(prompt, opt) } catch(e2){} }
+    throw e;
+  }
+}
+const GROQ = "https://api.groq.com/openai/v1/";
+async function groqAsk(prompt, opt = {}){
+  const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
+  let text = parts.filter(p => p.text).map(p => p.text).join("\n");
+  const au = parts.find(p => p.inline_data);
+  if (au) { const heard = await groqHear(au.inline_data.data);
+    text = `התמלול של קטע האודיו (זיהוי דיבור אוטומטי, בלי שמות דוברים – הסק מההקשר מי המרצה ומי תלמיד):\n${heard}\n\n` + text.replace("זה קטע אודיו", "זה התמלול של קטע אודיו") }
+  for (const model of ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]) {
+    const ac = new AbortController(), lim = setTimeout(() => ac.abort(), opt.timeout || 60000);
+    let r;
+    try { r = await fetch(GROQ + "chat/completions", {method: "POST", signal: ac.signal, headers: {"Content-Type": "application/json", "Authorization": "Bearer " + groqKey()},
+      body: JSON.stringify(Object.assign({model, temperature: 0.2, messages: [{role: "user", content: text}]}, opt.json ? {response_format: {type: "json_object"}} : {}))}) }
+    catch(err) { clearTimeout(lim); const x = new Error("busy"); x.detail = "הגיבוי לא ענה בזמן"; throw x }
+    clearTimeout(lim); aiCount("groq");
+    if (r.status === 404 || r.status === 400) continue;
+    if (!r.ok) { const x = new Error(r.status === 401 ? "badkey" : r.status === 429 ? "busy" : "net"); x.status = r.status; throw x }
+    const j = await r.json(); return String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "").trim();
+  }
+  throw new Error("model");
+}
+async function groqHear(b64data){   // Whisper (free on Groq): very good Hebrew speech-to-text
+  const bin = atob(b64data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const fd = new FormData(); fd.append("file", new Blob([u8], {type: "audio/wav"}), "part.wav"); fd.append("model", "whisper-large-v3"); fd.append("language", "he"); fd.append("response_format", "json");
+  const g = glossLine(); if (g) fd.append("prompt", g.slice(0, 600));
+  const r = await fetch(GROQ + "audio/transcriptions", {method: "POST", headers: {"Authorization": "Bearer " + groqKey()}, body: fd}); aiCount("groq");
+  if (!r.ok) { const x = new Error(r.status === 401 ? "badkey" : "busy"); x.status = r.status; throw x }
+  return String((await r.json()).text || "").trim();
+}
+async function geminiCore(prompt, opt = {}){
+  const model = opt.model || await gemModel(); aiCount("gem");
   const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
   const ac = new AbortController(), lim = setTimeout(() => ac.abort(), opt.timeout || (Array.isArray(prompt) ? 150000 : 60000));
   let r;
@@ -1645,7 +1778,7 @@ async function gemini(prompt, opt = {}){
     if (!opt.noRetry && next && tried.length < 4 && (busy || r.status === 404 || r.status === 400 && /model|not found|not supported/i.test(msg))) {   // a busy or missing model: try the next one
       if (!busy) ls.set("gemModel", next);
       if (busy) await new Promise(res => setTimeout(res, 800));
-      return gemini(prompt, Object.assign({}, opt, {tried: tried.concat(next), model: next}));
+      return geminiCore(prompt, Object.assign({}, opt, {tried: tried.concat(next), model: next}));
     }
     throw e;
   }
@@ -1674,7 +1807,7 @@ function renderSrcNote(){   // what this choice records and transcribes, in one 
 }
 function renderAi(){
   const k = gemKey(), m = (ls.get("gemModel", "") || "").replace("models/", "");
-  aiState(k ? "מחובר ✓" : "לא מחובר", !!k); setTimeout(renderSrcNote, 0);
+  aiState(k ? "מחובר ✓" : "לא מחובר", !!k); setTimeout(renderSrcNote, 0); setTimeout(renderGroq, 0);
   $("aiSetupBox").hidden = !!k; $("aiOnBox").hidden = !k; $("aiKey").value = "";
   $("aiHint").textContent = k ? "Gemini מחובר. בזמן ההקלטה הוא מתמלל ומסכם בצד, ואחרי ההקלטה אפשר לבקש ממנו סיכום מלא."
                               : "חיבור חד-פעמי של מפתח חינמי מ-Google מוסיף תמלול מדויק וסיכום אוטומטי של ההרצאה.";
@@ -1690,6 +1823,18 @@ $("aiSave").onclick = e => act(e.currentTarget, async () => {
       renderAi(); aiMsgShow("✓ המפתח נשמר. כרגע Google עמוסים, אז ייתכן שהתמלול הראשון יתעכב קצת – הוא ינסה שוב לבד.", false); logAction("Gemini עמוס, המפתח נשמר"); return true }
     ls.set("gemKey", old); ls.set("gemModel", ""); const why = err.detail || (err.message === "net" ? "אין חיבור לאינטרנט או ש-Google חסם את הבקשה" : err.message); aiMsgShow(`לא התחבר: ${why}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
 }, "✓ Gemini מחובר", "החיבור נכשל");
+function renderGroq(){ const k = groqKey(); $("groqState").textContent = k ? "מחובר ✓" : "לא מחובר"; $("groqState").className = "chip" + (k ? " go" : "");
+  $("groqSetup").hidden = !!k; $("groqRemove").hidden = !k; renderUse(); renderGloss(); setTimeout(renderReady, 0) }
+$("groqSave").onclick = e => act(e.currentTarget, async () => {
+  const k = $("groqKey").value.replace(/\s+/g, ""), m = $("groqMsg"); m.hidden = false; m.className = "aimsg";
+  if (k.length < 20) { m.textContent = "המפתח קצר מדי – העתק את כולו מ-Groq"; m.className = "aimsg bad"; return false }
+  const old = groqKey(); ls.set("groqKey", k); m.textContent = "בודק את המפתח…";
+  try { await groqAsk("ענה במילה אחת: שלום", {timeout: 20000}); $("groqKey").value = ""; m.textContent = "✓ הגיבוי מחובר ועובד"; renderGroq(); return true }
+  catch(err) { ls.set("groqKey", old); m.className = "aimsg bad"; m.textContent = err.message === "badkey" ? "המפתח לא עובד – בדוק שהעתקת את כולו" : "לא הצלחתי להתחבר ל-Groq כרגע. נסה שוב בעוד דקה."; return false }
+}, "✓ הגיבוי מחובר", "החיבור נכשל");
+$("groqRemove").onclick = () => { ls.set("groqKey", ""); $("groqMsg").hidden = true; renderGroq(); toast("הגיבוי נותק") };
+$("glossOn").onchange = e => ls.set("glossOn", e.target.checked);
+$("glossClear").onclick = () => { const all = ls.get("gloss", {}); delete all[courseK()]; ls.set("gloss", all); renderGloss(); toast("המילון נוקה") };
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); aiMsgShow("", false); renderAi(); toast("המפתח נמחק מהמחשב") };
 
 let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
@@ -1743,6 +1888,8 @@ async function aiAudioChunk(final, force){
 ההקשר הקודם – מי דיבר לאחרונה (כדי לשמור על אותם מספרים):
 ${trLines.filter(l => l.who).slice(-8).map(l => l.who + ": " + l.text.slice(0, 60)).join("\n") || "(עדיין אין)"}
 התלמידים שכבר מוספרו: ${[...new Set(trLines.map(l => l.who).filter(w => /תלמיד \d/.test(w || "")))].join(", ") || "אין"}
+
+${glossLine()}
 
 הכללים האלה הם רק לנקודות (לא לתמלול):
 ${AI_RULES_FN()}
@@ -2062,7 +2209,7 @@ function cleanFill(t){
 function cleanQ(t){ return cleanFill(fixText(t)).replace(/\?+(?=\s*\S)/g, ",").replace(/,\s*,/g, ",").replace(/[\s,.?!]+$/, "") + "?" }
 const qEls = new Map(); let tidyList = [], tidyTimer = null;
 function tidyQ(el, text){   // with Gemini: a few questions at a time, rewritten as one clear question each
-  if (!gemKey()) return; tidyList.push({el, text}); clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyFlush, 6000);
+  if (!gemKey() || !extraOk()) return; tidyList.push({el, text}); clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyFlush, 6000);
 }
 async function tidyFlush(){
   const list = tidyList.splice(0, 8); if (!list.length) return; if (tidyList.length) tidyTimer = setTimeout(tidyFlush, 6000);
@@ -2113,6 +2260,7 @@ async function findAnswer(q){
 לחלון קטן שקוראים בשנייה: "short_q" – השאלה בעד 6 מילים, "short" – רק העיקר של התשובה בעד 8 מילים (מספר, מונח או סעיף).
 החזר JSON בלבד: {"question": "...", "short_q": "...", "answer": "...", "short": "...", "time": "hh:mm:ss או ריק", "found": true}
 
+${glossLine()}
 מה שנשמע ממש עכשיו:
 ${live || "(אין)"}
 
@@ -2188,13 +2336,14 @@ const qText = e => e.clean ? e.clean.replace(/[?.\s]+$/, "") + "?" : cleanQ(e.q)
 function noteQuestion(t){   // a question was heard: show it at once, and with Gemini get its real wording within a few seconds
   heardQ = t; const e0 = qHist.find(x => x.q === t); if (!e0) { upQ({q: t, state: "wait"}); pipView = -1 }
   renderQ();
-  if (gemKey()) { clearTimeout(qqT); qqT = setTimeout(() => { if (Date.now() - qqLast < 12000) return; qqLast = Date.now();
+  if (gemKey() && extraOk()) { clearTimeout(qqT); qqT = setTimeout(() => { if (Date.now() - qqLast < 12000) return; qqLast = Date.now();
     quickQuestion(t).then(r => { if (r) { upQ(Object.assign({q: t}, r)); renderQ() } }).catch(() => {}) }, 600) }
 }
 async function quickQuestion(q){   // only the question: a small request to the fast model, 5 seconds at most
   const live = twSegs.slice(-30).map(x => (x.who ? x.who + ": " : "") + x.t).join(" ").slice(-1800) || q;
   const out = await gemini(`תמלול חי של הרצאה ב${courseK()}. יש בו טעויות שמיעה – תקן לפי ההקשר.
 מה השאלה האחרונה שנשאלה כאן (בסוף הקטע)? הזיהוי האוטומטי חשב: "${q}".
+${glossLine()}
 החזר JSON בלבד: {"question": "השאלה כפי שנשאלה, ברורה ומדויקת", "short_q": "השאלה בעד 6 מילים"}
 
 ${live}`, {json: true, timeout: 5000, model: liteModel(), noRetry: true});
@@ -2264,12 +2413,14 @@ function queueFix(text, line, row){
   if (!fixT) fixT = setTimeout(fixFlush, Math.max(4000, fixNext - Date.now()));
 }
 async function fixFlush(){
-  fixT = null; const list = fixQ.splice(0, 12); if (!list.length) return; fixNext = Date.now() + 15000;
+  fixT = null; if (!extraOk()) { fixQ = []; return }
+  const list = fixQ.splice(0, 12); if (!list.length) return; fixNext = Date.now() + ((useToday().gem || 0) > 500 && !groqKey() ? 30000 : 15000);
   const ctx = allSaid().filter(l => !list.some(x => x.line === l)).slice(-12).map(l => l.text).join(" ").slice(-900);
   try {
     const out = await gemini(`זה תמלול אוטומטי מדיבור בהרצאה ב${courseK()}. מנוע זיהוי הדיבור שומע לפעמים מילים לא נכון (למשל "על סב פשיטת רגל" במקום "על סף פשיטת רגל", "ברירת כנס" במקום "ברירת קנס").
 תקן בכל משפט את המילים ששמעו לא נכון, לפי ההקשר וההיגיון של הנושא. אל תנסח מחדש, אל תקצר ואל תוסיף תוכן. הוסף פיסוק, וסימן שאלה בסוף שאלה. משפט תקין – החזר אותו כמו שהוא.
 החזר JSON בלבד, באותו סדר ובאותו מספר משפטים: {"fixed": ["...", "..."]}
+${glossLine()}
 מה שנאמר קודם (להקשר): ${ctx || "(אין)"}
 המשפטים לתיקון:
 ${list.map((x, i) => `${i + 1}. ${x.text}`).join("\n")}`, {json: true, timeout: 12000, model: liteModel(), noRetry: true});
@@ -2279,10 +2430,25 @@ ${list.map((x, i) => `${i + 1}. ${x.text}`).join("\n")}`, {json: true, timeout: 
   } catch(e) { if (e.status === 429) fixNext = Date.now() + 5 * 60000 }   // over the free quota: pause the corrections for 5 minutes
   if (fixQ.length && !fixT) fixT = setTimeout(fixFlush, Math.max(4000, fixNext - Date.now()));
 }
+const glossOn = () => ls.get("glossOn", true);
+const glossAll = () => (ls.get("gloss", {})[courseK()] || {});
+function glossLine(){ if (!glossOn()) return ""; const w = Object.entries(glossAll()).sort((a, b) => b[1] - a[1]).slice(0, 60).map(x => x[0]);
+  return w.length ? "מונחים שחוזרים בקורס הזה (כדי לזהות מילים נכון): " + w.join(", ") : "" }
+function glossLearn(before, after){   // a word Gemini put in place of a misheard one is a course term: keep it with the words after it
+  if (!glossOn()) return;
+  const clean = w => w.replace(/[^\u0590-\u05FF0-9"'״׳-]/g, "");
+  const bw = new Set(before.split(/\s+/).map(clean)), aw = after.split(/\s+/).map(clean).filter(Boolean);
+  const all = ls.get("gloss", {}), g = all[courseK()] = all[courseK()] || {}; let n = 0;
+  aw.forEach((w, i) => { if (w.length < 2 || bw.has(w) || STOP.has(w)) return; const ph = aw.slice(i, i + 3).join(" "); g[ph] = (g[ph] || 0) + 1; n++ });
+  if (!n) return;
+  const top = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 150); all[courseK()] = Object.fromEntries(top); ls.set("gloss", all); renderGloss();
+}
+function renderGloss(){ const e = $("glossList"); if (!e) return; const w = Object.keys(glossAll()); e.textContent = w.length ? w.slice(0, 80).join(" · ") : "עוד אין מונחים. הם נאספים לבד מהתיקונים בזמן ההקלטה."; $("glossOn").checked = glossOn() }
 function applyFix(x, c){
   if (twQueue.some(q => q.u === x.u)) { setTimeout(() => applyFix(x, c), 1500); return }   // still being typed
   const idx = []; twSegs.forEach((g, i) => { if (g.u === x.u) idx.push(i) });
   if (idx.length) { twSegs[idx[0]].t = c; for (let k = idx.length - 1; k > 0; k--) { twSegs.splice(idx[k], 1); if (idx[k] < uttSegStart) uttSegStart-- } twRender() }
+  glossLearn(x.text, c);
   if (x.line) x.line.text = c;
   if (x.row && x.row.lastChild && x.row.lastChild.nodeType === 3) x.row.lastChild.textContent = c;
   const e = qHist.find(e => e.q === x.text); if (e && !e.clean) { e.clean = c; renderQ() }
@@ -2430,14 +2596,14 @@ let clipRec = null, clipParts = [], clipStart = 0, motionN = 0, calmN = 0, clipB
 const CLIP_MIME = ["video/webm;codecs=vp8,opus","video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 function stampOf(t){ const d = new Date(t); return `${dayOf(t)} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}` }
 function watchClip(motion){
-  if (!CLIP_MIME || !screenStream) return;
+  if (!CLIP_MIME || !slideSrc) return;
   if (motion >= 0.30) { motionN++; calmN = 0 } else if (motion < 0.08) { calmN++; motionN = 0 } else { motionN = 0; calmN = 0 }
   const inLecture = lastSaved && Date.now() - lastSaved.savedAt < 15*60e3;   // only right after slides were shown (not a Zoom gallery of faces)
   if (!clipRec && motionN >= 3 && inLecture) startClip();
   else if (clipRec && (calmN >= 3 || Date.now() - clipStart > 10*60e3)) stopClip();
 }
 async function startClip(){
-  const vt = screenStream.getVideoTracks()[0]; if (!vt) return;
+  const vt = slideSrc.getVideoTracks()[0]; if (!vt) return;
   try { await vt.applyConstraints({frameRate: 12}) } catch(e){}
   clipParts = []; clipStart = Date.now();
   clipRec = new MediaRecorder(new MediaStream([vt, ...mixDest.stream.getAudioTracks()]), {mimeType: CLIP_MIME, videoBitsPerSecond: 900000, audioBitsPerSecond: 64000});
@@ -2450,7 +2616,7 @@ function stopClip(){
   if (!clipRec) return Promise.resolve();
   const r = clipRec, t0 = clipStart, at = t0 - partStart, base = stampOf(partStart), n0 = dayNo(dayOf(partStart)), tag = n0 ? ` יום ${n0}` : "";
   clipRec = null; motionN = 0; calmN = 0; $("slideHint").hidden = true;
-  const vt = screenStream && screenStream.getVideoTracks()[0]; try { vt && vt.applyConstraints({frameRate: 1}) } catch(e){}
+  const vt = slideSrc && slideSrc.getVideoTracks()[0]; try { vt && vt.applyConstraints({frameRate: 1}) } catch(e){}
   clipBusy = new Promise(res => { r.onstop = async () => {
     const ms = Date.now() - t0, blob = new Blob(clipParts, {type: "video/webm"}); clipParts = [];
     if (ms >= 8000 && blob.size) { const name = `סרטון ${base}${tag} - ${fmt(Math.max(0, at)).replace(/:/g, "-")}.webm`; await writeOut(name, blob);
@@ -2501,18 +2667,29 @@ async function captureSlide(force){
   autoTimes.push(Date.now());
   return saveSlide(sig);
 }
-function watchSlides(){
-  videoEl = document.createElement("video"); videoEl.muted = true; videoEl.srcObject = screenStream; videoEl.play();
-  const lv = $("liveVid"); lv.srcObject = screenStream; lv.play().catch(()=>{});
+let slideSrc = null, winStream = null;
+function watchSlides(src){
+  slideSrc = src || screenStream; clearInterval(slideTimer);
+  videoEl = document.createElement("video"); videoEl.muted = true; videoEl.srcObject = slideSrc; videoEl.play();
+  const lv = $("liveVid"); lv.srcObject = slideSrc; lv.play().catch(()=>{});
   savedSigs = []; prevSig = null; stableN = 0; stableHist = []; autoTimes = []; pauseUntil = 0; lastSaved = null;
   sidePanel(true); $("snapBtn").hidden = false;
-  const surf = (screenStream.getVideoTracks()[0].getSettings() || {}).displaySurface;
-  maskOwn = surf === "monitor"; $("monWarn").hidden = true; $("liveBox").hidden = surf === "monitor"; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
+  const surf = (slideSrc.getVideoTracks()[0].getSettings() || {}).displaySurface;
+  maskOwn = surf === "monitor"; $("monWarn").hidden = true; $("liveBox").hidden = surf === "monitor"; $("winBtn").hidden = surf !== "monitor" || !CAN_SCREEN; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
   slideTimer = setInterval(() => captureSlide(false), 2000);
-  screenStream.getVideoTracks()[0].onended = () => { clearInterval(slideTimer); $("snapBtn").hidden = true; $("liveTag").textContent = "שיתוף המסך הופסק";
+  slideSrc.getVideoTracks()[0].onended = () => { clearInterval(slideTimer);
+    if (slideSrc === winStream && screenStream && screenStream.getVideoTracks()[0] && screenStream.getVideoTracks()[0].readyState === "live") { winStream = null; watchSlides(screenStream); toast("שיתוף החלון הופסק – השקפים נלקחים שוב מכל המסך"); return }
+    $("snapBtn").hidden = true; $("liveTag").textContent = "שיתוף המסך הופסק";
     $("slideHint").textContent = `שיתוף המסך הופסק. ${slideN} שקפים נשמרו, והקול ממשיך להיות מוקלט.`;
     $("slideCount").textContent = `שיתוף המסך הופסק (${slideN} שקפים נשמרו). הקול ממשיך להיות מוקלט.` };
 }
+$("winBtn").onclick = async () => {   // second step: only the Zoom (or presentation) window, so nothing else on the screen becomes a slide
+  try {
+    const ws = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: 1, displaySurface: "window", cursor: "never"}, audio: false, selfBrowserSurface: "exclude", surfaceSwitching: "include", monitorTypeSurfaces: "exclude"});
+    const old = slideSrc; winStream = ws; if (old && old.getVideoTracks()[0]) old.getVideoTracks()[0].onended = null;
+    watchSlides(ws); $("winBtn").hidden = true; toast("✓ השקפים נלקחים עכשיו רק מהחלון שבחרת. הקול ממשיך מכל המסך");
+  } catch(e) { toast("לא נבחר חלון – השקפים ממשיכים מכל המסך", true) }
+};
 $("snapBtn").onclick = async e => { const b = e.currentTarget; (await captureSlide(true)) ? (mark(b, true, "✓ נשמר"), toast(`🖼 שקף ${slideN} נשמר`)) : mark(b, false) };
 
 /* ---------- floating "important" window that stays above other apps (Chrome on a computer) ---------- */
@@ -2757,7 +2934,7 @@ function stop(){
   stopping = true; stopAt = Date.now(); $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
     clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf); closePip(); sidePanel(false); setSide(false);
-    [micStream, screenStream, loopStream].forEach(s => s && s.getTracks().forEach(t=>t.stop())); loopStream = null;
+    [micStream, screenStream, loopStream, winStream].forEach(s => s && s.getTracks().forEach(t=>t.stop())); loopStream = null; winStream = null; slideSrc = null;
     try{ wake && wake.release() }catch(e){} try{ mixCtx.close() }catch(e){}
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
     finish(sid).catch(e => { show("vIdle"); logAction("פרטי התקלה בשמירה: " + ((e && (e.message || e.name)) || e) + " " + ((e && e.stack || "").split("\n")[1] || ""), true); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
@@ -2890,6 +3067,30 @@ async function finish(id, silent){
     if (!silent && bgFinal) { const job = bgFinal; bgFinal = null; const st2 = `${stamp}${tag}`;   // when the last transcript arrives, rewrite the summary file with it
       job.then(async () => { try { await writeOut(n, summaryBlob(st2, sumGet(), trLines)); toast("✓ התמלול האחרון נוסף לקובץ הסיכום"); renderHistory() } catch(e){} }) }
   }
+  let qaJob = null;
+  if (!silent && qHist.length) {   // every question of the lecture with its answer, as its own file for NotebookLM and for studying
+    const qs = qHist.map(e => Object.assign({}, e)), said = allSaid().slice(), n = `שאלות ${stamp}${tag}.txt`;
+    const qaText = () => "\ufeff" + [`שאלות ותשובות מההרצאה ${stamp}${tag}`, "השאלות שנשאלו בהרצאה (על ידי המרצה או התלמידים) והתשובות להן. כדאי לתרגל אותן לקראת המבחן.", "",
+      ...qs.map((e, i) => `${i + 1}. [${fmt(e.at)}] שאלה: ${qText(e)}\n   תשובה: ${e.answer ? e.answer + (e.aAt != null ? ` (נאמר ב-${fmt(e.aAt)})` : e.found === false ? " (מהידע הכללי)" : "") : "לא נמצאה תשובה בהרצאה."}`), ""].join("\n");
+    await out(n, new Blob([qaText()], {type: "text/plain;charset=utf-8"})); made.push(n); count++;
+    const open = qs.filter(e => !e.answer);
+    if (gemKey() && open.length) qaJob = (async () => {   // answer, in one request, the questions nobody looked up during the lecture
+      try {
+        const res = await gemini(`אלה שאלות שנשאלו בהרצאה ב${courseK()}. ענה על כל אחת בקצרה (משפט או שניים) לפי מה שנאמר בהרצאה, וציין מתי נאמר. אם לא נאמר – תשובה קצרה מהידע הכללי ו-found=false.
+${glossLine()}
+החזר JSON בלבד, באותו סדר: {"answers": [{"question": "השאלה בניסוח נקי", "answer": "...", "time": "hh:mm:ss או ריק", "found": true}]}
+השאלות:
+${open.map((e, i) => `${i + 1}. ${e.clean || e.q}`).join("\n")}
+
+התמלול:
+${said.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n").slice(-60000)}`, {json: true, timeout: 90000});
+        const ans = (JSON.parse(res.replace(/^```(json)?/, "").replace(/```$/, "").trim()).answers) || [];
+        open.forEach((e, i) => { const a = ans[i]; if (!a || !a.answer) return; const tm = String(a.time || "").match(/(\d\d):(\d\d):(\d\d)/);
+          e.answer = String(a.answer).replace(/\*\*/g, ""); if (a.question) e.clean = String(a.question).replace(/["*]/g, ""); e.found = a.found !== false; e.aAt = tm ? ((+tm[1]) * 3600 + (+tm[2]) * 60 + (+tm[3])) * 1000 : null });
+        await writeOut(n, new Blob([qaText()], {type: "text/plain;charset=utf-8"})); toast("✓ קובץ השאלות והתשובות עודכן");
+      } catch(e){}
+    })();
+  }
   const slides = await bySid("slides",id);
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
@@ -2907,7 +3108,7 @@ async function finish(id, silent){
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
   $("doneGo").onclick = async () => { if (nb) { await copyRaw(dailyPrompt(day)); } openNotebook(day) };
   renderCourseInfo();
-  if (!PHONE && (await onlineVersion()) > MY_VER) { ls.set("afterUpdate", {count, where}); location.reload(); return }   // a newer version is out: take it now, between recordings
+  if (!PHONE && (await onlineVersion()) > MY_VER) { if (qaJob) await Promise.race([qaJob, new Promise(r => setTimeout(r, 30000))]); ls.set("afterUpdate", {count, where}); location.reload(); return }   // a newer version is out: take it now, between recordings
   show("vDone"); openDays = null; await renderHistory(); flashNewest(); toast(`✓ נשמרו ${count} קבצים`);
 }
 
@@ -2921,6 +3122,24 @@ async function onlineVersion(){ try { const t = await (await fetch("./?v=" + Dat
 { const j = ls.get("afterUpdate", null); if (j) { ls.set("afterUpdate", null); setTimeout(async () => { say(`✓ ההקלטה נשמרה – ${j.count} קבצים${j.where === "folder" && dir ? ` בתיקייה "${dir.name}"` : ""}. הם מופיעים ב"ההקלטות שלי".`); openDays = null; await renderHistory(); flashNewest(); $("histCard").scrollIntoView({behavior: "smooth"}) }, 600) } }
 if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
 $("startBtn").onclick = start;
+/* before starting: one line that shows if everything is ready (green), worth a look (yellow) or off (grey); a click fixes it */
+async function renderReady(){
+  const box = $("ready"); if (!box || $("vIdle").hidden) return;
+  const items = [], src = srcVal();
+  if (src !== "pc") { let st = "prompt"; try { st = (await navigator.permissions.query({name: "microphone"})).state } catch(e){}
+    items.push(st === "granted" ? ["ok", "mic", "מיקרופון מאושר"] : st === "denied" ? ["bad", "mic", "המיקרופון חסום – לחץ על המנעול ליד הכתובת"] : ["off", "mic", "יבקש אישור למיקרופון"]) }
+  if (src !== "mic") items.push(["off", "monitor", 'בשיתוף: "כל המסך" + אודיו']);
+  items.push(gemKey() ? (Date.now() < gemPause && !groqKey() ? ["warn", "ai", "Gemini הגיע למגבלה", "aiCard"] : ["ok", "ai", "Gemini מחובר" + ((useToday().gem || 0) ? ` · ${useToday().gem} היום` : ""), "aiCard"]) : ["off", "ai", "בלי Gemini", "aiCard"]);
+  if (groqKey()) items.push(["ok", "ai", "גיבוי מחובר", "aiCard"]);
+  if (window.showDirectoryPicker) items.push(!dir ? ["bad", "folder", "לא נבחרה תיקייה", "folder"] : dirOk ? ["ok", "folder", `תיקייה: ${dir.name}`] : ["warn", "folder", "צריך לאשר גישה לתיקייה", "grant"]);
+  items.push($("optScreen").checked ? ["ok", "slides", "שקפים פועלים"] : ["off", "slides", "בלי שקפים"]);
+  try { const b = navigator.getBattery && await navigator.getBattery(); if (b && !b.charging) items.push(["warn", "timer", "לא מחובר לחשמל"]) } catch(e){}
+  box.textContent = "";
+  for (const [cls, ic, txt, fix] of items) { const c = el(fix ? "button" : "span", "rd " + cls); if (fix) c.type = "button"; c.innerHTML = icon(ic) + " " + esc(txt); box.appendChild(c);
+    if (fix === "aiCard") c.onclick = () => openSheet("aiCard"); else if (fix === "folder") c.onclick = () => pickFolderFlow(c).then(renderReady); else if (fix === "grant") c.onclick = async () => { await grant(); renderFolderChip(); renderReady() } }
+}
+document.querySelectorAll('input[name="src"], #optScreen').forEach(i => i.addEventListener("change", () => setTimeout(renderReady, 0)));
+setTimeout(renderReady, 300); setInterval(renderReady, 30000);
 $("selBtn").onclick = () => { const on = !document.body.classList.contains("selmode"); document.body.classList.toggle("selmode", on); $("selBtn").textContent = on ? "סיום בחירה" : "בחר";
   if (!on) document.querySelectorAll("#hist .pick").forEach(x => x.checked = false); updateMergeBar() };
 $("mergeNo").onclick = () => $("selBtn").click();
@@ -2932,7 +3151,7 @@ $("mergeGo").onclick = () => {
 $("askBtn").onclick = () => showAnswer(lastQuestion(), true);
 $("autoAns").checked = ls.get("autoAns", true); $("autoAns").onchange = () => ls.set("autoAns", $("autoAns").checked);
 const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
-enterTo("aiKey", "aiSave"); enterTo("nbUrl", "nbSave"); enterTo("nbName", "nbSave");
+enterTo("aiKey", "aiSave"); enterTo("groqKey", "groqSave"); enterTo("nbUrl", "nbSave"); enterTo("nbName", "nbSave");
 /* sheets: the extra cards open as windows over the page */
 function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
   if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx"); x.innerHTML = icon("close"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
