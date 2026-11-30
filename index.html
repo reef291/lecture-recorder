@@ -445,12 +445,26 @@ details.day>summary{align-items:flex-start}
 .dayacts .ib{width:34px;height:34px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
 .dayacts .ib:hover{background:rgba(255,255,255,.28);border-color:#fff}
 .dayacts .ib svg.i{width:17px;height:17px}
+/* aligned rows: name column flexible, length and buttons in fixed columns */
+.rec{grid-template-columns:minmax(0,1fr) 190px}
+.rec .top{display:grid;grid-template-columns:34px minmax(0,1fr) 62px;align-items:center;gap:10px}
+.rec .row{justify-content:flex-start;flex-wrap:wrap;width:190px}
+.rec .dur{min-width:0;text-align:center}
+@media (max-width:620px){.rec{grid-template-columns:1fr}.rec .row{width:auto}}
+.recic{position:relative}
+.recic .pick{display:none;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;accent-color:var(--go)}
+body.selmode .recic .pick{display:block}
+body.selmode .recic svg.i{visibility:hidden}
+body.selmode .recic{background:#fff;border:2px solid var(--go)}
+.mergebar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:#10241f;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:.9rem}
+.mergebar .btn:not(.primary){background:#1d3a33;border-color:#2b4d45;color:#fff}
+.mergebar .btn:disabled{opacity:.45}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 35</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 36</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -465,6 +479,7 @@ details.day>summary{align-items:flex-start}
     </nav>
   </header>
   <div id="sheetBg" hidden></div>
+  <div class="mergebar" id="mergeBar" hidden><span id="mergeTxt"></span><button class="btn primary small" id="mergeGo" type="button">מזג להקלטה אחת</button><button class="btn small" id="mergeNo" type="button">ביטול</button></div>
 
   <section class="card sheet news" id="whatsNew" hidden>
     <h2><i data-i="news"></i> מה חדש במקליט</h2>
@@ -609,7 +624,7 @@ details.day>summary{align-items:flex-start}
 
   <!-- History -->
   <section class="card" id="histCard">
-    <div class="sechead"><h2><i data-i="headphones"></i> ההקלטות שלי</h2><button class="fchip" id="openFolderBtn" type="button"></button></div>
+    <div class="sechead"><h2><i data-i="headphones"></i> ההקלטות שלי</h2><button class="btn small" id="selBtn" type="button" data-tip="בחירת כמה הקלטות כדי למזג אותן להקלטה אחת">בחר</button><button class="fchip" id="openFolderBtn" type="button"></button></div>
     <p class="hint" id="folderHint" hidden></p>
     <div class="path" id="folderPath" hidden></div>
     <div class="hist" id="hist"></div>
@@ -1138,48 +1153,81 @@ async function renderHistory(){
     card.appendChild(sum); renderDayTotal(card, k);
     if (sent[k]) card.appendChild(el("span","sent","✔ נפתח במחברת: " + sent[k]));
     const durs = ls.get("durs", {});
+    for (const g of ls.get("merged", [])) {   // recordings the user merged show as one
+      const ks = g.filter(x => recs[x]); if (ks.length < 2) continue;
+      const all2 = ks.flatMap(x => recs[x]); all2._group = ks; ks.forEach(x => delete recs[x]); recs[ks[0]] = all2;
+    }
     const recKeys = Object.keys(recs).sort().reverse();                 // newest recording first
     recKeys.forEach((rk, idx) => {
-      const list = recs[rk], audio = list.find(f=>f.type==="הרצאה"), stars = list.find(f=>f.type==="חשוב"), slides = list.find(f=>f.type==="שקפים"), summ = list.find(f=>f.type==="סיכום"), view = list.find(f=>f.type==="תצוגה");
+      const list = recs[rk], group = list._group || null;
+      const byName = (a, b) => a.name.localeCompare(b.name), stampOf2 = f => (f.name.match(/\d{4}-\d\d-\d\d \d\d-\d\d(?:-\d\d)?/) || [""])[0];
+      const audios = list.filter(f=>f.type==="הרצאה").sort(byName), audio = audios[0];
+      const starsAll = list.filter(f=>f.type==="חשוב").sort(byName), stars = starsAll[0], slides = list.find(f=>f.type==="שקפים");
+      const summs = list.filter(f=>f.type==="סיכום").sort(byName), summ = summs.find(f => /מאוחד/.test(f.name)) || summs[0];
+      const views = list.filter(f=>f.type==="תצוגה").sort(byName), view = views[0];
+      const metaAll = ls.get("meta", {});
+      const partMs = f => metaAll[f.name] ? metaAll[f.name].end - metaAll[f.name].start : durs[f.name] != null ? durs[f.name] : f.blob.size*8/90000*1000;
+      const offs = []; { let acc = 0; for (const a of audios) { offs.push(acc); acc += partMs(a) } }
+      const offOf = f => { const i = audios.findIndex(a => stampOf2(a) === stampOf2(f)); return i >= 0 ? offs[i] : 0 };
       const latest = k === keys[0] && idx === 0;
       const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top");
       let ms = audio ? durs[audio.name] : null, approx = false;
+      if (audios.length > 1) { ms = audios.reduce((a, f) => a + partMs(f), 0); approx = false }
       if (audio && ms == null) { ms = null; approx = true }   // older recordings: measured from the file below
       const [hh, mm] = list[0].time.split(":").map(Number), mt = audio && ls.get("meta", {})[audio.name];
-      if (mt) { ms = mt.end - mt.start; approx = false }
-      const end = mt ? new Date(mt.end) : ms != null ? new Date(2000,0,1,hh,mm + Math.round(ms/60000)) : null;
+      if (mt && audios.length < 2) { ms = mt.end - mt.start; approx = false }
+      const mtLast = audios.length > 1 && metaAll[audios[audios.length-1].name];
+      const end = mtLast ? new Date(mtLast.end) : mt && audios.length < 2 ? new Date(mt.end) : ms != null ? new Date(2000,0,1,hh,mm + Math.round(ms/60000)) : null;
       const info = el("div","recinfo");
       info.append(el("b", null, end ? `${list[0].time} – ${pad(end.getHours())}:${pad(end.getMinutes())}` : `התחיל ב-${list[0].time}`));
       { const nm = el("div","recname"), tx = el("span"), pen = el("button","pen"); pen.type = "button"; pen.innerHTML = icon("edit"); pen.dataset.tip = "שנה את שם ההקלטה";
         const show = t => { tx.textContent = t || "הקלטה בלי שם – לחץ על העיפרון כדי לתת שם"; nm.classList.toggle("noname", !t) };
-        show(recTitle(rk)); nm.append(tx, pen); info.appendChild(nm);
+        const partsTitle = group ? [...new Set(group.map(x => recTitle(x)).filter(Boolean).join(", ").split(/\s*,\s*/))].slice(0, 6).join(", ") : "";
+        show(recTitle(rk) || partsTitle); nm.append(tx, pen); info.appendChild(nm);
         pen.onclick = () => editName("שם ההקלטה", recTitle(rk), "שם שמתאר מה למדו בהקלטה. אפשר כמה נושאים מופרדים בפסיקים.", v => setTitle("titles", rk, v));
-        if (!recTitle(rk) && summ) summ.blob.text().then(t => { const tp = topicsOf(t.split(SUM_SPLIT)[0]); if (tp) { setTitle("autoTitles", rk, tp); show(tp) } }).catch(()=>{});
+        if (!recTitle(rk) && !partsTitle && summ) summ.blob.text().then(t => {   // no name yet: suggest one from what was in the recording
+          const [head2, tail2 = ""] = t.split(SUM_SPLIT); const tp = topicsOf(head2);
+          if (tp) { setTitle("autoTitles", rk, tp); show(tp); return }
+          const said = tail2.split("\n").map(l => l.replace(/^\[[^\]]*\]\s*(?:[^:]{1,12}:\s*)?/, "")).filter(Boolean);
+          const tried = ls.get("aiTitled", {});
+          if (gemKey() && !tried[rk]) { tried[rk] = 1; ls.set("aiTitled", tried); aiTitle(rk, head2, said.map(x => ({text: x}))); return }
+          const firstPt = ((head2.match(/^•\s*(.+)$/m) || [])[1] || said[0] || "").replace(/\*\*/g, "");
+          const tw = topWords(said.join(" ")) || firstPt.split(/\s+/).slice(0, 8).join(" ");
+          if (tw) { setTitle("autoTitles", rk, tw); show(tw) }
+        }).catch(()=>{});
       }
       const chips = el("div","chips");
       if (latest) chips.append(el("span","chip new","האחרונה"));
-      if (audio) chips.append(el("span","chip", sizeTxt(audio.blob.size)));
+      if (group) chips.append(el("span","chip go", `מאוחדת · ${audios.length} חלקים`));
+      if (audio) chips.append(el("span","chip", sizeTxt(audios.reduce((a, f) => a + f.blob.size, 0))));
       info.append(chips);
       const dur = el("div","dur", ms != null ? fmtDur(ms) : "…"); dur.append(el("small", null, "משך"));
-      if (audio && approx) realDur(audio.blob).then(v => { if (v == null) { dur.firstChild.textContent = "—"; return }
+      if (audio && approx && audios.length < 2) realDur(audio.blob).then(v => { if (v == null) { dur.firstChild.textContent = "—"; return }
         const d2 = ls.get("durs", {}); d2[audio.name] = v; ls.set("durs", d2); if (!dir || dirOk) syncCourse(files);
         dur.firstChild.textContent = fmtDur(v); const e = new Date(2000,0,1,hh,mm + Math.round(v/60000));
         info.firstChild.textContent = `${list[0].time} – ${pad(e.getHours())}:${pad(e.getMinutes())}`; renderDayTotal(card, k) });
-      const ric = el("div","recic"); ric.innerHTML = icon("mic"); top.append(ric, info, dur);
+      const ric = el("div","recic"); ric.innerHTML = icon("mic");
+      const pick = document.createElement("input"); pick.type = "checkbox"; pick.className = "pick"; pick.dataset.key = rk; pick.dataset.day = k; pick.dataset.keys = (group || [rk]).join("|");
+      pick.onchange = updateMergeBar; ric.appendChild(pick);
+      top.append(ric, info, dur);
       rec.appendChild(top);
       const row = el("div","row");
-      let player = null, pbox = null, plab = null, seg = null, segBtn = null;
+      let player = null, pbox = null, plab = null, seg = null, segBtn = null, curPart = 0, urls = [];
+      const gtime = () => player ? (offs[curPart] || 0) + player.currentTime*1000 : 0;   // time across all the parts
+      const partLabel = () => audios.length > 1 ? ` · חלק ${curPart + 1} מתוך ${audios.length}` : "";
+      const loadPart = i => new Promise(res => { curPart = i; player.src = urls[i]; player.addEventListener("loadedmetadata", res, {once: true}) });
       const endSeg = done => { if (segBtn) { segBtn.classList.remove("on"); segBtn.style.removeProperty("--p") } segBtn = null; seg = null; pbox && pbox.classList.remove("seg");
         if (done && plab) plab.innerHTML = icon("check") + " הקטע החשוב הסתיים · ▶ כדי להמשיך" };
       const mkPlayer = () => {
         if (!player) {
-          const url = URL.createObjectURL(audio.blob); blobUrls.push(url);
-          pbox = el("div","pbox"); plab = el("div","plab"); player = el("audio"); player.controls = true; player.src = url;
+          urls = audios.map(a => { const u = URL.createObjectURL(a.blob); blobUrls.push(u); return u });
+          pbox = el("div","pbox"); plab = el("div","plab"); player = el("audio"); player.controls = true; player.src = urls[0];
+          player.addEventListener("ended", async () => { if (curPart < audios.length - 1) { await loadPart(curPart + 1); player.play().catch(()=>{}); if (!seg) plab.innerHTML = `${icon("play")} כל ההקלטה${partLabel()}` } });
           pbox.append(plab, player); rec.appendChild(pbox);
-          player.addEventListener("timeupdate", () => { if (!seg) return; const t = player.currentTime*1000, p = Math.min(1, Math.max(0, (t - seg.from) / (seg.to - seg.from)));
+          player.addEventListener("timeupdate", () => { if (!seg) return; const t = gtime(), p = Math.min(1, Math.max(0, (t - seg.from) / (seg.to - seg.from)));
             segBtn && segBtn.style.setProperty("--p", (p*100).toFixed(1) + "%"); if (t >= seg.to) { player.pause(); endSeg(true) } });
-          player.addEventListener("seeking", () => { if (seg) { const t = player.currentTime*1000; if (t < seg.from - 1500 || t > seg.to + 1500) endSeg(false) } });
-          plab.innerHTML = `${icon("play")} כל ההקלטה`;
+          player.addEventListener("seeking", () => { if (seg) { const t = gtime(); if (t < seg.from - 1500 || t > seg.to + 1500) endSeg(false) } });
+          plab.innerHTML = `${icon("play")} כל ההקלטה${partLabel()}`;
         }
       };
       const playAt = (sec, s2 = null, btn = null) => {
@@ -1187,15 +1235,15 @@ async function renderHistory(){
         endSeg(false);
         if (s2) { seg = s2; segBtn = btn; btn.classList.add("on"); pbox.classList.add("seg");
           plab.innerHTML = `${icon("star")} מנגן את הקטע החשוב <span class="pt2">${fmt(s2.from)}–${fmt(s2.to)}</span>${s2.note ? " · " + esc(s2.note) : ""}` }
-        else plab.innerHTML = `${icon("play")} כל ההקלטה`;
-        const go = () => { player.currentTime = sec || 0; player.play().catch(()=>{}) };
-        player.readyState >= 1 ? go() : player.addEventListener("loadedmetadata", go, {once:true});
+        const ms2 = (sec || 0) * 1000; let pi = 0; for (let q = 0; q < offs.length; q++) if (offs[q] <= ms2) pi = q;
+        const go = () => { player.currentTime = Math.max(0, (ms2 - offs[pi]) / 1000); player.play().catch(()=>{}); if (!s2) plab.innerHTML = `${icon("play")} כל ההקלטה${partLabel()}` };
+        if (pi !== curPart || player.readyState < 1) (pi !== curPart ? loadPart(pi) : new Promise(r => player.addEventListener("loadedmetadata", r, {once: true}))).then(go); else go();
       };
       const play = el("button","ib"); play.innerHTML = icon("play"); play.type="button"; play.dataset.tip = "השמע את כל ההקלטה";
       if (audio) { play.onclick = () => playAt(0); row.appendChild(play) }
       if (stars && audio) {
         const box = el("div","stars"); const sbh = el("b"); sbh.innerHTML = icon("star") + " קטעים חשובים"; box.append(sbh);
-        readStars(stars.blob).then(list2 => { if (!list2.length) { box.remove(); return }
+        Promise.all(starsAll.map(f => readStars(f.blob).then(l => l.map(x => Object.assign(x, {from: x.from + offOf(f), at: x.at + offOf(f)}))))).then(ls2 => ls2.flat()).then(list2 => { if (!list2.length) { box.remove(); return }
           for (const st of list2) { const b = el("button","starbtn"); b.type="button"; b.append(el("span", null, `${fmt(st.from)}–${fmt(st.at)}`), document.createTextNode(st.note || st.label || "קטע חשוב"));
             b.dataset.tip = "לחיצה מנגנת בדיוק את הקטע הזה ועוצרת בסופו";
             b.onclick = () => playAt(st.from/1000, {from: st.from, to: st.at + 4000, note: st.note}, b); box.appendChild(b) } });
@@ -1210,7 +1258,15 @@ async function renderHistory(){
       const openDoc = async btn => {
         if (detail) { detail.hidden = !detail.hidden; btn.classList.toggle("on", !detail.hidden); return }
         btn.classList.add("on");
-        const full = summ ? await summ.blob.text() : "", cut = full.indexOf(SUM_SPLIT);
+        let full = summ ? await summ.blob.text() : "";
+        if (summs.length > 1 && !/מאוחד/.test(summ.name)) {   // merged: one summary and one transcript, times running across the parts
+          const parts = []; let tr = [];
+          for (const [i, f] of summs.entries()) { const t = await f.blob.text(), c = t.indexOf(SUM_SPLIT), hd = (c < 0 ? t : t.slice(0, c)).replace(/^\ufeff/, "").split("\n").slice(2).join("\n").trim(), off = offOf(f);
+            parts.push(`## חלק ${i + 1}\n${hd}`);
+            tr = tr.concat((c < 0 ? "" : t.slice(c + SUM_SPLIT.length)).split("\n").map(l => l.replace(/^\[(\d\d):(\d\d):(\d\d)\]/, (z, a, b, c2) => "[" + fmt(((+a)*3600 + (+b)*60 + (+c2))*1000 + off) + "]")).filter(l => /^\[/.test(l))) }
+          full = `\ufeffסיכום ההרצאה – מאוחד\n(הקלטות שאוחדו)\n\n${parts.join("\n\n")}\n\n${SUM_SPLIT}\n${tr.join("\n")}\n`;
+        }
+        const cut = full.indexOf(SUM_SPLIT);
         const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
         const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
         const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד(?: \d+)?|אחר):\s*)?(.*)$/)).filter(Boolean)
@@ -1219,7 +1275,8 @@ async function renderHistory(){
         detail = el("div","detail");
         // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
         let deck = [], follow = true, shown = -1, slideBox = null;
-        if (view) { try { deck = (JSON.parse(await view.blob.text()).slides || []).sort((a, b) => a.at - b.at) } catch(e){} }
+        for (const v of views) { try { deck = deck.concat((JSON.parse(await v.blob.text()).slides || []).map(x => Object.assign(x, {at: x.at + offOf(v)}))) } catch(e){} }
+        deck.sort((a, b) => a.at - b.at);
         if (deck.length) {
           slideBox = el("div","deck");
           const stage = el("div","stage"), img = el("img"), cap = el("div","dcap");
@@ -1236,7 +1293,7 @@ async function renderHistory(){
             thumbs.forEach((t, k) => t.classList.toggle("on", k === i)); thumbs[i].scrollIntoView({block: "nearest", inline: "center", behavior: "smooth"}) };
           prev.onclick = () => { setFollow(false); show2(Math.max(0, shown - 1)) };
           next.onclick = () => { setFollow(false); show2(Math.min(deck.length - 1, shown + 1)) };
-          fol.onclick = () => { setFollow(!follow); if (follow && player) slideAt(player.currentTime*1000) };
+          fol.onclick = () => { setFollow(!follow); if (follow && player) slideAt(gtime()) };
           here.onclick = () => { setFollow(true); playAt(deck[Math.max(0, shown)].at/1000) };
           img.onclick = () => { const o = el("div","bigslide"); const i2 = el("img"); i2.src = img.src; o.appendChild(i2); o.onclick = () => o.remove(); document.body.appendChild(o) };
           const bar = el("div","dbar"); bar.append(prev, cap, next);
@@ -1258,7 +1315,8 @@ async function renderHistory(){
         acts.append(save, aiB, cpy); colS.append(hs, doc, acts);
         save.onclick = async () => {
           const blob = new Blob(["\ufeff" + top + "\n\n" + sumGet(doc) + "\n\n" + tail], {type: "text/plain;charset=utf-8"});
-          try { if (summ.src === "dir") { const fh = await dir.getFileHandle(summ.name, {create: true}); const w = await fh.createWritable(); await w.write(blob); await w.close() } else await keepFile(summ.name, summ.day, blob);
+          const saveName = summs.length > 1 && !/מאוחד/.test(summ.name) ? summ.name.replace(/\.txt$/, " מאוחד.txt") : summ.name;
+          try { if (summ.src === "dir") { const fh = await dir.getFileHandle(saveName, {create: true}); const w = await fh.createWritable(); await w.write(blob); await w.close() } else await keepFile(saveName, summ.day, blob);
             summ.blob = blob; mark(save, true, "✓ נשמר"); toast("✓ הסיכום נשמר") } catch(e) { mark(save, false); toast("הסיכום לא נשמר", true) }
         };
         cpy.onclick = () => copyText(sumGet(doc).replace(/\*\*/g, ""), cpy);
@@ -1289,7 +1347,7 @@ async function renderHistory(){
         let cur = -1, userScroll = 0;
         tbox.addEventListener("wheel", () => userScroll = Date.now()); tbox.addEventListener("touchmove", () => userScroll = Date.now());
         const sync = () => {
-          const t = player.currentTime*1000; let i = -1;
+          const t = gtime(); let i = -1;
           for (let k = 0; k < lines.length; k++) { if (lines[k].at <= t) i = k; else break }
           if (i !== cur) { if (cur >= 0 && rows[cur]) { rows[cur].classList.remove("now"); rows[cur]._w.forEach(w => w.className = "w") }
             cur = i; if (i >= 0) { rows[i].classList.add("now"); if (Date.now() - userScroll > 4000) rows[i].scrollIntoView({block: "nearest", behavior: "smooth"}) } }
@@ -1308,6 +1366,8 @@ async function renderHistory(){
         const b=el("button","ib"); b.innerHTML = icon(label); b.type="button"; b.dataset.tip = "פתח את השקפים";
         b.onclick=()=>openNamed(f.blob, f.name); row.appendChild(b);
       }
+      if (group) { const un = el("button","ib"); un.type = "button"; un.innerHTML = "⤺"; un.dataset.tip = "בטל את האיחוד – חזרה להקלטות נפרדות";
+        un.onclick = () => { ls.set("merged", ls.get("merged", []).filter(g => g[0] !== group[0])); renderHistory(); toast("ההקלטות הופרדו שוב") }; row.appendChild(un) }
       const x = el("button","ib del"); x.innerHTML = icon("trash"); x.type="button"; x.dataset.tip = "מחק את ההקלטה";
       x.onclick = () => removeFiles(list, `ההקלטה מ-${list[0].time}`, x); row.appendChild(x);
       rec.appendChild(row); card.appendChild(rec);
@@ -1790,6 +1850,17 @@ function whoStyle(who){   // each student number gets its own color
   const m = String(who || "").match(/(\d+)/); if (!m) return "";
   const hues = [28, 280, 200, 340, 120, 50, 240, 0], h = hues[(+m[1] - 1) % hues.length];
   return `background:hsl(${h} 70% 92%);color:hsl(${h} 55% 30%)`;
+}
+function picked(){ return [...document.querySelectorAll("#hist .pick:checked")] }
+function updateMergeBar(){
+  const p = picked(), days = new Set(p.map(x => x.dataset.day)), bar = $("mergeBar");
+  bar.hidden = !document.body.classList.contains("selmode");
+  $("mergeTxt").textContent = p.length < 2 ? "בחר שתי הקלטות או יותר מאותו יום" : days.size > 1 ? "אפשר למזג רק הקלטות מאותו יום" : `נבחרו ${p.length} הקלטות`;
+  $("mergeGo").disabled = p.length < 2 || days.size > 1;
+}
+function topWords(text){   // a name from the words said most often (when there is no summary and no Gemini)
+  const cnt = {}; for (const w of keyWords(text)) if (w.length > 2) cnt[w] = (cnt[w] || 0) + 1;
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4).filter(x => x[1] > 1).map(x => x[0]).join(", ");
 }
 function addTrRow(at, text, who, noType, qa, triv){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
@@ -2584,6 +2655,14 @@ async function onlineVersion(){ try { const t = await (await fetch("./?v=" + Dat
 { const j = ls.get("afterUpdate", null); if (j) { ls.set("afterUpdate", null); setTimeout(async () => { say(`✓ ההקלטה נשמרה – ${j.count} קבצים${j.where === "folder" && dir ? ` בתיקייה "${dir.name}"` : ""}. הם מופיעים ב"ההקלטות שלי".`); openDays = null; await renderHistory(); flashNewest(); $("histCard").scrollIntoView({behavior: "smooth"}) }, 600) } }
 if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
 $("startBtn").onclick = start;
+$("selBtn").onclick = () => { const on = !document.body.classList.contains("selmode"); document.body.classList.toggle("selmode", on); $("selBtn").textContent = on ? "סיום בחירה" : "בחר";
+  if (!on) document.querySelectorAll("#hist .pick").forEach(x => x.checked = false); updateMergeBar() };
+$("mergeNo").onclick = () => $("selBtn").click();
+$("mergeGo").onclick = () => {
+  const ks = picked().flatMap(x => x.dataset.keys.split("|")).sort();
+  const groups = ls.get("merged", []).filter(g => !g.some(x => ks.includes(x))); groups.push(ks); ls.set("merged", groups);
+  $("selBtn").click(); openDays = null; renderHistory(); toast(`✓ ${ks.length} הקלטות מוזגו להקלטה אחת`);
+};
 $("askBtn").onclick = () => showAnswer(lastQuestion(), true);
 $("autoAns").checked = ls.get("autoAns", true); $("autoAns").onchange = () => ls.set("autoAns", $("autoAns").checked);
 const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
@@ -2613,7 +2692,7 @@ document.addEventListener("scroll", hideTip, true);
 const srcVal = () => (PHONE || !CAN_SCREEN) ? "mic" : ((document.querySelector('input[name=src]:checked') || {}).value || "pc");
 { const v = ls.get("src", "pc"); const r = document.querySelector(`input[name=src][value=${v}]`); if (r) r.checked = true;
   document.querySelectorAll("input[name=src]").forEach(r => r.onchange = () => { ls.set("src", r.value); renderSrcNote() });
-  $("optScreen").checked = ls.get("optScreen", false); $("optScreen").onchange = () => ls.set("optScreen", $("optScreen").checked);
+  $("optScreen").checked = ls.get("optScreen", true); $("optScreen").onchange = () => ls.set("optScreen", $("optScreen").checked);
   if (PHONE || !CAN_SCREEN) $("srcPick").hidden = true; }
 renderAi();
 if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
