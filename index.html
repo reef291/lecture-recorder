@@ -354,12 +354,29 @@ details.day>summary{padding:10px 14px}
 .dayfoot .ib{width:34px;height:34px}
 .alert.ok{background:var(--go-soft);border-color:#bfe3d6;color:var(--go);font-weight:600}
 @media (max-width:520px){.rec{grid-template-columns:1fr}.rec .row{grid-column:1;grid-row:2}}
+/* summary next to the recording */
+.detail{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.dcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dhead{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.sumdoc.small{height:340px;min-height:200px;font-size:.9rem}
+.sumdoc p.st.now{background:#ffe39a;box-shadow:0 0 0 2px #f1c84a}
+.trsync{height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fbfaf7;display:flex;flex-direction:column;gap:4px;font-size:.9rem;line-height:1.6}
+.tl{padding:3px 6px;border-radius:8px;cursor:pointer;color:#5d6b66;transition:background .2s}
+.tl:hover{background:#eef3f1}
+.tl .tt{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-inline-end:6px}
+.tl em{font-style:normal;font-weight:700;font-size:.72rem;border-radius:6px;padding:0 6px;margin-inline-end:6px;background:var(--go-soft);color:var(--go)}
+.tl.oth em{background:#fff1c7;color:#7a5200}
+.tl.now{background:#e7f4ef;color:var(--ink)}
+.tl .w.said{color:var(--go)}
+.tl .w.cur{background:#ffe39a;border-radius:4px}
+.ib.on{background:var(--go);color:#fff;border-color:var(--go)}
+@media (max-width:760px){.detail{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 21</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 22</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -635,6 +652,8 @@ const ls = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }cat
 const toastEl = Object.assign(document.createElement("div"), {id:"toast", role:"status"}); document.body.appendChild(toastEl);
 let toastT; function toast(t, bad){ toastEl.textContent=t; toastEl.className="show"+(bad?" bad":""); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.className=bad?"bad":"",3200); logAction(t, bad) }
 /* action log: every success/failure message is kept (last 40) */
+window.addEventListener("error", e => { try { logAction("תקלה: " + (e.message || "") + (e.lineno ? " (שורה " + e.lineno + ")" : ""), true) } catch(x){} });
+window.addEventListener("unhandledrejection", e => { try { const r = e.reason; if (r && r.name === "AbortError") return; logAction("תקלה: " + ((r && (r.detail || r.message)) || String(r)), true) } catch(x){} });
 function logAction(text, bad){ const l=ls.get("log",[]); l.unshift({at:Date.now(), text:text.replace(/^✓ /,""), bad:!!bad}); ls.set("log", l.slice(0,40)); renderLog() }
 function renderLog(){
   const box=document.getElementById("logList"); if(!box) return; box.textContent="";
@@ -840,6 +859,26 @@ async function collectFiles(){
   }
   return out;
 }
+async function aiWholeSummary(notes, transcript){
+  const out = await gemini(`${AI_RULES_FN()}
+
+לפניך התמלול המלא של הרצאה, והנקודות שכבר נרשמו בזמן ההרצאה (כולל קטעים שסומנו ⭐ כחשובים והערות שלי – תן להם עדיפות).
+כתוב סיכום מסודר למבחן. כותרת לכל חלק בשורה שמתחילה ב-"## ", ונקודות בשורות שמתחילות ב-"• ". סמן ב-**כוכביות כפולות** את המונח או המספר החשוב בכל נקודה.
+החלקים:
+## נושאי ההרצאה
+## עיקרי הדברים (לפי נושאים)
+## חוקים, כללים ומספרים (מה, למי, מתי, כמה)
+## מושגים והגדרות ("• מושג – הסבר")
+## מה כנראה יהיה במבחן (5 עד 10 נקודות)
+
+הנקודות שנרשמו:
+${notes}
+
+התמלול:
+${transcript}`);
+  if (!out) throw new Error("empty");
+  return out.replace(/^#{1,6}\s*/gm, "## ").replace(/^\s*[-*]\s+/gm, "• ");
+}
 async function editSummary(f){
   const full = await f.blob.text(), i = full.indexOf(SUM_SPLIT);
   const head = (i < 0 ? full : full.slice(0, i)).replace(/^\ufeff/, ""), tail = i < 0 ? "" : full.slice(i);
@@ -981,7 +1020,7 @@ async function renderHistory(){
       let player = null, pbox = null, plab = null, seg = null, segBtn = null;
       const endSeg = done => { if (segBtn) { segBtn.classList.remove("on"); segBtn.style.removeProperty("--p") } segBtn = null; seg = null; pbox && pbox.classList.remove("seg");
         if (done && plab) plab.innerHTML = icon("check") + " הקטע החשוב הסתיים · ▶ כדי להמשיך" };
-      const playAt = (sec, s2 = null, btn = null) => {
+      const mkPlayer = () => {
         if (!player) {
           const url = URL.createObjectURL(audio.blob); blobUrls.push(url);
           pbox = el("div","pbox"); plab = el("div","plab"); player = el("audio"); player.controls = true; player.src = url;
@@ -989,7 +1028,11 @@ async function renderHistory(){
           player.addEventListener("timeupdate", () => { if (!seg) return; const t = player.currentTime*1000, p = Math.min(1, Math.max(0, (t - seg.from) / (seg.to - seg.from)));
             segBtn && segBtn.style.setProperty("--p", (p*100).toFixed(1) + "%"); if (t >= seg.to) { player.pause(); endSeg(true) } });
           player.addEventListener("seeking", () => { if (seg) { const t = player.currentTime*1000; if (t < seg.from - 1500 || t > seg.to + 1500) endSeg(false) } });
+          plab.innerHTML = `${icon("play")} כל ההקלטה`;
         }
+      };
+      const playAt = (sec, s2 = null, btn = null) => {
+        mkPlayer();
         endSeg(false);
         if (s2) { seg = s2; segBtn = btn; btn.classList.add("on"); pbox.classList.add("seg");
           plab.innerHTML = `${icon("star")} מנגן את הקטע החשוב <span class="pt2">${fmt(s2.from)}–${fmt(s2.to)}</span>${s2.note ? " · " + esc(s2.note) : ""}` }
@@ -1011,7 +1054,69 @@ async function renderHistory(){
         if (PHONE) { const b=el("button","ib go"); b.innerHTML = icon("share"); b.dataset.tip = "שתף ל-NotebookLM"; b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
         const b=el("button","ib"); b.innerHTML = icon("download"); b.dataset.tip = "הורד את הקבצים"; b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
-      if (summ) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = "הסיכום – קרא, ערוך וסכם עם AI"; b.type = "button"; b.onclick = () => editSummary(summ); row.appendChild(b) }
+      if (summ) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = "הסיכום – קרא, ערוך וסכם עם AI"; b.type = "button"; b.onclick = () => openDoc(b); row.appendChild(b) }
+      let detail = null;
+      const openDoc = async btn => {
+        if (detail) { detail.hidden = !detail.hidden; btn.classList.toggle("on", !detail.hidden); return }
+        btn.classList.add("on");
+        const full = await summ.blob.text(), cut = full.indexOf(SUM_SPLIT);
+        const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
+        const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
+        const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|אחר):\s*)?(.*)$/)).filter(Boolean)
+          .map(m => ({at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", text: m[5]}));
+        if (audio) mkPlayer();
+        detail = el("div","detail");
+        // left: the summary, editable
+        const colS = el("div","dcol"), hs = el("div","dhead"); hs.innerHTML = `${icon("doc")} <b>הסיכום</b>`;
+        const doc = el("div","sumdoc small"); doc.contentEditable = "true"; doc.spellcheck = false; sumSet(body, doc);
+        const acts = el("div","row");
+        const save = el("button","btn small primary"); save.type = "button"; save.innerHTML = icon("check") + " שמור";
+        const aiB = el("button","btn small"); aiB.type = "button"; aiB.innerHTML = icon("ai") + " סכם את כל ההרצאה עם AI";
+        const cpy = el("button","btn small"); cpy.type = "button"; cpy.innerHTML = icon("copy") + " העתק";
+        acts.append(save, aiB, cpy); colS.append(hs, doc, acts);
+        save.onclick = async () => {
+          const blob = new Blob(["\ufeff" + top + "\n\n" + sumGet(doc) + "\n\n" + tail], {type: "text/plain;charset=utf-8"});
+          try { if (summ.src === "dir") { const fh = await dir.getFileHandle(summ.name, {create: true}); const w = await fh.createWritable(); await w.write(blob); await w.close() } else await keepFile(summ.name, summ.day, blob);
+            summ.blob = blob; mark(save, true, "✓ נשמר"); toast("✓ הסיכום נשמר") } catch(e) { mark(save, false); toast("הסיכום לא נשמר", true) }
+        };
+        cpy.onclick = () => copyText(sumGet(doc).replace(/\*\*/g, ""), cpy);
+        aiB.onclick = async () => {
+          if (!gemKey()) { openSheet("aiCard"); $("aiSetup").open = true; return }
+          if (!lines.length) return toast("אין תמלול להקלטה הזאת", true);
+          aiB.classList.add("is-busy");
+          try { const outT = await aiWholeSummary(sumGet(doc), lines.map(l => (l.who ? l.who + ": " : "") + l.text).join("\n"));
+            sumSet(outT + "\n\n## הנקודות שנרשמו בזמן ההרצאה\n" + sumGet(doc), doc); mark(aiB, true, "✓ מוכן – עבור עליו ולחץ שמור") }
+          catch(err) { mark(aiB, false); toast(err.detail || "ה-AI לא הצליח הפעם, נסה שוב", true) }
+          finally { aiB.classList.remove("is-busy") }
+        };
+        // right: the transcript, lit up word by word with the sound
+        const colT = el("div","dcol"), ht = el("div","dhead"); ht.innerHTML = `${icon("mic")} <b>התמלול</b> <span class="hint" style="font-size:.78rem">לחיצה על משפט מנגנת ממנו</span>`;
+        const tbox = el("div","trsync");
+        if (!lines.length) tbox.appendChild(el("div","empty hint","אין תמלול להקלטה הזאת."));
+        const rows = lines.map((l, i) => {
+          const r = el("div","tl" + (l.who === "אחר" ? " oth" : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm);
+          if (l.who) r.append(el("em", null, l.who));
+          const words = l.text.split(/\s+/).filter(Boolean).map(w => { const sp = el("span","w", w + " "); return sp });
+          r.append(...words); r._w = words; r.onclick = () => { if (audio) playAt(l.at/1000) }; tbox.appendChild(r); return r;
+        });
+        colT.append(ht, tbox);
+        detail.append(colS, colT);
+        rec.appendChild(detail);
+        // follow the sound: the sentence being said, and the words already said in it
+        const stars2 = [...doc.querySelectorAll("p.st")].map(p => { const m = p.textContent.match(/(\d\d):(\d\d):(\d\d)\s*[–-]\s*(\d\d):(\d\d):(\d\d)/); return m ? {p, a: ((+m[1])*3600+(+m[2])*60+(+m[3]))*1000, b: ((+m[4])*3600+(+m[5])*60+(+m[6]))*1000 + 4000} : null }).filter(Boolean);
+        let cur = -1, userScroll = 0;
+        tbox.addEventListener("wheel", () => userScroll = Date.now()); tbox.addEventListener("touchmove", () => userScroll = Date.now());
+        const sync = () => {
+          const t = player.currentTime*1000; let i = -1;
+          for (let k = 0; k < lines.length; k++) { if (lines[k].at <= t) i = k; else break }
+          if (i !== cur) { if (cur >= 0 && rows[cur]) { rows[cur].classList.remove("now"); rows[cur]._w.forEach(w => w.className = "w") }
+            cur = i; if (i >= 0) { rows[i].classList.add("now"); if (Date.now() - userScroll > 4000) rows[i].scrollIntoView({block: "nearest", behavior: "smooth"}) } }
+          if (i >= 0) { const end = lines[i+1] ? lines[i+1].at : lines[i].at + 6000, p = Math.min(1, Math.max(0, (t - lines[i].at) / Math.max(800, end - lines[i].at)));
+            const n = rows[i]._w.length, k = Math.floor(p * n); rows[i]._w.forEach((w, j) => w.className = "w" + (j < k ? " said" : j === k ? " cur" : "")) }
+          for (const s3 of stars2) s3.p.classList.toggle("now", t >= s3.a && t <= s3.b);
+        };
+        if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync) }
+      };
       for (const cl of list.filter(f => f.type === "סרטון")) {
         const b = el("button","ib"); b.type = "button"; b.innerHTML = icon("film"); b.dataset.tip = "סרטון מתוך ההרצאה (" + ((cl.name.match(/- (\d\d)-(\d\d)-(\d\d)\./) || []).slice(1).join(":") || "") + ")";
         b.onclick = () => { const url = URL.createObjectURL(cl.blob); blobUrls.push(url); window.open(url, "_blank") }; row.appendChild(b);
@@ -1437,9 +1542,9 @@ function lineEl(line){
   return e;
 }
 function inlineMd(node){ let out = ""; for (const c of node.childNodes) { if (c.nodeType === 3) out += c.textContent; else if (/^(B|STRONG)$/.test(c.nodeName)) out += "**" + c.textContent + "**"; else if (c.nodeName === "BR") out += " "; else out += inlineMd(c) } return out.replace(/\s+/g, " ").trim() }
-function sumGet(){
+function sumGet(root){
   const out = [];
-  for (const e of $("sumDoc").children) {
+  for (const e of (root || $("sumDoc")).children) {
     const t = inlineMd(e); if (!t) continue;
     if (/^H\d$/.test(e.nodeName)) out.push("", "## " + t.replace(/\*\*/g, ""));
     else if (e.classList.contains("pt")) out.push("• " + t);
@@ -1449,7 +1554,7 @@ function sumGet(){
   }
   return out.join("\n").replace(/^\n+/, "");
 }
-function sumSet(text){ const d = $("sumDoc"); d.innerHTML = ""; for (const l of String(text || "").split("\n")) { const e = lineEl(l); if (e) d.appendChild(e) } }
+function sumSet(text, root){ const d = root || $("sumDoc"); d.innerHTML = ""; for (const l of String(text || "").split("\n")) { const e = lineEl(l); if (e) d.appendChild(e) } }
 function sumBullets(){ return sumGet().split("\n").filter(l => l.startsWith("• ")).slice(-15).join("\n") }
 function appendSummary(block){
   const d = $("sumDoc"), atEnd = d.scrollTop + d.clientHeight >= d.scrollHeight - 30;
@@ -1899,7 +2004,7 @@ function stop(){
     [micStream, screenStream, loopStream].forEach(s => s && s.getTracks().forEach(t=>t.stop())); loopStream = null;
     try{ wake && wake.release() }catch(e){} try{ mixCtx.close() }catch(e){}
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
-    finish(sid).catch(() => { show("vIdle"); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
+    finish(sid).catch(e => { show("vIdle"); logAction("פרטי התקלה בשמירה: " + ((e && (e.message || e.name)) || e) + " " + ((e && e.stack || "").split("\n")[1] || ""), true); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
   };
   stopClip().catch(()=>{}).then(() => stopNotes()).catch(()=>{}).then(() => saveNotesNow()).catch(()=>{}).then(() => rec.stop());
 }
@@ -2009,7 +2114,6 @@ async function finish(id, silent){
   const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
   for (const n of made) if (madeB[n]) fileRow({name: n, blob: madeB[n]}, ds, true);   // show what was saved, also when it went to the folder
   lastMade = made.slice();
-  $("doneHow").hidden = where==="app";
   $("doneWhere").textContent = where==="app" ? (PHONE ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : "ההקלטה שמורה כאן בדף. לוחצים 'הורד' כדי לקבל את הקובץ, ואז גוררים אותו ל-NotebookLM.") : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
   const nb = currentNb();
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
@@ -2073,7 +2177,7 @@ document.addEventListener("keydown", e => {   // space bar = "important!" while 
   e.preventDefault(); star($("starBtn"));
 });
 renderExam(); renderCourseInfo(); checkSpace();
-if (PHONE) $("sub").textContent = "לוחצים התחל בתחילת ההרצאה וסיים בסוף. אחר כך שולחים את ההקלטה ל-NotebookLM בלחיצה על שתף.";
+
 if (!CAN_SCREEN) $("optScreen").closest("label").hidden = true;
 if (PHONE) $("recTip").innerHTML = "<b>משאירים את הדף פתוח והמסך דולק</b> (הדף לא נותן למסך לכבות). באייפון, נעילת המסך או מעבר לאפליקציה אחרת עוצרים את ההקלטה. אם זה קרה, לוחצים סיים ואז התחל מחדש.";
 $("openFolderBtn").onclick = folderChipClick;
