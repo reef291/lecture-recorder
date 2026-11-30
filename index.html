@@ -420,7 +420,11 @@ details.day>summary{padding:10px 14px}
 .hint.small{font-size:.8rem;margin:0}
 #aiSetup summary{display:none}
 .anscard{position:relative;border:2px solid #9bbbe8;background:#f2f7ff;border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.55;animation:fresh 2s ease}
-.anscard .ansq{color:#123d7a;font-weight:700;margin-bottom:4px;padding-inline-end:18px}
+.anscard .ansl{font-size:.75rem;font-weight:700;color:var(--muted);margin-top:2px}
+.anscard .ansq{color:#123d7a;font-weight:700;margin-bottom:6px;padding-inline-end:18px}
+.ansrow{flex-wrap:wrap}
+.lastq{order:3;flex-basis:100%;min-width:0;font-size:.82rem;color:#123d7a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lastq:empty{display:none}
 .anscard .ansa{color:#0b4f41}
 .anscard .ansm{color:var(--muted);font-size:.78rem;margin-top:4px}
 .anscard .ansx{position:absolute;top:6px;left:8px;border:0;background:none;cursor:pointer;color:var(--muted)}
@@ -432,7 +436,7 @@ details.day>summary{padding:10px 14px}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 32</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 33</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -538,6 +542,7 @@ details.day>summary{padding:10px 14px}
     <div class="sechead"><h3 data-tip="נכתב לבד מתוך מה שנאמר, רק תוכן לימודי. אפשר לערוך ולהוסיף."><i data-i="doc"></i> סיכום חי</h3><span class="chip" id="sttState">מתחיל…</span></div>
     <div class="anscard" id="ansCard" hidden></div>
     <div class="row ansrow"><button class="btn small" type="button" id="askBtn" data-tip="המרצה שאל אותך ולא שמעת? לחיצה מחפשת את התשובה במה שנאמר עד עכשיו">❓ מה התשובה?</button>
+      <span class="lastq" id="lastQ"></span>
       <label class="hint small ansauto"><input type="checkbox" id="autoAns"> לחפש תשובה לבד לכל שאלה</label></div>
     <div class="livebar"><div class="livehead"><span class="livedot"></span><span id="liveStatus">מחכה לדיבור…</span></div><div class="twbox"><span class="tw" id="sttLive"></span></div></div>
     <div class="tabs" role="tablist">
@@ -1578,7 +1583,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
       const qa = x.triv ? "" : /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who);
-      trLines.push({at, text: x.text, who: x.who, qa, triv: x.triv}); addTrRow(at, x.text, x.who, sttOn, qa, x.triv); if (!x.triv) qaToSummary(qa, x.text, x.who); if (qa === "q" && x.who === "מרצה" && !sttLiveOnly && autoAns() && Date.now() - lastQAt > 30000) showAnswer(x.text) });
+      trLines.push({at, text: x.text, who: x.who, qa, triv: x.triv}); addTrRow(at, x.text, x.who, sttOn, qa, x.triv); if (!x.triv) qaToSummary(qa, x.text, x.who); if (qa === "q" && !sttLiveOnly) noteQuestion(x.text); if (qa === "q" && x.who === "מרצה" && !sttLiveOnly && autoAns() && Date.now() - lastQAt > 30000) showAnswer(x.text) });
     const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
     if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt(sttOn ? "● בלייב · Gemini מדייק ברקע" : "🤖 Gemini · מתמלל כל דקה", false); saveNotesSoon();
@@ -1589,7 +1594,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
 }
 const autoAns = () => ls.get("autoAns", true);
 function startNotes(){
-  liveLines = []; lastQ = ""; $("ansCard").hidden = true;
+  liveLines = []; lastQ = ""; heardQ = ""; $("ansCard").hidden = true; $("lastQ").textContent = "";
   trLines = []; recentBullets = []; lastHeadAt = -1e9; clearTr();
   aiAudio = !!gemKey(); aiLive = false; clearInterval(aiTimer);
   sttLiveOnly = false;
@@ -1845,10 +1850,10 @@ async function showAnswer(q, manual){
   finally { ansBusy = false }
 }
 function answerHtml(c){
-  const head = `<div class="ansq">❓ ${esc(c.q)}</div>`;
-  if (c.state === "busy") return head + `<div class="ansa">מחפש את התשובה במה שנאמר עד עכשיו…</div>`;
-  if (c.state === "none") return head + `<div class="ansa">לא מצאתי תשובה במה שנאמר עד עכשיו.</div>`;
-  return head + `<div class="ansa">💡 ${esc(c.answer)}</div><div class="ansm">${c.at != null ? "נאמר ב-" + fmt(c.at) + " בהקלטה" : c.found === false ? "לא נאמר בהרצאה – תשובה מהידע הכללי" : ""}</div>`;
+  const head = `<div class="ansl">❓ השאלה:</div><div class="ansq">${esc(c.q)}</div>`;
+  if (c.state === "busy") return head + `<div class="ansl">💡 התשובה:</div><div class="ansa">מחפש במה שנאמר עד עכשיו…</div>`;
+  if (c.state === "none") return head + `<div class="ansl">💡 התשובה:</div><div class="ansa">לא מצאתי תשובה במה שנאמר עד עכשיו.</div>`;
+  return head + `<div class="ansl">💡 התשובה:</div><div class="ansa">${esc(c.answer)}</div><div class="ansm">${c.at != null ? "נאמר ב-" + fmt(c.at) + " בהקלטה" : c.found === false ? "לא נאמר בהרצאה – תשובה מהידע הכללי" : ""}</div>`;
 }
 let ansTimer = null;
 function setAnswerCard(c){
@@ -1862,8 +1867,14 @@ function pipAns(c){
   b.innerHTML = answerHtml(c) + '<button type="button" class="ansx">✕</button>'; b.style.display = "block";
   b.querySelector(".ansx").onclick = () => { b.style.display = "none" };
 }
+let heardQ = "";
+function noteQuestion(t){   // remember the newest question heard, and show it by the button
+  heardQ = t; const e = $("lastQ"); if (e) { e.textContent = "השאלה האחרונה: " + t; e.title = t }
+  if (pipWin && !pipWin.closed) { const b = pipWin.document.getElementById("ask"); if (b) b.title = "השאלה: " + t }
+}
 function lastQuestion(){   // the most recent question that was said, or else the last thing said
   const all = allSaid().filter(l => Date.now() - partStart - l.at < 120000);
+  if (heardQ) return heardQ;
   for (let i = all.length - 1; i >= 0; i--) if (isQuestion(all[i].text)) return all[i].text;
   const live = twSegs.slice(-12).map(x => x.t).join(" ").trim();
   return live || (all.length ? all[all.length - 1].text : "");
@@ -1872,7 +1883,7 @@ function onSegment(raw, typed){
   const text = cleanSeg(raw); if (!text) { if (typed) twDrop(uttSegStart); return }
   const triv = isTrivial(text);
   if (sttLiveOnly) { if (!triv) { liveLines.push({at: Math.max(0, (sttUttStart || Date.now()) - partStart), text}); if (liveLines.length > 600) liveLines.shift() }
-    if (triv && typed) twDrop(uttSegStart); else if (typed) { const qa2 = qaClass(text, ""); if (qa2) twMark(uttSegStart, qa2); if (qa2 === "q" && autoAns()) showAnswer(text) } return }   // Gemini writes the transcript; Chrome only feeds the live line
+    if (triv && typed) twDrop(uttSegStart); else if (typed) { const qa2 = qaClass(text, ""); if (qa2) twMark(uttSegStart, qa2); if (qa2 === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) } } return }   // Gemini writes the transcript; Chrome only feeds the live line
   if (triv && typed) twDrop(uttSegStart);
   const at = Math.max(0, (sttUttStart || Date.now()) - partStart);
   const qa = triv ? "" : qaClass(text, "");
@@ -1880,7 +1891,7 @@ function onSegment(raw, typed){
   addTrRow(at, text, "", typed, qa, triv);
   if (typed && qa) twMark(uttSegStart, qa);
   if (!triv) qaToSummary(qa, text);
-  if (qa === "q" && autoAns()) showAnswer(text);
+  if (qa === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) }
   if (!triv && !qa && !aiLive && segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);   // questions and answers are already in the summary
   saveNotesSoon();
 }
@@ -2139,7 +2150,7 @@ async function openPip(){
     #tw::after{content:"";display:inline-block;width:2px;height:1em;background:#0d6b58;margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
     @keyframes blink{50%{opacity:0}}
     #pa{display:none;position:absolute;inset:6px 6px auto 6px;z-index:5;background:#fff;border:2px solid #1a5fb4;border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:70%;overflow:auto}
-    .ansq{color:#123d7a;font-weight:700;margin-bottom:3px} .ansa{color:#0b4f41} .ansm{color:#777;font-size:10.5px;margin-top:2px}
+    .ansl{font-size:10.5px;color:#777;font-weight:700} .ansq{color:#123d7a;font-weight:700;margin-bottom:4px} .ansa{color:#0b4f41} .ansm{color:#777;font-size:10.5px;margin-top:2px}
     .ansx{position:absolute;top:3px;left:4px;border:0;background:none;cursor:pointer;color:#888;font-size:12px}
     #ask{border:1px solid #9bbbe8;background:#eaf2ff;color:#123d7a;border-radius:8px;font:600 12px "Segoe UI",Arial;padding:4px;cursor:pointer}
     @media (max-height:200px){ #ask{display:none!important} }
