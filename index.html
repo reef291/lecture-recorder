@@ -495,7 +495,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 40</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 41</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1719,7 +1719,7 @@ async function aiAudioChunk(final, force){
 
 חלק א – התמלול. תמלל את כל מה שנאמר בקטע, משפט אחרי משפט, בלי להשמיט שום דבר:
 כולל שאלות של תלמידים, תשובות של המרצה, דיונים בין המרצה לכיתה, הערות מהקהל ודיבור שקט או רחוק מהמיקרופון.
-תקן רק מילות מילוי (אה, כאילו) וגמגומים. אל תסכם ואל תקצר את התמלול. שים סימן שאלה בסוף כל שאלה.
+תקן רק מילות מילוי (אה, כאילו), גמגומים ומילים ששמעת לא נכון לפי ההקשר (למשל "על סב פשיטת רגל" ← "על סף פשיטת רגל"). אל תסכם ואל תקצר את התמלול. שים סימן שאלה בסוף כל שאלה.
 לכל משפט:
   "who": "מרצה" – הדובר המרכזי שמלמד. כל קול אחר מקבל מספר משלו: "תלמיד 1", "תלמיד 2" וכן הלאה –
      אותו קול תמיד באותו מספר. אם קול נשמע כמו תלמיד מההקשר הקודם (למטה), השתמש במספר שלו; קול חדש מקבל את המספר הבא.
@@ -1745,7 +1745,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
     let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
     let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, kind: x.kind, triv: x.trivial === true, text: x.text})
       : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
-    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: String(x.text || "").trim()})).filter(x => x.text);
+    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: fixText(String(x.text || "").trim())})).filter(x => x.text);
     labelLive(sents);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
@@ -1841,7 +1841,27 @@ const CUE1 = ["כלומר","למשל","לדוגמה","ההבדל","שלב","של
 const NOISE = ["שומעים אותי","רואים את המסך","רואים אותי","הפסקה","קפה","שירותים","מיקרופון","להשתיק","מושתק","בוקר טוב","ערב טוב","צהריים טובים","תודה רבה","הקישור","בצ'אט","בצאט","הזום","נחזור עוד","מה שלומכם","עוד מעט","שנייה אחת","תפתחו מצלמה","מצלמה"];
 const PREF = /^(ו|ה|ב|ל|מ|ש|כ|וה|וב|ול|ומ|וש|שה|שב|של|מה|כש|לה|בה|שמ|ול)/;
 function tokHas(tokens, cue){ for (const t of tokens) { if (t === cue) return true; const m = t.match(PREF); if (m && t.slice(m[0].length) === cue) return true; if (t.startsWith("ה") && t.slice(1) === cue) return true } return false }
+/* words that are often heard wrong. Each rule: [pattern, replacement]. Hebrew has no \b, so word edges are (^|\s) and (?=\s|$). */
+const FIXES = [
+  [/(^|\s)(על|עד|מעל|מתחת ל|לעבור את ה|את ה)\s?סב(?=\s|$)/g, "$1$2 סף"],
+  [/(^|\s)(ה|ב|מה|ל)?סב(?=\s+(פשיטת|הענישה|הקנס|הגבול|הכניסה|הדלת|ההרשעה|העבירה))/g, "$1$2סף"],
+  [/(^|\s)פשיטת\s+רגיל(?=\s|$)/g, "$1פשיטת רגל"],
+  [/(^|\s)ברירת\s+כנס(?=\s|$)/g, "$1ברירת קנס"],
+  [/(^|\s)ברירת\s+הכנס(?=\s|$)/g, "$1ברירת הקנס"],
+];
+function fixText(t){ t = String(t || ""); for (const [re, to] of FIXES) t = t.replace(re, to); return t.replace(/(^|\s)(על|עד|מעל) {2,}/g, "$1$2 ") }
+function fixSegs(){   // fix the live line, also where a phrase is split between two typed pieces
+  const end = twQueue.length ? twSegs.length - 1 : twSegs.length;
+  for (let i = Math.max(0, end - 8); i < end; i++) {
+    const g = twSegs[i]; g.t = fixText(g.t);
+    const p = twSegs[i-1]; if (!p) continue;
+    const pw = p.t.split(" ").pop(), nw = g.t.split(" ")[0];
+    const a = fixText(pw + " " + g.t); if (a !== pw + " " + g.t && a.startsWith(pw + " ")) g.t = a.slice(pw.length + 1);
+    const b = fixText(p.t + " " + nw); if (b !== p.t + " " + nw && b.endsWith(" " + nw)) p.t = b.slice(0, -(nw.length + 1));
+  }
+}
 function cleanSeg(t){
+  t = fixText(t);
   let w = t.replace(/[.,!?;:"]+/g," ").split(/\s+/).filter(Boolean).filter(x => !FILL_ANY.has(x));
   while (w.length && FILL_START.has(w[0])) w.shift();
   w = w.filter((x,i) => x !== w[i-1]);
@@ -1862,7 +1882,7 @@ let liveText = "";
 let liveBuf = [];
 function tailWords(t, n){ t = (t || "").trim(); if (t.length <= n) return t; let x = t.slice(-n); const i = x.indexOf(" "); if (i >= 0) x = x.slice(i + 1); return "…" + x }
 let twSegs = [], twQueue = [], twTimer = null, liveStat = "", twShown = "";
-function twPush(text, cls, who){ text = String(text || "").trim(); if (!text) return; twQueue.push({t: text, c: cls || "", typed: 0, who: who || ""}); if (!twTimer) twTimer = setInterval(twTick, 35) }
+function twPush(text, cls, who){ text = fixText(String(text || "").trim()); if (!text) return; twQueue.push({t: text, c: cls || "", typed: 0, who: who || ""}); if (!twTimer) twTimer = setInterval(twTick, 35) }
 function twMark(fromSeg, cls){ for (let i = fromSeg; i < twSegs.length; i++) twSegs[i].c = cls; for (const q of twQueue) q.c = cls; twRender() }   // color a sentence that turned out to be a question or an answer
 function twTick(){
   if (!twQueue.length) { clearInterval(twTimer); twTimer = null; return }
@@ -1908,7 +1928,7 @@ function labelLive(sents){   // Gemini says who said each sentence: give the sam
   if (changed) twRender();
 }
 function twRender(){
-  twShown = twSegs.map(x => x.t).join(" ");
+  fixSegs(); twShown = twSegs.map(x => x.t).join(" ");
   renderLegend(); const h = twHtml(), box = $("sttLive"); box.innerHTML = h; const bx = box.parentElement; bx.scrollTop = bx.scrollHeight;
   if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) { t.innerHTML = h; t._h = h; const p = t.parentElement; p.scrollTop = p.scrollHeight } }
 }
@@ -2029,7 +2049,7 @@ function cleanFill(t){
   }
   return out.join(" ");
 }
-function cleanQ(t){ return cleanFill(t).replace(/\?+(?=\s*\S)/g, ",").replace(/,\s*,/g, ",").replace(/[\s,.?!]+$/, "") + "?" }
+function cleanQ(t){ return cleanFill(fixText(t)).replace(/\?+(?=\s*\S)/g, ",").replace(/,\s*,/g, ",").replace(/[\s,.?!]+$/, "") + "?" }
 const qEls = new Map(); let tidyList = [], tidyTimer = null;
 function tidyQ(el, text){   // with Gemini: a few questions at a time, rewritten as one clear question each
   if (!gemKey()) return; tidyList.push({el, text}); clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyFlush, 6000);
@@ -2069,33 +2089,38 @@ function localAnswer(q){   // no Gemini: the earlier sentence that shares the mo
   const nx = lines[best.i + 1]; return {answer: best.l.text + (nx && nx.at - best.l.at < 20000 ? " " + nx.text : ""), at: best.l.at, found: true, how: "local"};
 }
 async function findAnswer(q){
-  if (gemKey()) {
-    const ctx = allSaid().map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n").slice(-60000);
-    try {
-      const out = await gemini(`זה התמלול של הרצאה עד עכשיו (ב${courseK()}), והסיכום שנכתב בה. עכשיו נשאלה השאלה: "${q}"
-ענה עליה בקצרה – משפט או שניים – לפי מה שנאמר קודם בהרצאה. ציין את הזמן שבו זה נאמר.
-אם התשובה לא נאמרה בהרצאה – כתוב תשובה קצרה מהידע הכללי שלך, וסמן found=false.
-בנוסף, נסח את השאלה עצמה כשאלה אחת ברורה ונקייה (בלי מילות מילוי וחזרות, סימן שאלה אחד בסוף).
-בנוסף, לחלון קטן שקוראים בשנייה אחת: "short_q" – השאלה בעד 6 מילים, ו-"short" – רק העיקר של התשובה בעד 8 מילים (מספר, מונח או סעיף – לא חייב משפט שלם).
+  if (!gemKey()) return localAnswer(q);
+  // a fast model, and only the recent part of the lecture plus the summary: the answer has to come in seconds
+  const lite = (ls.get("gemModelList", []) || []).find(m => /lite/.test(m));
+  const all = allSaid(), now = all.length ? all[all.length - 1].at : 0;
+  const recent = all.filter(l => now - l.at < 12 * 60000).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n").slice(-14000);
+  const live = twSegs.slice(-20).map(x => (x.who ? x.who + ": " : "") + x.t).join(" ").slice(-1500);
+  try {
+    const out = await gemini(`הרצאה ב${courseK()} שעדיין נמשכת. התמלול אוטומטי ויש בו טעויות שמיעה – תקן לפי ההקשר.
+שלב 1 – השאלה (הכי חשוב): מצא מה השאלה האחרונה שנשאלה ממש עכשיו – בדרך כלל ב-2 הדקות האחרונות, על ידי המרצה לכיתה או על ידי תלמיד.
+הזיהוי האוטומטי חשב שזו: "${q}" – אבל הוא עלול להיות חלקי או שגוי. בדוק מול סוף התמלול ומה שנשמע עכשיו, ונסח את השאלה כפי שנשאלה באמת, ברורה ומדויקת.
+שלב 2 – התשובה: ענה בקצרה לפי מה שנאמר בהרצאה (גם אם המרצה אמר את זה קודם), וציין את הזמן שבו נאמר. אם לא נאמר – תשובה קצרה מהידע הכללי, ו-found=false.
+לחלון קטן שקוראים בשנייה: "short_q" – השאלה בעד 6 מילים, "short" – רק העיקר של התשובה בעד 8 מילים (מספר, מונח או סעיף).
 החזר JSON בלבד: {"question": "...", "short_q": "...", "answer": "...", "short": "...", "time": "hh:mm:ss או ריק", "found": true}
 
-הסיכום:
-${sumGet().slice(-6000)}
+מה שנשמע ממש עכשיו:
+${live || "(אין)"}
 
-התמלול:
-${ctx}`, {json: true, timeout: 25000});
-      const j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim());
-      const tm = String(j.time || "").match(/(\d\d):(\d\d):(\d\d)/);
-      return {answer: String(j.answer || "").replace(/\*\*/g, ""), clean: String(j.question || "").replace(/["*]/g, "").trim(), shortQ: String(j.short_q || "").replace(/["*]/g, "").trim(), short: String(j.short || "").replace(/["*]/g, "").trim(), at: tm ? ((+tm[1])*3600 + (+tm[2])*60 + (+tm[3]))*1000 : null, found: j.found !== false, how: "ai"};
-    } catch(e) { const l = localAnswer(q); if (l) return l; throw e }
-  }
-  return localAnswer(q);
+התמלול של הדקות האחרונות:
+${recent || "(אין)"}
+
+הסיכום עד עכשיו:
+${sumGet().slice(-4000)}`, {json: true, timeout: 15000, model: lite || undefined});
+    const j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim());
+    const tm = String(j.time || "").match(/(\d\d):(\d\d):(\d\d)/), cl = x => fixText(String(x || "").replace(/["*]/g, "").trim());
+    return {answer: cl(j.answer), clean: cl(j.question), shortQ: cl(j.short_q), short: cl(j.short), at: tm ? ((+tm[1])*3600 + (+tm[2])*60 + (+tm[3]))*1000 : null, found: j.found !== false, how: "ai"};
+  } catch(e) { const l = localAnswer(q); if (l) return l; throw e }
 }
 let lastQ = "", lastQAt = 0, ansBusy = false;
 async function showAnswer(q, manual){
   q = String(q || "").trim(); if (!q || ansBusy) return; if (!manual && q === lastQ) return;
   lastQ = q; lastQAt = Date.now(); ansBusy = true;
-  setAnswerCard({q, state: "busy"});
+  { const quick = gemKey() ? localAnswer(q) : null; setAnswerCard(quick ? Object.assign({q, quick: true}, quick) : {q, state: "busy"}) }
   try { const a = await findAnswer(q); setAnswerCard(a ? Object.assign({q}, a) : {q, state: "none"});
     if (a && a.answer) { markAnswer(a);
       const cq = a.clean ? a.clean.replace(/[?.\s]+$/, "") + "?" : cleanQ(q), ans = `💡 ${a.answer}${a.at != null ? ` (נאמר ב-${fmt(a.at)})` : a.found === false ? " (מהידע הכללי)" : ""}`;
@@ -2150,7 +2175,7 @@ function pipQA(c){   // the floating window always shows the last question and, 
   d.getElementById("lqq").textContent = qt;
   const a = d.getElementById("lqa2");
   a.className = pipQ.answer ? "la" : "la wait";
-  a.textContent = pipQ.state === "busy" ? "מחפש תשובה…" : pipQ.answer ? (pipQ.short || clip(pipQ.answer, 12)) : pipQ.state === "none" ? "לא נמצאה תשובה." : "לחץ למטה כדי לחפש תשובה.";
+  a.textContent = pipQ.state === "busy" ? "מחפש תשובה…" : pipQ.answer ? (pipQ.short || clip(pipQ.answer, 12)) + (pipQ.quick ? " (בודק…)" : "") : pipQ.state === "none" ? "לא נמצאה תשובה." : "לחץ למטה כדי לחפש תשובה.";
 }
 function lastQuestion(){   // the most recent question that was said, or else the last thing said
   const all = allSaid().filter(l => Date.now() - partStart - l.at < 120000);
