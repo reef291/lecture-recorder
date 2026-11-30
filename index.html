@@ -193,9 +193,15 @@ details.day[open]>summary{border-bottom:0}
 .notes{border-color:#cfe5dc;background:linear-gradient(180deg,#f3faf7,#fff 120px)}
 .livebar{display:flex;gap:8px;align-items:flex-start;background:#f1efe9;border-radius:10px;padding:7px 10px;font-size:.85rem;color:#3d4c47;min-height:36px}
 .livebar{flex-direction:column;align-items:stretch;gap:3px}
+.livehead{height:1.1em;overflow:hidden;white-space:nowrap}
 .livehead{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted)}
 .livehead .livedot{margin-top:0}
-.twbox{height:4.4em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:.9rem;line-height:1.45;color:var(--ink)}
+.twbox{height:4.4em;overflow:hidden;font-size:.9rem;line-height:1.45;color:var(--ink);scroll-behavior:smooth}
+.tw .q,.sumdoc p.q,.trbox div.q,.tl.q{background:#e3efff;color:#123d7a;border-radius:4px}
+.tw .a,.sumdoc p.a,.trbox div.a,.tl.a{background:#e3f4ec;color:#0b4f41;border-radius:4px}
+.trbox div.q,.trbox div.a,.tl.q,.tl.a{padding:2px 6px}
+.sumdoc p.q,.sumdoc p.a{padding:4px 8px;margin:4px 0}
+.sumdoc p.q{font-weight:600}
 .tw::after{content:"";display:inline-block;width:2px;height:1em;background:var(--go);margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .livedot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rec);margin-top:6px;animation:p 1.2s infinite}
@@ -398,7 +404,7 @@ details.day>summary{padding:10px 14px}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 25</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 26</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1088,7 +1094,7 @@ async function renderHistory(){
         const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
         const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
         const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|אחר):\s*)?(.*)$/)).filter(Boolean)
-          .map(m => ({at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", text: m[5]}));
+          .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} });
         if (audio) mkPlayer();
         detail = el("div","detail");
         // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
@@ -1150,7 +1156,7 @@ async function renderHistory(){
         const tbox = el("div","trsync");
         if (!lines.length) tbox.appendChild(el("div","empty hint","אין תמלול להקלטה הזאת."));
         const rows = lines.map((l, i) => {
-          const r = el("div","tl" + (l.who === "אחר" ? " oth" : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm);
+          const r = el("div","tl" + (l.who === "אחר" ? " oth" : "") + (l.qa ? " " + l.qa : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm); if (l.qa) r.append(el("b", null, l.qa === "q" ? "❓ " : "💡 "));
           if (l.who) r.append(el("em", null, l.who));
           const words = l.text.split(/\s+/).filter(Boolean).map(w => { const sp = el("span","w", w + " "); return sp });
           r.append(...words); r._w = words; r.onclick = () => { if (audio) playAt(l.at/1000) }; tbox.appendChild(r); return r;
@@ -1480,7 +1486,7 @@ async function aiAudioChunk(final){
 
 זה קטע אודיו מהרצאה שעדיין נמשכת (עברית).
 1. תמלל אותו בעברית, בלי גמגומים ובלי מילות מילוי, משפט אחרי משפט.
-   לכל משפט סמן מי אמר אותו: "מרצה" – הדובר המרכזי שמלמד ומדבר רוב הזמן; "אחר" – כל קול אחר (שאלה מהקהל, משתתף, הערה מהצד).
+   שים סימן שאלה בסוף כל שאלה. לכל משפט סמן מי אמר אותו: "מרצה" – הדובר המרכזי שמלמד ומדבר רוב הזמן; "אחר" – כל קול אחר (שאלה מהקהל, משתתף, הערה מהצד).
 2. תן כותרת קצרה (2–5 מילים) לנושא של הקטע.
 3. כתוב עד 6 נקודות חדשות לסיכום, משפט אחד או שניים כל אחת, רק תוכן לימודי, בלי לחזור על הנקודות הקודמות.
    סמן ב-**כוכביות כפולות** את המונח, הסעיף, הסכום או המספר החשוב בכל נקודה. אם אין תוכן לימודי – רשימה ריקה.
@@ -1494,7 +1500,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
     sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : x.who ? "אחר" : "", text: String(x.text || "").trim()})).filter(x => x.text);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
-      trLines.push({at, text: x.text, who: x.who}); addTrRow(at, x.text, x.who) });
+      const qa = qaClass(x.text, x.who); trLines.push({at, text: x.text, who: x.who, qa}); addTrRow(at, x.text, x.who, false, qa); qaToSummary(qa, x.text) });
     const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
     if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt("🤖 Gemini · מתמלל כל 4 דקות", false); saveNotesSoon();
@@ -1588,28 +1594,36 @@ function similar(a, b){ const A = new Set(a.split(" ")), B = new Set(b.split(" "
 let liveText = "";
 let liveBuf = [];
 function tailWords(t, n){ t = (t || "").trim(); if (t.length <= n) return t; let x = t.slice(-n); const i = x.indexOf(" "); if (i >= 0) x = x.slice(i + 1); return "…" + x }
-let twShown = "", twQueue = "", twTimer = null, liveStat = "";
-function twPush(text){ text = String(text || "").trim(); if (!text) return; twQueue += ((twShown || twQueue) ? " " : "") + text; if (!twTimer) twTimer = setInterval(twTick, 35) }
+let twSegs = [], twQueue = [], twTimer = null, liveStat = "", twShown = "";
+function twPush(text, cls){ text = String(text || "").trim(); if (!text) return; twQueue.push({t: text, c: cls || "", typed: 0}); if (!twTimer) twTimer = setInterval(twTick, 35) }
+function twMark(fromSeg, cls){ for (let i = fromSeg; i < twSegs.length; i++) twSegs[i].c = cls; for (const q of twQueue) q.c = cls; twRender() }   // color a sentence that turned out to be a question or an answer
 function twTick(){
-  if (!twQueue) { clearInterval(twTimer); twTimer = null; return }
-  const n = Math.max(1, Math.ceil(twQueue.length / 70));   // a long backlog types a bit faster, so it never falls far behind
-  twShown += twQueue.slice(0, n); twQueue = twQueue.slice(n);
-  if (twShown.length > 1600) { const cut = twShown.indexOf(" ", twShown.length - 800); twShown = twShown.slice(cut + 1) }   // older text is far above the window
+  if (!twQueue.length) { clearInterval(twTimer); twTimer = null; return }
+  const left = twQueue.reduce((a, q) => a + q.t.length - q.typed, 0), n = Math.max(1, Math.ceil(left / 70));
+  let q = twQueue[0];
+  if (!q.typed) twSegs.push({t: "", c: q.c, sp: twSegs.length > 0});
+  const seg = twSegs[twSegs.length - 1]; seg.c = q.c;
+  seg.t += q.t.slice(q.typed, q.typed + n); q.typed += n;
+  if (q.typed >= q.t.length) twQueue.shift();
+  let len = twSegs.reduce((a, x) => a + x.t.length, 0);
+  while (len > 1400 && twSegs.length > 2) { len -= twSegs[0].t.length; twSegs.shift(); uttSegStart = Math.max(0, uttSegStart - 1) }   // the oldest text is far above the window
   twRender();
 }
+function twHtml(){ return twSegs.map(x => (x.sp ? " " : "") + (x.c ? `<span class="${x.c}">${esc(x.t)}</span>` : esc(x.t))).join("") }
 function twRender(){
-  $("sttLive").textContent = twShown;
-  if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) t.textContent = twShown }
+  twShown = twSegs.map(x => x.t).join(" ");
+  const h = twHtml(), box = $("sttLive"); box.innerHTML = h; const bx = box.parentElement; bx.scrollTop = bx.scrollHeight;
+  if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) { t.innerHTML = h; const p = t.parentElement; p.scrollTop = p.scrollHeight } }
 }
 function setLiveStatus(t){ liveStat = t; $("liveStatus").textContent = t; if (pipWin && !pipWin.closed) { const x = pipWin.document.getElementById("ts"); if (x) x.textContent = t } }
-function setLive(t){ liveText = t; if (!t) { twShown = ""; twQueue = ""; twRender() } }
-function addTrRow(at, text, who, noType){
+function setLive(t){ liveText = t; if (!t) { twSegs = []; twQueue = []; twRender() } }
+function addTrRow(at, text, who, noType, qa){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who === "אחר" ? "oth" : who ? "lec" : "";
-  row.append(tm); if (who) { const w = document.createElement("em"); w.textContent = who; row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
+  if (qa) row.classList.add(qa); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
-  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType) twPush(text);
+  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType) twPush(text, qa);
 }
 function clearTr(){ liveBuf = []; $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
 $("trText").addEventListener("scroll", () => { const b = $("trText"); if (b.scrollTop + b.clientHeight >= b.scrollHeight - 30) $("trJump").hidden = true });
@@ -1629,6 +1643,8 @@ function lineEl(line){
   let e;
   if (/^##\s*/.test(l)) { e = document.createElement("h4"); e.innerHTML = mdInline(l.replace(/^##\s*/, "")) }
   else if (/^\s*↳/.test(l)) { e = document.createElement("p"); e.className = "nt"; e.innerHTML = mdInline(l.replace(/^\s*↳\s*/, "")) }
+  else if (/^❓/.test(l)) { e = document.createElement("p"); e.className = "q"; e.innerHTML = mdInline(l) }
+  else if (/^💡/.test(l)) { e = document.createElement("p"); e.className = "a"; e.innerHTML = mdInline(l) }
   else if (/^⭐/.test(l)) { e = document.createElement("p"); e.className = "st"; e.innerHTML = mdInline(l.replace(/^⭐\s*/, "")) }
   else if (/^[•\-*]\s/.test(l)) { e = document.createElement("p"); e.className = "pt"; e.innerHTML = mdInline(l.replace(/^[•\-*]\s*/, "")) }
   else { e = document.createElement("p"); e.innerHTML = mdInline(l) }
@@ -1643,6 +1659,7 @@ function sumGet(root){
     else if (e.classList.contains("pt")) out.push("• " + t);
     else if (e.classList.contains("st")) out.push("⭐ " + t);
     else if (e.classList.contains("nt")) out.push("   ↳ " + t);
+    else if (e.classList.contains("q") || e.classList.contains("a")) out.push(t);
     else out.push(t);
   }
   return out.join("\n").replace(/^\n+/, "");
@@ -1672,12 +1689,27 @@ function addPoint(text, at){
   recentBullets.push(text); if (recentBullets.length > 8) recentBullets.shift();
   appendSummary("• " + short);
 }
+const QWORDS = ["מה","למה","איך","האם","מתי","כמה","מי","איפה","היכן","ומה","ולמה","ואיך","ומתי","וכמה","ומי","ואם","מה אם","אז מה","מה קורה","מה עושים","האם מותר"];
+let qaLeft = 0, qaUntil = 0, uttSegStart = 0;
+function isQuestion(t){ t = t.trim(); if (/[?؟]\s*$/.test(t)) return true; const w = t.split(/\s+/); return w.length >= 3 && w.length <= 30 && QWORDS.some(q => t.startsWith(q + " ")) }
+function qaClass(text, who){   // a question; then the next one or two sentences (of the lecturer, when known) are its answer
+  if (isQuestion(text) && who !== "מרצה" || isQuestion(text) && /[?]\s*$/.test(text)) { qaLeft = 2; qaUntil = Date.now() + 60000; return "q" }
+  if (qaLeft > 0 && Date.now() < qaUntil && who !== "אחר") { qaLeft--; return "a" }
+  return "";
+}
+function qaToSummary(cls, text){   // a question and its answer also go into the live summary
+  if (cls === "q") appendSummary("❓ " + text);
+  else if (cls === "a") appendSummary("💡 " + text);
+}
 function onSegment(raw, typed){
   const text = cleanSeg(raw); if (!text) return;
   const at = Math.max(0, (sttUttStart || Date.now()) - partStart);
-  trLines.push({at, text});
-  addTrRow(at, text, "", typed);
-  if (!aiLive && segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);
+  const qa = qaClass(text, "");
+  trLines.push({at, text, qa});
+  addTrRow(at, text, "", typed, qa);
+  if (typed && qa) twMark(uttSegStart, qa);
+  qaToSummary(qa, text);
+  if (!qa && !aiLive && segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);   // questions and answers are already in the summary
   saveNotesSoon();
 }
 function recentSpeech(ms){ const now = Date.now() - partStart; return trLines.filter(l => now - l.at <= ms && !NOISE.some(n => l.text.includes(n)) && l.text.split(" ").length >= 3).map(l => l.text).join(" ") }
@@ -1696,7 +1728,7 @@ function sttStart(){
         else interim += r[0].transcript }
       lastSttAt = Date.now();
       if (interim) {   // type the words that have stopped changing, so the text runs while you speak
-        if (!sttUttStart) sttUttStart = Date.now();
+        if (!sttUttStart) { sttUttStart = Date.now(); uttSegStart = twSegs.length + twQueue.length }
         const w = interim.trim().split(/\s+/).filter(Boolean); let k = 0;
         while (k < w.length && k < sttPrev.length && w[k] === sttPrev[k]) k++;
         const stable = Math.min(k, w.length - 1);
@@ -1916,7 +1948,7 @@ async function openPip(){
   const st = d.createElement("style"); st.textContent = `
     body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fffbe8;display:flex;flex-direction:column;gap:5px;padding:6px;height:100vh;box-sizing:border-box;overflow:hidden}
     @media (max-height:235px){ .lbl{display:none} }
-    @media (max-height:190px){ #t{display:none!important} }
+    @media (max-height:190px){ #tbox{display:none!important} }
     @media (max-height:140px){ #sp{display:none!important} .top{display:none!important} }
     @media (max-width:210px){ #sp{grid-template-columns:repeat(2,1fr)!important} #s small{display:none} }
     .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#555}
@@ -1924,13 +1956,15 @@ async function openPip(){
     @keyframes p{50%{opacity:.3}}
     #s{flex:0 0 auto;min-height:40px;border:1px solid #f1c84a;background:#ffe17a;color:#4a3500;border-radius:10px;font:700 18px "Segoe UI",Arial;cursor:pointer;transition:transform .12s}
     #s:active{transform:scale(.95)} #s.ok{background:#1d7a3e;border-color:#1d7a3e;color:#fff}
-    #n{display:none;gap:4px} #n input{flex:1;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;min-width:0}
+    #n{display:none;gap:4px;position:absolute;left:4px;right:4px;bottom:4px;background:#fffbe8;padding:3px;border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.15)} #n input{flex:1;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;min-width:0}
     #n button{font:inherit;font-size:13px;border:0;background:#0b6e4f;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
-    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;flex:1 1 auto;min-height:36px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+    #tbox{position:relative;flex:1 1 auto;min-height:38px;display:flex}
+    #t{flex:1;background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;overflow:hidden;scroll-behavior:smooth}
+    #tw .q{background:#e3efff;color:#123d7a;border-radius:3px} #tw .a{background:#e3f4ec;color:#0b4f41;border-radius:3px}
     #tw::after{content:"";display:inline-block;width:2px;height:1em;background:#0d6b58;margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
     @keyframes blink{50%{opacity:0}}
-    #ts{font-size:10.5px;color:#7a6a3a;min-height:13px}
+    #ts{font-size:10.5px;color:#7a6a3a;height:13px;overflow:hidden;white-space:nowrap}
     @media (max-height:190px){ #ts{display:none!important} }
     .lbl{font-size:12px;color:#6b5300;font-weight:600}
     #sp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
@@ -1939,12 +1973,12 @@ async function openPip(){
   d.head.appendChild(st);
   d.body.innerHTML = `<div class="top"><span><span class="dot"></span><b id="c">00:00:00</b></span><span id="k"></span></div>
     <div class="bad" id="a"></div>
-    <div id="t"><span id="tw"></span></div>
+    <div id="tbox"><div id="t"><span id="tw"></span></div>
+      <div id="n"><input id="v" maxlength="80" placeholder="מה היה חשוב? (לא חובה)"><button id="ok" type="button">שמור</button></div></div>
     <div id="ts"></div>
     <div class="lbl">סמן כחשוב את ה-… האחרונות:</div>
     <div id="sp"><button data-s="30">30 שנ׳</button><button data-s="60">דקה</button><button data-s="300">5 דק׳</button><button data-s="600">10 דק׳</button></div>
-    <button id="s" type="button">⭐ חשוב! <small style="font-size:12px;font-weight:500">(הדקה האחרונה)</small></button>
-    <div id="n"><input id="v" maxlength="80" placeholder="מה היה חשוב? (לא חובה)"><button id="ok" type="button">שמור</button></div>`;
+    <button id="s" type="button">⭐ חשוב! <small style="font-size:12px;font-weight:500">(הדקה האחרונה)</small></button>`;
   const q = id => d.getElementById(id);
   const save = () => { $("starNote").value = q("v").value; q("n").style.display = "none"; saveNote() };
   const mk = async (b, sec) => { await star($("starBtn"), sec); const old = b.innerHTML; b.classList.add("ok"); b.textContent = "✓ סומן"; setTimeout(() => { b.classList.remove("ok"); b.innerHTML = old }, 1200);
@@ -1963,7 +1997,7 @@ function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
   const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
   const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
-  const tw = d.getElementById("tw"); if (tw && tw.textContent !== twShown) tw.textContent = twShown;
+  const tw = d.getElementById("tw"); if (tw && tw.textContent.replace(/\s+/g, "") !== twShown.replace(/\s+/g, "")) { tw.innerHTML = twHtml(); tw.parentElement.scrollTop = tw.parentElement.scrollHeight }
   const ts = d.getElementById("ts"); if (ts) ts.textContent = liveStat;
   const a = d.getElementById("a"); if (a) { const on = !$("alarm").hidden; a.style.display = on ? "block" : "none"; a.textContent = on ? "⚠ בעיה בהקלטה – בדוק את החלון הראשי" : "" }
 }
@@ -2237,7 +2271,7 @@ async function finish(id, silent){
     const n = `סיכום ${stamp}${tag}.txt`;
     const txt = "\ufeff" + [`סיכום ההרצאה – ${stamp}${tag}`, "(נכתב בזמן ההרצאה מתוך התמלול האוטומטי, ונערך ידנית)", "",
       (sess.summary || "").trim() || "(אין נקודות)", "", SUM_SPLIT,
-      ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`), ""].join("\n");
+      ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.qa === "q" ? "❓ " : l.qa === "a" ? "💡 " : ""}${l.text}`), ""].join("\n");
     await out(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
   const slides = await bySid("slides",id);
