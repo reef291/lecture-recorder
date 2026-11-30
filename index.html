@@ -290,6 +290,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .daytot{font-weight:500;opacity:.9;font-size:.95rem}
 .trow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .easy{border-color:#bfe3d6;background:#f3fbf7}
+.easyhow{margin:6px 0 0;padding-inline-start:20px;line-height:1.6}.easyhow li{margin:2px 0}
 .easysteps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .easysteps li{display:flex;align-items:center;gap:8px;font-size:.93rem}
 .easysteps li b{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;background:#e7e2d8;color:var(--muted)}
@@ -544,7 +545,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 49</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 50</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1950,8 +1951,10 @@ function renderEasy(){
   const go = $("easyGo"), h = $("easyHint");
   box.hidden = !nx && !keyWait;
   if (keyWait) { go.textContent = keyWait === "gem" ? "פתח שוב את AI Studio" : "פתח שוב את Groq";
-    h.innerHTML = keyWait === "gem" ? "בחלון שנפתח לוחצים <b>Create API key</b> ואז <b>Copy</b>, וחוזרים לכאן. המפתח יתחבר לבד (בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק – לוחצים <b>אפשר</b>). אפשר גם להדביק כאן עם Ctrl+V."
-      : "בחלון שנפתח נרשמים (אפשר עם Google), לוחצים <b>Create API Key</b> ואז <b>Copy</b>, וחוזרים לכאן. המפתח יתחבר לבד, או מדביקים עם Ctrl+V."; return }
+    const back = "<li>חוזרים ללשונית הזאת. המפתח יתחבר לבד. בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק, ולוחצים <b>אפשר</b>. אם לא קרה כלום, לוחצים כאן Ctrl+V.</li>";
+    h.innerHTML = '<b>מה עושים בחלון שנפתח:</b><ol class="easyhow">' + (keyWait === "gem"
+      ? "<li>אם מופיע חלון של תנאי שימוש, מסמנים ולוחצים <b>Continue</b>.</li><li>לוחצים <b>Create API key</b>. אם שואלים על פרויקט, בוחרים את מה שמוצע או <b>Create</b>.</li><li>ליד המפתח שנוצר לוחצים <b>Copy</b>.</li>"
+      : "<li>אם צריך, נרשמים. הכי מהיר: <b>Continue with Google</b>.</li><li>לוחצים <b>Create API Key</b>.</li><li>ב-<b>Display Name</b> לוחצים Ctrl+V. השם \"מקליט הרצאות\" כבר הועתק בשבילך.</li><li>ב-<b>Expiration</b> משאירים <b>No expiration</b>.</li><li>מסמנים את <b>Verify you are human</b> ולוחצים <b>Submit</b>.</li><li>לוחצים <b>Copy</b> ליד המפתח. הוא מוצג פעם אחת בלבד.</li>") + back + "</ol>"; return }
   go.textContent = nx === "google" ? "התחבר עם Google" : nx === "gem" ? "קבל מפתח Gemini" : "קבל מפתח Groq";
   h.innerHTML = nx === "google" ? "נפתח חלון של Google. בוחרים חשבון ומאשרים. האפליקציה רואה רק את הקבצים שהיא עצמה מעלה."
     : nx === "gem" ? `נפתח AI Studio${em ? " על החשבון " + esc(em) : ""}. המפתח שלך, המכסה שלך, ואפשר למחוק אותו שם בכל רגע.`
@@ -1961,6 +1964,7 @@ function renderEasy(){
 function openKeyPage(kind){
   const em = ls.get("gEmail", "");
   const url = kind === "gem" ? "https://aistudio.google.com/apikey" + (em ? "?authuser=" + encodeURIComponent(em) : "") : "https://console.groq.com/keys";
+  if (kind === "groq" && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText("מקליט הרצאות").catch(() => {});   // ready for the Display Name field
   keyWait = kind; window.open(url, "_blank", "noopener"); renderEasy();
 }
 async function takeKey(t){   // a key from the clipboard or a paste: connect it with the existing check
