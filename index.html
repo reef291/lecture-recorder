@@ -495,7 +495,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 39</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 40</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1879,7 +1879,7 @@ function twTick(){
 const whoTag = w => w === "מרצה" ? '<b class="who lec">מרצה:</b>' : `<b class="who stu" style="${whoStyle(w)}">${esc(w)}:</b>`;
 function legendHtml(){   // which color is who: lecturer, the students heard so far, question, answer
   const st = [...new Set(twSegs.concat(trLines).map(x => x.who).filter(w => w && w !== "מרצה"))].sort().slice(0, 4);
-  return `<b style="${whoStyle("מרצה")}">מרצה</b>` + (st.length ? st.map(w => `<b style="${whoStyle(w)}">${esc(w)}</b>`).join("") : `<b style="color:#7b3fb0">תלמידים</b>`)
+  return `<b style="${whoStyle("מרצה")}">מרצה</b><b style="color:#7b3fb0">${st.length > 1 ? `תלמידים (${st.length})` : "תלמיד"}</b>`
     + '<b class="lq">❓ שאלה</b><b class="la">💡 תשובה</b>';
 }
 let legendLast = "";
@@ -1916,9 +1916,7 @@ function setLiveStatus(t){ liveStat = t; $("liveStatus").textContent = t; if (pi
 function setLive(t){ liveText = t; if (!t) { twSegs = []; twQueue = []; twRender() } }
 function whoStyle(who){   // the lecturer and each student number get their own text color
   if (who === "מרצה") return "color:#c25e00";
-  const m = String(who || "").match(/(\d+)/); if (!m) return who ? "color:#7b3fb0" : "";
-  const hues = [285, 330, 0, 255, 310, 350, 270, 300], h = hues[(+m[1] - 1) % hues.length];
-  return `color:hsl(${h} 62% 40%)`;
+  return who ? "color:#7b3fb0" : "";   // every student in the same color, told apart by the number
 }
 function picked(){ return [...document.querySelectorAll("#hist .pick:checked")] }
 function updateMergeBar(){
@@ -2078,7 +2076,8 @@ async function findAnswer(q){
 ענה עליה בקצרה – משפט או שניים – לפי מה שנאמר קודם בהרצאה. ציין את הזמן שבו זה נאמר.
 אם התשובה לא נאמרה בהרצאה – כתוב תשובה קצרה מהידע הכללי שלך, וסמן found=false.
 בנוסף, נסח את השאלה עצמה כשאלה אחת ברורה ונקייה (בלי מילות מילוי וחזרות, סימן שאלה אחד בסוף).
-החזר JSON בלבד: {"question": "...", "answer": "...", "time": "hh:mm:ss או ריק", "found": true}
+בנוסף, לחלון קטן שקוראים בשנייה אחת: "short_q" – השאלה בעד 6 מילים, ו-"short" – רק העיקר של התשובה בעד 8 מילים (מספר, מונח או סעיף – לא חייב משפט שלם).
+החזר JSON בלבד: {"question": "...", "short_q": "...", "answer": "...", "short": "...", "time": "hh:mm:ss או ריק", "found": true}
 
 הסיכום:
 ${sumGet().slice(-6000)}
@@ -2087,7 +2086,7 @@ ${sumGet().slice(-6000)}
 ${ctx}`, {json: true, timeout: 25000});
       const j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim());
       const tm = String(j.time || "").match(/(\d\d):(\d\d):(\d\d)/);
-      return {answer: String(j.answer || "").replace(/\*\*/g, ""), clean: String(j.question || "").replace(/["*]/g, "").trim(), at: tm ? ((+tm[1])*3600 + (+tm[2])*60 + (+tm[3]))*1000 : null, found: j.found !== false, how: "ai"};
+      return {answer: String(j.answer || "").replace(/\*\*/g, ""), clean: String(j.question || "").replace(/["*]/g, "").trim(), shortQ: String(j.short_q || "").replace(/["*]/g, "").trim(), short: String(j.short || "").replace(/["*]/g, "").trim(), at: tm ? ((+tm[1])*3600 + (+tm[2])*60 + (+tm[3]))*1000 : null, found: j.found !== false, how: "ai"};
     } catch(e) { const l = localAnswer(q); if (l) return l; throw e }
   }
   return localAnswer(q);
@@ -2128,7 +2127,7 @@ function markAnswer(a){
 function setAnswerCard(c){
   pipQA(c); const box = $("ansCard"); box.innerHTML = answerHtml(c) + '<button type="button" class="ansx" title="סגור">✕</button>'; box.hidden = false;
   box.querySelector(".ansx").onclick = () => { box.hidden = true; pipAns(null) };
-  pipAns(c); clearTimeout(ansTimer); if (c.state !== "busy") ansTimer = setTimeout(() => { box.hidden = true; pipAns(null) }, 90000);
+  pipAns(null); clearTimeout(ansTimer); if (c.state !== "busy") ansTimer = setTimeout(() => { box.hidden = true; pipAns(null) }, 90000);
 }
 function pipAns(c){
   if (!pipWin || pipWin.closed) return; const b = pipWin.document.getElementById("pa"); if (!b) return;
@@ -2145,12 +2144,13 @@ function noteQuestion(t){   // remember the newest question heard, and show it b
 function pipQA(c){   // the floating window always shows the last question and, once found, its answer
   if (c) pipQ = c; if (!pipWin || pipWin.closed || !pipQ) return;
   const d = pipWin.document, box = d.getElementById("lqa"); if (!box) return;
-  const qt = pipQ.clean ? pipQ.clean.replace(/[?.\s]+$/, "") + "?" : cleanQ(pipQ.q);
+  const clip = (t, n) => { const w = String(t || "").trim().split(/\s+/); return w.length > n ? w.slice(0, n).join(" ").replace(/[,.;:?]+$/, "") + "…" : w.join(" ") };
+  const qt = pipQ.shortQ ? pipQ.shortQ.replace(/[?.\s]+$/, "") + "?" : clip(pipQ.clean || cleanQ(pipQ.q), 8);
   box.style.display = "block";
   d.getElementById("lqq").textContent = qt;
   const a = d.getElementById("lqa2");
   a.className = pipQ.answer ? "la" : "la wait";
-  a.textContent = pipQ.state === "busy" ? "מחפש תשובה…" : pipQ.answer ? pipQ.answer : pipQ.state === "none" ? "לא מצאתי תשובה במה שנאמר עד עכשיו." : "לחץ על הכפתור למטה כדי למצוא תשובה.";
+  a.textContent = pipQ.state === "busy" ? "מחפש תשובה…" : pipQ.answer ? (pipQ.short || clip(pipQ.answer, 12)) : pipQ.state === "none" ? "לא נמצאה תשובה." : "לחץ למטה כדי לחפש תשובה.";
 }
 function lastQuestion(){   // the most recent question that was said, or else the last thing said
   const all = allSaid().filter(l => Date.now() - partStart - l.at < 120000);
@@ -2444,8 +2444,8 @@ async function openPip(){
     #ts:empty{display:none}
     @media (max-height:170px){ #ts{display:none!important} }
     #lqa{display:none;flex:none;background:#fff;border:1px solid #cfe3d8;border-radius:8px;padding:4px 7px;font-size:12px;line-height:1.4;cursor:pointer}
-    #lqa .ql{color:#123d7a;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    #lqa .ql{color:#1a5fb4!important} #lqa .la{color:#0b7a4b;font-weight:600;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    #lqa .ql{color:#123d7a;font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+    #lqa .ql{color:#1a5fb4!important} #lqa .la{color:#0b7a4b;font-weight:600;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
     #lqa .la.wait{background:none;color:#777;font-size:11px;padding:0}
     #lqa small{font-size:10px;color:#888;font-weight:700;display:block}
     @media (max-height:260px){ #lqa .la{-webkit-line-clamp:2} }
