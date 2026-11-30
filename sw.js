@@ -1,5 +1,5 @@
 // Lets the app open even without internet; always tries the network first so updates arrive.
-const C = "recorder-v5";
+const C = "recorder-v6";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./","index.html","manifest.webmanifest","icon.svg"]))) });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {

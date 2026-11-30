@@ -39,6 +39,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #f0b7
 .news li small{display:block;color:var(--muted);font-size:.86rem}
 .prompt{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .prompt b{font-size:1.02rem}
+details.prompt{padding:0;gap:0}
+details.prompt>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:8px}
+details.prompt>summary::-webkit-details-marker{display:none}
+details.prompt>summary::after{content:"◀";margin-inline-start:auto;font-size:.8rem;color:var(--muted)}
+details.prompt[open]>summary::after{content:"▼"}
+details.prompt[open]>summary{border-bottom:1px solid var(--line)}
+details.prompt .body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
 .statline{color:var(--go);font-weight:600;font-size:.95rem;margin:0}
 .notebox{display:flex;gap:8px;width:100%;max-width:420px}
 .notebox input{flex:1}
@@ -123,6 +130,7 @@ audio{width:100%;height:36px}
       <li><span>📅</span><div><b>מספר יום וסיכום שעות</b><small>כל הקלטה מקבלת "יום 1", "יום 2"… בשם, ורואים כמה שעות הוקלטו וכמה רגעים סומנו.</small></div></li>
       <li><span>🔌</span><div><b>אזהרות לפני שמתחילים</b><small>אם המחשב לא מחובר לחשמל או שנגמר המקום.</small></div></li>
       <li><span>🗂</span><div><b>רשימת הקלטות מסודרת, עם מחיקה</b><small>כל יום נפתח ונסגר בלחיצה, וכל הקלטה מופיעה פעם אחת עם הכפתורים שלה. "🗑 מחק" מוחק הקלטה (או יום שלם) אחרי אישור.</small></div></li>
+      <li><span>📆</span><div><b>ההקלטות נשמרות שבועיים</b><small>במקום 3 ימים. אחרי 14 ימים הן נמחקות לבד, או קודם עם "🗑 מחק".</small></div></li>
       <li><span>🛟</span><div><b>הקלטה בטוחה יותר</b><small>נשמר כל 5 שניות, קובץ חדש כל 3 שעות (כדי ש-NotebookLM יקבל אותו), ונשמר גם בלי תיקייה. כשפותחים מהאייקון בשולחן העבודה, המחשב לא נרדם.</small></div></li>
     </ul>
     <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
@@ -202,7 +210,7 @@ audio{width:100%;height:36px}
   <!-- Exam prep -->
   <section class="card" id="examCard">
     <h2>🎓 הכנה למבחן</h2>
-    <p class="hint">לוחצים "העתק", פותחים את המחברת ומדביקים בצ'אט (Ctrl+V). כדאי אחרי שכל ימי הקורס כבר במחברת. ב-NotebookLM יש גם כפתורים מוכנים של <b>כרטיסיות</b> ו<b>בוחן</b> בחלק של Studio.</p>
+    <p class="hint">לוחצים על כותרת כדי לפתוח אותה. לוחצים "העתק", פותחים את המחברת ומדביקים בצ'אט (Ctrl+V). כדאי אחרי שכל ימי הקורס כבר במחברת. ב-NotebookLM יש גם כפתורים מוכנים של <b>כרטיסיות</b> ו<b>בוחן</b> בחלק של Studio.</p>
     <div id="examList" class="hist"></div>
   </section>
 
@@ -225,7 +233,7 @@ audio{width:100%;height:36px}
 </div>
 
 <script>
-const KBPS = 48000, SLICE_MS = 5000, KEEP_DAYS = 3, PART_MS = 3*3600e3;   // a new file every 3 hours (NotebookLM takes up to 200MB per file)
+const KBPS = 48000, SLICE_MS = 5000, KEEP_DAYS = 14, PART_MS = 3*3600e3;   // a new file every 3 hours (NotebookLM takes up to 200MB per file)
 const $ = id => document.getElementById(id);
 const MIME = ["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 const EXT = MIME.startsWith("audio/mp4") ? "m4a" : "webm";
@@ -508,14 +516,17 @@ async function copyText(text, btn){
 function renderExam(){
   const box = $("examList"); box.textContent = "";
   for (const [title, desc, text] of EXAM){
-    const el = document.createElement("div"); el.className = "prompt";
+    const el = document.createElement("details"); el.className = "prompt";
+    el.ontoggle = () => { if (el.open) box.querySelectorAll("details.prompt[open]").forEach(o => { if (o !== el) o.open = false }) };
     const t = document.createElement("b"); t.textContent = title;
     const d = document.createElement("span"); d.className = "meta"; d.textContent = desc;
     const row = document.createElement("div"); row.className = "row";
     const c = document.createElement("button"); c.className = "btn small"; c.type = "button"; c.textContent = "📋 העתק"; c.onclick = () => copyText(text, c);
     const go = document.createElement("button"); go.className = "btn small primary"; go.type = "button"; go.textContent = "📋 העתק ופתח את המחברת";
     go.onclick = async () => { if (await copyText(text, go)) openNotebook(null, true) };
-    row.append(c, go); el.append(t, d, row); box.appendChild(el);
+    const sum = document.createElement("summary"); sum.appendChild(t);
+    const body = document.createElement("div"); body.className = "body";
+    row.append(c, go); body.append(d, row); el.append(sum, body); box.appendChild(el);
   }
 }
 
@@ -527,7 +538,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30b";
+const VERSION = "2026-11-30c";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
