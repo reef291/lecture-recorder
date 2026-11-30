@@ -432,7 +432,7 @@ details.day>summary{padding:10px 14px}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 31</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 32</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1490,8 +1490,9 @@ function renderSrcNote(){   // what this choice records and transcribes, in one 
             : src === "mic" ? "מקליט מהמיקרופון – מתאים להרצאה בכיתה."
             : "מקליט גם את קול המחשב וגם את המיקרופון. בשיתוף בוחרים \"כל המסך\".";
   let tr, ok;
-  if (k) { tr = src === "pc" ? "תמלול וסיכום: Gemini, כל דקה, עם מרצה ותלמיד." : "תמלול: מילים בלייב, ו-Gemini מדייק כל דקה ומסמן מרצה ותלמיד."; ok = true }
+  if (k) { tr = "תמלול בלייב – המילים מופיעות תוך כדי דיבור. ברקע Gemini מדייק ומסמן מרצה ותלמיד."; ok = true }
   else if (src === "mic") { tr = "תמלול וסיכום: חינמי של Chrome (מהמיקרופון). עם Gemini זה מדויק יותר ועם דוברים."; ok = true }
+  else if (src !== "mic" && SR_TRACK()) { tr = "תמלול בלייב של קול המחשב – המילים מופיעות תוך כדי. עם Gemini זה מדויק יותר ועם מרצה ותלמיד."; ok = true }
   else { tr = src === "pc" ? "תמלול וסיכום: צריך לחבר Gemini (בחינם, 2 דקות). בלי זה – יש הקלטה, אבל אין תמלול." : "תמלול: בלי Gemini רק מה שהמיקרופון שומע יתומלל."; ok = false }
   n.innerHTML = `<div>${icon("rec")} ${rec}</div><div class="${ok ? "" : "need"}">${icon("ai")} ${tr}${!k && src !== "mic" ? ' <button type="button" class="linkbtn" id="srcAi">חבר Gemini</button>' : ""}</div>`;
   const b = $("srcAi"); if (b) b.onclick = () => { openSheet("aiCard"); $("aiSetup").open = true; setTimeout(() => $("aiKey").focus(), 50) };
@@ -1502,7 +1503,7 @@ function renderAi(){
   $("aiSetupBox").hidden = !!k; $("aiOnBox").hidden = !k; $("aiKey").value = "";
   $("aiHint").textContent = k ? "Gemini מחובר. בזמן ההקלטה הוא מתמלל ומסכם בצד, ואחרי ההקלטה אפשר לבקש ממנו סיכום מלא."
                               : "חיבור חד-פעמי של מפתח חינמי מ-Google מוסיף תמלול מדויק וסיכום אוטומטי של ההרצאה.";
-  $("aiOnText").textContent = `כשמקליטים מהמיקרופון, המילים מופיעות בלייב, ו-Gemini מדייק את התמלול כל דקה. כשמקליטים רק את קול המחשב, התמלול מגיע כל דקה.${m ? " המודל שנבחר: " + m + "." : ""} אם Google עמוסים, המקליט עובר לבד למודל אחר.`;
+  $("aiOnText").textContent = `המילים מופיעות בלייב, תוך כדי דיבור. ברקע Gemini עובר על ההקלטה ומדייק את התמלול, מסמן מרצה ותלמיד ושאלות ותשובות, וכותב נקודות לסיכום.${m ? " המודל שנבחר: " + m + "." : ""} אם Google עמוסים, המקליט עובר לבד למודל אחר.`;
 }
 $("aiSave").onclick = e => act(e.currentTarget, async () => {
   aiMsgShow("בודק את המפתח…", false);
@@ -1519,7 +1520,7 @@ $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); ai
 let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
 /* Gemini listens to the recorded sound itself (computer sound, microphone or both), every 4 minutes.
    The sound is kept as 16 kHz mono PCM and sent as a WAV file; Gemini returns a transcript and points. */
-let aiBusySince = 0, liveLines = [], sttLiveOnly = false, sttCommitted = 0, sttPrev = [], sttUttStart = 0, sttCut = false, nextAiAt = 0, lastSttAt = 0, aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
+let pcTrack = null, aiBusySince = 0, liveLines = [], sttLiveOnly = false, sttCommitted = 0, sttPrev = [], sttUttStart = 0, sttCut = false, nextAiAt = 0, lastSttAt = 0, aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
 function pcmStartTap(){
   pcm = []; pcmN = 0; pcmStart = Date.now();
   const rate = mixCtx.sampleRate, step = rate / 16000;
@@ -1580,7 +1581,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
       trLines.push({at, text: x.text, who: x.who, qa, triv: x.triv}); addTrRow(at, x.text, x.who, sttOn, qa, x.triv); if (!x.triv) qaToSummary(qa, x.text, x.who); if (qa === "q" && x.who === "מרצה" && !sttLiveOnly && autoAns() && Date.now() - lastQAt > 30000) showAnswer(x.text) });
     const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
     if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
-    setStt(sttOn ? "● בלייב · Gemini מדייק כל דקה" : "🤖 Gemini · מתמלל כל דקה", false); saveNotesSoon();
+    setStt(sttOn ? "● בלייב · Gemini מדייק ברקע" : "🤖 Gemini · מתמלל כל דקה", false); saveNotesSoon();
   } catch(err) {
     if (n + pcmN < 16000*60*15) { pcm = chunks.concat(pcm); pcmN += n; pcmStart = t0 }   // keep the sound and try again next time
     setStt(err.message === "badkey" ? "🤖 המפתח של Gemini לא עובד" : err.message === "busy" || err.message === "rate" ? "🤖 Gemini עמוס – ינסה שוב בעוד דקה" : "🤖 אין חיבור – ינסה שוב", true);
@@ -1596,8 +1597,10 @@ function startNotes(){
     const loop = async () => { await aiAudioChunk(false).catch(()=>{}); nextAiAt = Date.now() + 60e3; aiTimer = setTimeout(loop, 60e3) };
     aiTimer = setTimeout(loop, 40e3);
     if (recSrc !== "pc") { sttLiveOnly = true; sttStart(true) }   // live words from Chrome while Gemini prepares the exact transcript
-    setStt(sttLiveOnly ? "● בלייב · Gemini מדייק כל דקה" : "🤖 Gemini · מתמלל כל דקה", false) }
+    else if (pcTrack && SR_TRACK()) { sttLiveOnly = true; sttStart(true, pcTrack) }   // computer sound: live words too
+    setStt(sttLiveOnly ? "● בלייב · Gemini מדייק ברקע" : "🤖 Gemini · מתמלל כל דקה", false) }
   else if (recSrc !== "pc") sttStart();
+  else if (pcTrack && SR_TRACK()) sttStart(false, pcTrack);
   else setStt("לתמלול של קול המחשב מחברים Gemini (בחינם)", true);
 }
 function liveTick(){   // every second: say what the transcript is doing, and unstick Chrome's speech recognition
@@ -1609,8 +1612,8 @@ function liveTick(){   // every second: say what the transcript is doing, and un
   }
   if (aiAudio) {
     const left = Math.max(0, Math.round((nextAiAt - Date.now())/1000)), when = `${Math.floor(left/60)}:${pad(left%60)}`;
-    if (aiAudioBusy) setLiveStatus(sttOn ? "בלייב · Gemini מדייק את התמלול…" : "Gemini כותב את התמלול…");
-    else setLiveStatus(sttOn ? `${loud ? "בלייב" : "שקט"} · תמלול מדויק בעוד ${when}` : `${loud ? "מקשיב" : "שקט"} · התמלול הבא בעוד ${when}`);
+    if (aiAudioBusy) setLiveStatus(sttOn ? (loud ? "בלייב · המילים מופיעות תוך כדי" : "שקט – מחכה לדיבור") : "Gemini כותב את התמלול…");
+    else setLiveStatus(sttOn ? (loud ? "בלייב · המילים מופיעות תוך כדי" : "שקט – מחכה לדיבור") : `${loud ? "מקשיב" : "שקט"} · התמלול הבא בעוד ${when}`);
   } else if (sttOn) {
     if (sttUttStart && Date.now() - sttUttStart > 14000 && stt && !sttCut) { sttCut = true; try { stt.stop() } catch(e){} }
     else if (Date.now() - lastSttAt > 20000 && loud && stt) { lastSttAt = Date.now(); try { stt.abort() } catch(e){} setLiveStatus("מחדש את התמלול…") }   // sound but no words for 20 s: restart it
@@ -1882,7 +1885,8 @@ function onSegment(raw, typed){
   saveNotesSoon();
 }
 function recentSpeech(ms){ const now = Date.now() - partStart; return trLines.filter(l => now - l.at <= ms && !NOISE.some(n => l.text.includes(n)) && l.text.split(" ").length >= 3).map(l => l.text).join(" ") }
-function sttStart(keep){
+const SR_TRACK = () => !!(SR && SR.prototype && ("processLocally" in SR.prototype || SR.available));   // this Chrome can listen to any sound, not only the mic
+function sttStart(keep, track){
   if (!keep) { trLines = []; recentBullets = []; lastHeadAt = -1e9; clearTr() }
   if (!SR) { setStt("התמלול לא זמין בדפדפן הזה", true); return }
   sttOn = true; let fails = 0;
@@ -1910,7 +1914,8 @@ function sttStart(keep){
       else if (e.error === "network") { fails++; setStt("אין אינטרנט – מנסה שוב", true) }
     };
     stt.onend = () => { sttCommitted = 0; sttPrev = []; sttUttStart = 0; if (sttOn) setTimeout(go, sttCut ? 60 : Math.min(10000, 400 + fails*2000)); sttCut = false };
-    try { stt.start() } catch(e) { setTimeout(go, 1500) }
+    try { track ? stt.start(track) : stt.start() }
+    catch(e) { if (track) { sttOn = false; setStt("תמלול בלייב של קול המחשב לא נתמך כאן", true); return } setTimeout(go, 1500) }
   };
   go();
 }
@@ -2215,11 +2220,11 @@ async function start(){
   if (dir) { await grant(); renderFolderChip(); if (!dirOk) toast(`אין גישה לתיקייה "${dir.name}" – ההקלטה תישמר בדף`, true) }
   mixCtx = new AudioContext(); mixDest = mixCtx.createMediaStreamDestination();
   analyser = mixCtx.createAnalyser(); analyser.fftSize = 512;
-  aiIn = mixCtx.createGain();
+  aiIn = mixCtx.createGain(); pcTrack = null;
   screenStream = null; const src = srcVal(); let pcAudio = false; recSrc = src;
   const loop = src !== "mic" ? await findLoopback() : null;   // "Stereo Mix" / virtual cable: computer sound without sharing the screen
   if (loop) { try { const ls2 = await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact: loop.deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-    loopStream = ls2; const s2 = mixCtx.createMediaStreamSource(ls2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
+    loopStream = ls2; pcTrack = ls2.getAudioTracks()[0]; const s2 = mixCtx.createMediaStreamSource(ls2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
   if ((src !== "mic" && !pcAudio) || $("optScreen").checked) {
     if (src !== "mic" && !pcAudio && !(await shareGuide())) { try{ mixCtx.close() }catch(e){} return }
     try {
@@ -2230,7 +2235,7 @@ async function start(){
       try { cc && cc.setFocusBehavior("no-focus-change") } catch(e){}   // stay on the recorder, don't jump to the shared window
       const at = pcAudio ? [] : screenStream.getAudioTracks();
       if (at.length) {
-        pcAudio = true; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
+        pcAudio = true; pcTrack = at[0]; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
         at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
       } else if (src !== "mic" && !pcAudio) {
         if (src === "pc" && !$("optScreen").checked) { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null }
