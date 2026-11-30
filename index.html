@@ -516,12 +516,23 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 .winbtn{align-self:flex-start}
 .gloss summary{cursor:pointer;font-weight:600;color:var(--muted)}
 #glossList{line-height:1.7}
+.hsec{font-size:.78rem;font-weight:800;color:var(--muted);padding:6px 8px 2px}
+.hq{color:#1a5fb4;font-weight:600;font-size:.92rem;line-height:1.45} .ha{color:#0b7a4b;font-size:.9rem;line-height:1.45}
+.hq em,.ha em{font-style:normal;font-weight:800;text-decoration:underline 2px;text-underline-offset:3px}
+.hqa{border-inline-start:3px solid #1a5fb4;border-radius:4px 8px 8px 4px}
+.pctl{display:none}
+.pbox.stuck{position:fixed;z-index:60;bottom:12px;left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));background:#fff;border:1px solid #bfe3d6;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:8px 12px}
+.pbox.stuck .pctl{display:flex;align-items:center;gap:5px;position:absolute;top:6px;left:10px;max-width:58%}
+.pbox.stuck .pstn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:600;font-size:.82rem}
+.pbox.stuck .pstk{display:inline-flex;flex:none;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:26px;cursor:pointer;color:var(--muted);font:inherit;font-size:.8rem}
+.pbox.stuck .pstk:hover{border-color:var(--go);color:var(--go)}
+.pbox.stuck .pstk svg.i{width:15px;height:15px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 43</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 44</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1191,29 +1202,65 @@ ${(transcript || []).filter(l => !l.triv).map(l => l.text).join(" ").slice(0, 60
   } catch(e){}
 }
 function flashNewest(){ const r = document.querySelector("#hist .rec.latest"); if (r) { r.classList.add("justsaved"); setTimeout(() => r.classList.remove("justsaved"), 6000) } }
+/* a playing recording stays reachable: when its row scrolls out of view, the player moves to the bottom of the screen */
+let stuckBox = null;
+const stickIO = "IntersectionObserver" in window ? new IntersectionObserver(es => { for (const e of es) { const pb = e.target._pbox; if (!pb) continue;
+  if (e.isIntersecting) { if (pb.classList.contains("stuck")) unstick(pb) } else if (pb._player && !pb._player.paused) stick(pb) } }, {threshold: 0}) : null;
+function stick(pb){ if (stuckBox && stuckBox !== pb) unstick(stuckBox); const ph = pb._ph || (pb._ph = el("div", "pph")); ph.style.height = pb.offsetHeight + "px"; pb.before(ph); pb.classList.add("stuck"); stuckBox = pb }
+function unstick(pb){ pb.classList.remove("stuck"); if (pb._ph) pb._ph.remove(); if (stuckBox === pb) stuckBox = null }
+function stickWatch(pb, player){
+  pb._player = player; const rec = pb._rec; rec._pbox = pb; stickIO && stickIO.observe(rec);
+  player.addEventListener("play", () => { if (stuckBox && stuckBox !== pb) { stuckBox._player && stuckBox._player.pause(); unstick(stuckBox) }
+    const r = rec.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) stick(pb) });
+}
 let histFiles = [], searchT = null; const textCache = new Map();
 async function fileText(f){ const key = f.name + ":" + (f.blob.size || 0); if (!textCache.has(key)) textCache.set(key, await f.blob.text().catch(() => "")); return textCache.get(key) }
 async function runSearch(){
   const term = $("hSearch").value.trim(), box = $("hResults");
   if (term.length < 2) { box.hidden = true; box.textContent = ""; return }
-  const norm = t => t.replace(/[\u0591-\u05C7]/g, "").toLowerCase(), nt = norm(term), hits = [];
-  for (const f of histFiles.filter(f => f.type === "סיכום" || f.type === "שאלות").sort((a, b) => b.name.localeCompare(a.name))) {
-    const t = await fileText(f), [head, tail = ""] = f.type === "סיכום" ? t.split(SUM_SPLIT) : ["", t];
-    for (const line of tail.split("\n")) { if (!norm(line).includes(nt)) continue;
-      const m = line.match(/\[(\d\d):(\d\d):(\d\d)\]\s*(.*)$/); hits.push({f, sec: m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : null, text: (m ? m[4] : line).trim()}); if (hits.length >= 60) break }
-    if (hits.length < 60) for (const line of head.split("\n")) if (norm(line).includes(nt) && line.trim().length > 3) { hits.push({f, sec: null, text: line.replace(/^[#•\s*]+/, "").replace(/\*\*/g, "").trim(), inSum: true}); if (hits.length >= 60) break }
-    if (hits.length >= 60) break;
+  const norm = t => String(t || "").replace(/[\u0591-\u05C7]/g, "").toLowerCase(), nt = norm(term), has = t => norm(t).includes(nt);
+  const toSec = m => (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+  const qa = [], other = [], seenQ = new Set(), MAX = 80;
+  const addQA = (f, sec, q, ans) => { const k = f.key + "|" + norm(q).replace(/[^\u05D0-\u05EA0-9]/g, "").slice(0, 40); if (seenQ.has(k)) return; seenQ.add(k); qa.push({f, sec, q, a: ans}) };
+  const files = histFiles.filter(f => f.type === "סיכום" || f.type === "שאלות").sort((x, y) => y.key.localeCompare(x.key) || (x.type === "שאלות" ? -1 : 1));
+  for (const f of files) {
+    if (qa.length + other.length >= MAX) break;
+    const t = await fileText(f);
+    if (f.type === "שאלות") {   // the questions-and-answers file of the lecture
+      for (const m of t.matchAll(/^\d+\.\s*\[(\d\d):(\d\d):(\d\d)\]\s*שאלה:\s*(.*)\r?\n\s*תשובה:\s*(.*)$/gm)) if (has(m[4]) || has(m[5])) addQA(f, toSec(m), m[4].trim(), /^לא נמצאה/.test(m[5]) ? "" : m[5].trim());
+      continue;
+    }
+    const [head, tail = ""] = t.split(SUM_SPLIT);
+    const lines = tail.split("\n").map(l => { const m = l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:([^:❓💡]{1,12}):\s*)?(❓|💡)?\s*(.*)$/); return m ? {sec: toSec(m), who: m[4] || "", kind: m[5] === "❓" ? "q" : m[5] === "💡" ? "a" : "", text: m[6].trim()} : null }).filter(Boolean);
+    lines.forEach((l, i) => {
+      if (!has(l.text)) return;
+      if (l.kind === "q") { const ans = []; for (let j = i + 1; j < lines.length && j <= i + 4; j++) { if (lines[j].kind === "a") ans.push(lines[j].text); else if (ans.length || lines[j].kind === "q") break } addQA(f, l.sec, l.text, ans.join(" ")); return }
+      if (l.kind === "a") { for (let j = i - 1; j >= 0 && j >= i - 4; j--) if (lines[j].kind === "q") { addQA(f, lines[j].sec, lines[j].text, l.text); return } }
+      if (other.length < MAX) other.push({f, sec: l.sec, text: (l.who ? l.who + ": " : "") + l.text});
+    });
+    const hl = head.split("\n");
+    hl.forEach((line, i) => {
+      if (!has(line) || line.trim().length < 4) return;
+      if (/^❓/.test(line)) { const nx = hl[i + 1] || ""; addQA(f, null, line.replace(/^❓\s*/, ""), /^💡/.test(nx) ? nx.replace(/^💡\s*/, "") : ""); return }
+      if (/^💡/.test(line) && /^❓/.test(hl[i - 1] || "")) { addQA(f, null, hl[i - 1].replace(/^❓\s*/, ""), line.replace(/^💡\s*/, "")); return }
+      if (other.length < MAX) other.push({f, sec: null, text: line.replace(/^[#•\s*]+/, "").replace(/\*\*/g, "").trim(), inSum: true});
+    });
   }
   box.hidden = false; box.textContent = "";
-  if (!hits.length) { box.appendChild(el("div", "hint", `לא נמצא "${term}" בהרצאות שבתיקייה.`)); return }
-  box.appendChild(el("div", "hint small", `נמצא ${hits.length >= 60 ? "יותר מ-60" : hits.length} פעמים. לחיצה מנגנת מאותו רגע.`));
-  const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
-  for (const h of hits) {
-    const it = el("button", "hres"); it.type = "button";
-    const title = recTitle(h.f.key) || shortDate(h.f.day);
-    it.innerHTML = `<span class="hrw">${esc(shortDate(h.f.day))} · ${esc(title.slice(0, 50))}${h.sec != null ? ` · <b>${fmt(h.sec * 1000)}</b>` : h.inSum ? " · בסיכום" : ""}</span><span class="hrt">${esc(h.text.slice(0, 220)).replace(re, x => `<em>${x}</em>`)}</span>`;
-    it.onclick = () => openRec(h.f, h.sec);
-    box.appendChild(it);
+  if (!qa.length && !other.length) { box.appendChild(el("div", "hint", `לא נמצא "${term}" בהרצאות שבתיקייה.`)); return }
+  const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), mk = t => esc(String(t).slice(0, 260)).replace(re, x => `<em>${x}</em>`);
+  const where = h => `${esc(shortDate(h.f.day))} · ${esc((recTitle(h.f.key) || "").slice(0, 50) || "הקלטה")}${h.sec != null ? ` · <b>${fmt(h.sec * 1000)}</b>` : h.inSum ? " · בסיכום" : ""}`;
+  if (qa.length) {
+    box.appendChild(el("div", "hsec", `❓ שאלות ותשובות (${qa.length})`));
+    for (const h of qa) { const it = el("button", "hres hqa"); it.type = "button";
+      it.innerHTML = `<span class="hrw">${where(h)}</span><span class="hq">❓ ${mk(h.q)}</span>` + (h.a ? `<span class="ha">💡 ${mk(h.a)}</span>` : `<span class="hrw">לא נמצאה תשובה</span>`);
+      it.onclick = () => openRec(h.f, h.sec); box.appendChild(it) }
+  }
+  if (other.length) {
+    box.appendChild(el("div", "hsec", `כל מה שנאמר (${other.length})`));
+    for (const h of other) { const it = el("button", "hres"); it.type = "button";
+      it.innerHTML = `<span class="hrw">${where(h)}</span><span class="hrt">${mk(h.text)}</span>`;
+      it.onclick = () => openRec(h.f, h.sec); box.appendChild(it) }
   }
 }
 async function openRec(f, sec){   // open the day, find the recording and play it from that second
@@ -1344,6 +1391,12 @@ async function renderHistory(){
           pbox = el("div","pbox"); plab = el("div","plab"); player = el("audio"); player.controls = true; player.src = urls[0];
           player.addEventListener("ended", async () => { if (curPart < audios.length - 1) { await loadPart(curPart + 1); player.play().catch(()=>{}); if (!seg) plab.innerHTML = `${icon("play")} כל ההקלטה${partLabel()}` } });
           pbox.append(plab, player); rec.appendChild(pbox);
+          { const back = el("button", "pstk"), x = el("button", "pstk"); back.type = x.type = "button";
+            back.innerHTML = icon("back"); back.title = "חזור להקלטה ברשימה"; x.textContent = "✕"; x.title = "עצור";
+            back.onclick = () => { unstick(pbox); rec.scrollIntoView({behavior: "smooth", block: "center"}) };
+            x.onclick = () => { player.pause(); unstick(pbox) };
+            const nm = el("span", "pstn", recTitle(rk) || `הקלטה ${list[0].time}`), ctl = el("div", "pctl"); ctl.append(nm, back, x); pbox.prepend(ctl);
+            pbox._rec = rec; stickWatch(pbox, player) }
           player.addEventListener("timeupdate", () => { if (!seg) return; const t = gtime(), p = Math.min(1, Math.max(0, (t - seg.from) / (seg.to - seg.from)));
             segBtn && segBtn.style.setProperty("--p", (p*100).toFixed(1) + "%"); if (t >= seg.to) { player.pause(); endSeg(true) } });
           player.addEventListener("seeking", () => { if (seg) { const t = gtime(); if (t < seg.from - 1500 || t > seg.to + 1500) endSeg(false) } });
@@ -1526,12 +1579,16 @@ $("nbSave").onclick = e => act(e.currentTarget, async () => {
   $("nbUrl").value=""; $("nbName").value=""; say("");
   setTimeout(()=>{ $("nbAdd").hidden=true; renderNotebooks(); renderHistory(); $("nbList").classList.add("flash") }, 900);
 }, "המחברת נשמרה והיא ברירת המחדל", "הכתובת לא נכונה – העתק אותה משורת הכתובת של המחברת (מתחילה ב-https://notebook.google.com/)");
-async function openFolder(){
+async function openFolder(hintOnly){
   if (!dir || !(await grant())) {
     $("setupFolder").hidden = false; $("setupFolder").scrollIntoView({behavior:"smooth"}); $("setupFolder").classList.add("flash");
     return say("עדיין אין תיקייה, אז ההקלטות שמורות כאן בדף. לחץ \"בחר תיקייה לשמירה\" – וכל ההקלטות יעברו אליה.");
   }
   if (ls.get("folderHelper", false)) { location.href = "lecturefolder:open"; toast(`✓ פותח את התיקייה "${dir.name}"`); return }
+  if (!hintOnly && window.showOpenFilePicker) {   // opens the Windows file window right inside the recordings folder; a file picked there opens here
+    try { const [h] = await showOpenFilePicker({startIn: dir, id: "recordings", multiple: false}); const f = await h.getFile(); openNamed(f, f.name) } catch(e){}
+    return;
+  }
   const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "420px";
   c.innerHTML = `<h2>${icon("folder")} התיקייה "${esc(dir.name)}"</h2><p class="hint">הקבצים נשמרים בתיקייה "${esc(dir.name)}" – במקום שבחרת כשהגדרת אותה. פותחים אותה בסייר הקבצים של Windows (או ב-Finder במק).</p>`;
   const ok = el("button","btn primary","הבנתי"); ok.type = "button"; ok.onclick = () => m.remove(); c.append(ok); m.appendChild(c); document.body.appendChild(m);
@@ -1540,7 +1597,7 @@ function openNotebook(day, noFolder){
   const nb = currentNb();
   if (!nb) { $("nbAdd").hidden=false; openSheet("nbCard"); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
   if (day) { const s=ls.get("sent",{}); s[day]=nb.name; ls.set("sent",s) }
-  window.open(nb.url, "_blank", "noopener"); if (!PHONE && !noFolder) setTimeout(openFolder, 600); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
+  window.open(nb.url, "_blank", "noopener"); if (!PHONE && !noFolder) setTimeout(() => openFolder(true), 600); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
 }
 
 /* ---------- course days & stats ---------- */
@@ -3160,6 +3217,7 @@ $("sheetBg").onclick = closeSheets;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets() });
 document.querySelectorAll("[data-sheet]").forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 $("barFolder").onclick = () => openFolder();
+$("barFolder").dataset.tip = "פתח את תיקיית ההקלטות";
 $("trashEmpty").onclick = async () => { if (!(await ask("לרוקן את הפח?", "כל מה שבפח יימחק לצמיתות.", "רוקן"))) return; for (const x of await listTrash()) { try { await x.gone() } catch(e){} } renderTrash() };
 purgeTrash();
 /* tooltips: hover (or long-press) any icon to see what it does */
@@ -3198,7 +3256,7 @@ renderExam(); renderCourseInfo(); checkSpace();
 if (!CAN_SCREEN) $("optScreen").closest("label").hidden = true;
 if (PHONE) $("recTip").innerHTML = "<b>משאירים את הדף פתוח והמסך דולק</b> (הדף לא נותן למסך לכבות). באייפון, נעילת המסך או מעבר לאפליקציה אחרת עוצרים את ההקלטה. אם זה קרה, לוחצים סיים ואז התחל מחדש.";
 $("openFolderBtn").onclick = folderChipClick;
-$("doneFolder").onclick = openFolder;
+$("doneFolder").onclick = () => openFolder();
 $("doneBack").onclick = () => { show("vIdle"); renderHistory(); renderCourseInfo() };
 $("doneAgain").onclick = () => { show("vIdle"); renderCourseInfo(); start() };
 window.addEventListener("beforeunload", e => { if (rec){ e.preventDefault(); e.returnValue="" } });
