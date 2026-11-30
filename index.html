@@ -192,7 +192,7 @@ details.day[open]>summary{border-bottom:0}
 .sidecol .slides{position:static}
 .notes{border-color:#cfe5dc;background:linear-gradient(180deg,#f3faf7,#fff 120px)}
 .livebar{display:flex;gap:8px;align-items:flex-start;background:#f1efe9;border-radius:10px;padding:7px 10px;font-size:.85rem;color:#3d4c47;min-height:36px}
-.livebar #sttLive{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.livebar #sttLive{overflow:hidden;max-height:3em}
 .livedot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rec);margin-top:6px;animation:p 1.2s infinite}
 .tabs{display:flex;gap:4px;background:#f1efe9;border-radius:12px;padding:4px}
 .tab{flex:1;border:0;background:none;border-radius:9px;padding:7px 8px;font:inherit;font-weight:600;font-size:.9rem;color:var(--muted);cursor:pointer}
@@ -276,12 +276,16 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .card{box-shadow:0 1px 2px rgba(16,36,31,.04),0 4px 14px rgba(16,36,31,.05)}
 .daytot{font-weight:500;opacity:.9;font-size:.95rem}
 .trow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.aimsg{margin:0;padding:8px 12px;border-radius:10px;background:var(--go-soft);color:var(--go);font-weight:600;font-size:.9rem}
+.aimsg.bad{background:#fde7e5;color:#a40000}
+.thumb.clip .cliph{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#10241f;color:#fff;font-size:.8rem}
+.thumb.clip svg.i{width:26px;height:26px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 14</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 15</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -300,6 +304,8 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
   <section class="card sheet news" id="whatsNew" hidden>
     <h2><i data-i="news"></i> מה חדש במקליט</h2>
     <ul>
+      <li><span>🎬</span><div><b>סרטון נשמר כסרטון</b><small>כשמתנגן סרטון במצגת, הוא נשמר כקובץ וידאו אחד – ולא עשרות שקפים.</small></div></li>
+      <li><span>⏎</span><div><b>Enter שומר</b><small>בשדה של המפתח ושל המחברת. אם Gemini לא מתחבר, הסיבה כתובה בתוך החלון שלו.</small></div></li>
       <li><span>🗑</span><div><b>פח</b><small>מחיקה מעבירה לפח (הסמל למעלה). אפשר להחזיר במשך 14 ימים.</small></div></li>
       <li><span>🖼</span><div><b>שקפים עם הסבר</b><small>בקובץ השקפים, מתחת לכל שקף כתוב מתי הוצג, ואם סימנת חשוב – מה סימנת ומה נאמר. פחות שקפים כפולים, ובלי העכבר.</small></div></li>
       <li><span>🎨</span><div><b>סמלים חדשים, שקפים חכמים יותר, ותיקייה שעובדת</b><small>שקף חדש נשמר רק כשהתוכן שעל המסך באמת התחלף. סימון או שורה שנוספה על אותו שקף רק מעדכנים אותו. ליד "ההקלטות שלי" רואים באיזו תיקייה נשמר ואם יש גישה. מחיקה מבקשת אישור בתוך הדף.</small></div></li>
@@ -335,6 +341,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
     <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
   </section>
 
+  <div class="alert bad" id="envWarn" hidden>הדף פתוח בתוך הדפדפן של אפליקציה אחרת (למשל Claude), שחוסם מיקרופון, תיקיות וחלון צף. כדי להקליט – פותחים מהאייקון <b>"הקלטת הרצאה"</b> בשולחן העבודה.</div>
   <div class="alert" id="msg" hidden></div>
   <div class="warn" id="warnPower" hidden>🔌 המחשב לא מחובר לחשמל. יום שלם של הקלטה ירוקן את הסוללה – כדאי לחבר.</div>
   <div class="warn" id="warnSpace" hidden></div>
@@ -443,6 +450,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
       <div class="row"><input type="text" id="aiKey" placeholder="AIza..." autocomplete="off" style="flex:1;direction:ltr"><button class="btn primary" id="aiSave" type="button">שמור ובדוק</button></div>
       <p class="hint" style="font-size:.82rem">המפתח נשמר רק במחשב הזה. בגרסה החינמית Google רשאית להשתמש בטקסט כדי לשפר את המודלים שלה.</p>
     </details>
+    <p class="aimsg" id="aiMsg" hidden></p>
     <button class="btn small" id="aiRemove" type="button" hidden>נתק את המפתח</button>
   </section>
 
@@ -518,6 +526,7 @@ const ICONS = {
   timer: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3 9.7h4.5M3 14.3h4.5M16.5 9.7H21M16.5 14.3H21"/>',
   warn: '<path d="M12 3.8L2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.2"/>'
 };
 const icon = (n, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
@@ -665,7 +674,7 @@ async function folderChipClick(e){
 
 /* ---------- history: one card per day, one block per recording ---------- */
 let blobUrls = [], openDays = null;
-const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
+const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום|סרטון) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
 const fmtDur = ms => { if (ms < 60000) return `${Math.max(1,Math.round(ms/1000))} שנ׳`; const m = Math.round(ms/60000); return m < 60 ? `${m} דק׳` : `${Math.floor(m/60)}:${pad(m%60)} שע׳` };
 function realDur(blob){   // reads the true length of a recording (fragmented m4a reports "Infinity" until asked to seek to the end)
   return new Promise(res => {
@@ -900,6 +909,10 @@ async function renderHistory(){
         const b=el("button","ib"); b.innerHTML = icon("download"); b.dataset.tip = "הורד את הקבצים"; b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
       if (summ) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = "הסיכום – קרא, ערוך וסכם עם AI"; b.type = "button"; b.onclick = () => editSummary(summ); row.appendChild(b) }
+      for (const cl of list.filter(f => f.type === "סרטון")) {
+        const b = el("button","ib"); b.type = "button"; b.innerHTML = icon("film"); b.dataset.tip = "סרטון מתוך ההרצאה (" + ((cl.name.match(/- (\d\d)-(\d\d)-(\d\d)\./) || []).slice(1).join(":") || "") + ")";
+        b.onclick = () => { const url = URL.createObjectURL(cl.blob); blobUrls.push(url); window.open(url, "_blank") }; row.appendChild(b);
+      }
       for (const [f, label] of [[slides,"slides"]]) if (f) {
         const b=el("button","ib"); b.innerHTML = icon(label); b.type="button"; b.dataset.tip = "פתח את השקפים";
         b.onclick=()=>{ const url=URL.createObjectURL(f.blob); blobUrls.push(url); window.open(url,"_blank") }; row.appendChild(b);
@@ -1047,12 +1060,12 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30n";
+const VERSION = "2026-11-30o";
 if (ls.get("seenVersion", "") !== VERSION) setTimeout(() => { if (!rec) openSheet("whatsNew") }, 300);
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); closeSheets(); toast("✓ מעולה, בהצלחה בקורס!") };
 
 /* ---------- recording ---------- */
-let stopAt = 0, aiIn = null, recSrc = "mic", lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+let loopStream = null, stopAt = 0, aiIn = null, recSrc = "mic", lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
@@ -1073,16 +1086,19 @@ function setSide(on){ $("sideCol").hidden = !on; $("vRec").classList.toggle("sid
 /* ---------- Gemini (Google AI Studio key, kept only in this browser) ---------- */
 const GEM = "https://generativelanguage.googleapis.com/v1beta/";
 const gemKey = () => ls.get("gemKey", "");
-async function gemModel(){
-  const cached = ls.get("gemModel", ""); if (cached) return cached;
+async function gemModels(){   // every usable "flash" model on this key, newest and stable first
   const r = await fetch(GEM + "models?pageSize=200", {headers: {"x-goog-api-key": gemKey()}});
   if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(r.status === 400 || r.status === 401 || r.status === 403 ? "badkey" : "net"); e.detail = (j.error && j.error.message) || `HTTP ${r.status}`; throw e }
   const j = await r.json();
-  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash$/.test(m.name.replace("models/","")));
-  const ver = m => parseFloat(m.name.match(/gemini-([\d.]+)/)[1]);
-  ok.sort((a,b) => ver(b) - ver(a));
-  const name = ok.length ? ok[0].name : "models/gemini-2.5-flash";
-  ls.set("gemModel", name); return name;
+  const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]);
+  const list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-.*flash/.test(m.name) && !/lite|image|tts|live|audio|embed|thinking|exp/.test(m.name))
+    .map(m => m.name).sort((x, y) => (ver(y) - ver(x)) || (/preview/.test(x) - /preview/.test(y)));
+  for (const n of ["models/gemini-flash-latest", "models/gemini-2.5-flash"]) if (!list.includes(n)) list.push(n);
+  return list;
+}
+async function gemModel(){
+  const cached = ls.get("gemModel", ""); if (cached) return cached;
+  const list = await gemModels(); ls.set("gemModelList", list); ls.set("gemModel", list[0]); return list[0];
 }
 async function gemini(prompt, opt = {}){
   const model = await gemModel();
@@ -1093,7 +1109,8 @@ async function gemini(prompt, opt = {}){
     const j = await r.json().catch(() => ({})), msg = (j.error && j.error.message) || `HTTP ${r.status}`;
     const e = new Error(r.status === 404 ? "model" : r.status === 429 ? "rate" : (r.status === 400 || r.status === 401 || r.status === 403) && /key|API_KEY|permission|unauth/i.test(msg) ? "badkey" : "net");
     e.detail = msg; ls.set("gemModel", r.status === 404 || /model/i.test(msg) ? "" : model);
-    if (!opt.retried && (r.status === 404 || /not found|not supported/i.test(msg))) { ls.set("gemModel", "models/gemini-2.5-flash"); return gemini(prompt, Object.assign({}, opt, {retried: true})) }
+    const tried = opt.tried || [model], next = (ls.get("gemModelList", []) || []).find(n => !tried.includes(n));
+    if (next && tried.length < 5 && (r.status === 404 || r.status === 400 && /model|not found|not supported/i.test(msg))) { ls.set("gemModel", next); return gemini(prompt, Object.assign({}, opt, {tried: tried.concat(next)})) }
     throw e;
   }
   const j = await r.json();
@@ -1103,6 +1120,7 @@ const AI_RULES = `אתה עוזר לסטודנט בקורס פיקוח עירו�
 כתוב רק תוכן לימודי: חוקים וסעיפים, סמכויות של פקח (מה מותר ומה אסור), הליכים ושלבים, קנסות וסכומים, מועדים, הגדרות, הבחנות וחריגים, ודברים שהמרצה הדגיש או אמר שיהיו במבחן.
 אל תכתוב: דיבורי סרק, ברכות, לוגיסטיקה, הפסקות, בעיות טכניות, שאלות לא קשורות, סיפורים אישיים בלי מסקנה.
 כתוב בעברית, תכליתי וקצר. אל תמציא מידע שלא נאמר.`;
+function aiMsgShow(t, bad){ const m = $("aiMsg"); m.textContent = t; m.hidden = !t; m.className = "aimsg" + (bad ? " bad" : "") }
 function aiState(t, good){ const c = $("aiState"); c.textContent = t; c.className = "chip" + (good ? " go" : "") }
 function renderAi(){
   const k = gemKey();
@@ -1112,10 +1130,11 @@ function renderAi(){
                               : "עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.";
 }
 $("aiSave").onclick = e => act(e.currentTarget, async () => {
+  aiMsgShow("בודק את המפתח…", false);
   const k = $("aiKey").value.replace(/\s+/g, ""); if (k.length < 20) { toast("המפתח קצר מדי – העתק את כולו מ-AI Studio", true); return false }
   const old = gemKey(); ls.set("gemKey", k); ls.set("gemModel", "");
-  try { const t = await gemini("ענה במילה אחת: שלום"); if (!t) throw new Error("empty"); renderAi(); return true }
-  catch(err) { ls.set("gemKey", old); ls.set("gemModel", ""); say(`Gemini לא התחבר: ${err.detail || err.message}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
+  try { const t = await gemini("ענה במילה אחת: שלום"); if (!t) throw new Error("empty"); renderAi(); aiMsgShow("✓ מחובר ועובד", false); return true }
+  catch(err) { ls.set("gemKey", old); ls.set("gemModel", ""); const why = err.detail || (err.message === "net" ? "אין חיבור לאינטרנט או ש-Google חסם את הבקשה" : err.message); aiMsgShow(`לא התחבר: ${why}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
 }, "✓ Gemini מחובר", "החיבור נכשל");
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); renderAi(); toast("המפתח נמחק מהמחשב") };
 
@@ -1243,15 +1262,17 @@ function segScore(t){
 }
 function similar(a, b){ const A = new Set(a.split(" ")), B = new Set(b.split(" ")); let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.max(1, Math.min(A.size, B.size)) > .6 }
 let liveText = "";
-function setLive(t){ liveText = t; $("sttLive").textContent = t || "מחכה לדיבור…"; pipUpdate() }
+let liveBuf = [];
+function tailWords(t, n){ t = (t || "").trim(); if (t.length <= n) return t; let x = t.slice(-n); const i = x.indexOf(" "); if (i >= 0) x = x.slice(i + 1); return "…" + x }
+function setLive(t){ liveText = t; $("sttLive").textContent = t ? tailWords(t, 150) : "מחכה לדיבור…"; pipUpdate() }
 function addTrRow(at, text){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.append(tm, document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
-  $("trCount").textContent = `(${trLines.length})`; setLive(text);
+  $("trCount").textContent = `(${trLines.length})`; liveBuf.push(text); liveBuf = liveBuf.slice(-6); setLive(liveBuf.join(" "));
 }
-function clearTr(){ $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
+function clearTr(){ liveBuf = []; $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
 $("trText").addEventListener("scroll", () => { const b = $("trText"); if (b.scrollTop + b.clientHeight >= b.scrollHeight - 30) $("trJump").hidden = true });
 $("trJump").onclick = () => { const b = $("trText"); b.scrollTop = b.scrollHeight; $("trJump").hidden = true };
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
@@ -1291,7 +1312,7 @@ function sttStart(){
     if (!sttOn) return;
     stt = new SR(); stt.lang = "he-IL"; stt.continuous = true; stt.interimResults = true;
     stt.onstart = () => { setStt("● מתמלל"); fails = 0 };
-    stt.onresult = e => { let interim = ""; for (let i=e.resultIndex;i<e.results.length;i++){ const r = e.results[i]; if (r.isFinal) onSegment(r[0].transcript); else interim += r[0].transcript } if (interim) setLive(interim + "…") };
+    stt.onresult = e => { let interim = ""; for (let i=e.resultIndex;i<e.results.length;i++){ const r = e.results[i]; if (r.isFinal) onSegment(r[0].transcript); else interim += r[0].transcript } if (interim) setLive(liveBuf.slice(-4).join(" ") + " " + interim) };
     stt.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { sttOn = false; setStt("אין הרשאה לתמלול", true) }
       else if (e.error === "network") { fails++; setStt("אין אינטרנט – מנסה שוב", true) }
@@ -1403,11 +1424,48 @@ async function refreshLastSlide(sig){   // same slide, something was added or ma
     return true;
   } finally { snapBusy = false }
 }
+/* ---------- video clips: when a big part of the screen keeps moving during a presentation (a video is played) ---------- */
+let clipRec = null, clipParts = [], clipStart = 0, motionN = 0, calmN = 0, clipBusy = null;
+const CLIP_MIME = ["video/webm;codecs=vp8,opus","video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+function stampOf(t){ const d = new Date(t); return `${dayOf(t)} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}` }
+function watchClip(motion){
+  if (!CLIP_MIME || !screenStream) return;
+  if (motion >= 0.30) { motionN++; calmN = 0 } else if (motion < 0.08) { calmN++; motionN = 0 } else { motionN = 0; calmN = 0 }
+  const inLecture = lastSaved && Date.now() - lastSaved.savedAt < 15*60e3;   // only right after slides were shown (not a Zoom gallery of faces)
+  if (!clipRec && motionN >= 3 && inLecture) startClip();
+  else if (clipRec && (calmN >= 3 || Date.now() - clipStart > 10*60e3)) stopClip();
+}
+async function startClip(){
+  const vt = screenStream.getVideoTracks()[0]; if (!vt) return;
+  try { await vt.applyConstraints({frameRate: 12}) } catch(e){}
+  clipParts = []; clipStart = Date.now();
+  clipRec = new MediaRecorder(new MediaStream([vt, ...mixDest.stream.getAudioTracks()]), {mimeType: CLIP_MIME, videoBitsPerSecond: 900000, audioBitsPerSecond: 64000});
+  clipRec.ondataavailable = e => { if (e.data && e.data.size) clipParts.push(e.data) };
+  clipRec.start(1000);
+  $("slideHint").hidden = false; $("slideHint").innerHTML = icon("film") + " מתנגן סרטון – שומר אותו כסרטון (ולא כשקפים)";
+  toast("🎬 נראה שמתנגן סרטון – שומר אותו כסרטון");
+}
+function stopClip(){
+  if (!clipRec) return Promise.resolve();
+  const r = clipRec, t0 = clipStart, at = t0 - partStart, base = stampOf(partStart), n0 = dayNo(dayOf(partStart)), tag = n0 ? ` יום ${n0}` : "";
+  clipRec = null; motionN = 0; calmN = 0; $("slideHint").hidden = true;
+  const vt = screenStream && screenStream.getVideoTracks()[0]; try { vt && vt.applyConstraints({frameRate: 1}) } catch(e){}
+  clipBusy = new Promise(res => { r.onstop = async () => {
+    const ms = Date.now() - t0, blob = new Blob(clipParts, {type: "video/webm"}); clipParts = [];
+    if (ms >= 8000 && blob.size) { const name = `סרטון ${base}${tag} - ${fmt(Math.max(0, at)).replace(/:/g, "-")}.webm`; await writeOut(name, blob);
+      const ph = document.createElement("div"); ph.className = "thumb clip"; ph.innerHTML = `<div class="cliph">${icon("film")}<span>סרטון ${fmtDur(ms)}</span></div><small>${fmt(Math.max(0, at))}</small>`; $("strip").prepend(ph);
+      toast(`🎬 נשמר סרטון של ${fmtDur(ms)}`) }
+    res() }; try { r.stop() } catch(e){ res() } });
+  return clipBusy;
+}
 async function captureSlide(force){
   if (!videoEl || !videoEl.videoWidth || snapBusy) return false;
   const sig = sigOf();
   if (force) return saveSlide(sig);
   const step = prevSig ? blocks(sig, prevSig, 6) : null; prevSig = sig;
+  const motion = step ? step.reduce((a,v)=>a+v,0)/NB : 0;
+  watchClip(motion);
+  if (clipRec) return false;                                        // a video is playing: it is being saved as a clip
   const still = step && step.reduce((a,v)=>a+v,0)/NB < 0.08;     // a small video tile or the mouse may move
   stableN = still ? stableN + 1 : 0;
   if (!still) { stableHist = [sig]; return false }
@@ -1474,7 +1532,7 @@ async function openPip(){
     #n{display:none;gap:4px} #n input{flex:1;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;min-width:0}
     #n button{font:inherit;font-size:13px;border:0;background:#0b6e4f;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
-    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.4;color:#555;min-height:34px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.4;color:#333;height:52px;overflow:hidden;display:flex;align-items:flex-end}
     .lbl{font-size:12px;color:#6b5300;font-weight:600}
     #sp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
     #sp button{border:1px solid #f2b705;background:#fff3c4;color:#4a3500;border-radius:8px;font:600 12px "Segoe UI",Arial;padding:6px 2px;cursor:pointer}
@@ -1504,11 +1562,15 @@ function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
   const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
   const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
-  const t = d.getElementById("t"); if (t) t.textContent = liveText || (aiAudio ? "🤖 Gemini מתמלל כל 4 דקות – השורה תתעדכן" : "מחכה לדיבור…");
+  const t = d.getElementById("t"); if (t) t.textContent = liveText ? tailWords(liveText, 115) : (aiAudio ? "Gemini מתמלל כל 4 דקות – השורה תתעדכן" : "מחכה לדיבור…");
   const a = d.getElementById("a"); if (a) { const on = !$("alarm").hidden; a.style.display = on ? "block" : "none"; a.textContent = on ? "⚠ בעיה בהקלטה – בדוק את החלון הראשי" : "" }
 }
 function closePip(){ try { pipWin && pipWin.close() } catch(e){} pipWin = null }
 $("pipBtn").onclick = async e => { if (!(await openPip())) { mark(e.currentTarget, false); toast("החלון הצף לא נפתח. נסה שוב", true) } };
+async function findLoopback(){
+  try { const ds = await navigator.mediaDevices.enumerateDevices();
+    return ds.find(d => d.kind === "audioinput" && /stereo mix|מיקס סטריאו|what u hear|wave out|loopback|cable output|voicemeeter|blackhole/i.test(d.label)) || null } catch(e){ return null }
+}
 async function start(){
   say("");
   if (!MIME) return say("הדפדפן הזה לא יודע להקליט. פתח את הדף ב-Chrome.", true);
@@ -1517,18 +1579,23 @@ async function start(){
   analyser = mixCtx.createAnalyser(); analyser.fftSize = 512;
   aiIn = mixCtx.createGain();
   screenStream = null; const src = srcVal(); let pcAudio = false; recSrc = src;
-  if (src !== "mic" || $("optScreen").checked) {
+  const loop = src !== "mic" ? await findLoopback() : null;   // "Stereo Mix" / virtual cable: computer sound without sharing the screen
+  if (loop) { try { const ls2 = await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact: loop.deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    loopStream = ls2; const s2 = mixCtx.createMediaStreamSource(ls2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
+  if ((src !== "mic" && !pcAudio) || $("optScreen").checked) {
     try {
-      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1, displaySurface:"monitor", cursor:"never"},
+      const cc = window.CaptureController ? new CaptureController() : null;
+      screenStream = await navigator.mediaDevices.getDisplayMedia(Object.assign({video:{frameRate:1, displaySurface:"monitor", cursor:"never"},
         audio: src !== "mic" ? {echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:false} : false,
-        systemAudio: src !== "mic" ? "include" : "exclude", selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"});
-      const at = screenStream.getAudioTracks();
+        systemAudio: src !== "mic" ? "include" : "exclude", selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"}, cc ? {controller: cc} : {}));
+      try { cc && cc.setFocusBehavior("no-focus-change") } catch(e){}   // stay on the recorder, don't jump to the shared window
+      const at = pcAudio ? [] : screenStream.getAudioTracks();
       if (at.length) {
         pcAudio = true; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
         at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
-      } else if (src !== "mic") {
+      } else if (src !== "mic" && !pcAudio) {
         if (src === "pc") { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null; try{ mixCtx.close() }catch(e){} mark($("startBtn"), false);
-          return say('לא נקלט קול מהמחשב, אז ההקלטה לא התחילה. לוחצים שוב "התחל", בוחרים "כל המסך" (לא חלון ולא כרטיסייה) ומסמנים למטה "שתף גם את האודיו של המערכת".', true) }
+          return say('לא נקלט קול מהמחשב, אז ההקלטה לא התחילה. בחלון השיתוף של Chrome בוחרים בלשונית "כל המסך" (Entire screen) – לא חלון ולא כרטיסייה – ומסמנים למטה "שתף גם את האודיו של המערכת" (Also share system audio).', true) }
         say('לא סומן "שתף גם את האודיו של המערכת", אז מקליטים רק מהמיקרופון.');
       }
     } catch(e){
@@ -1618,12 +1685,12 @@ function stop(){
   stopping = true; stopAt = Date.now(); $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
     clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf); closePip(); sidePanel(false); setSide(false);
-    [micStream, screenStream].forEach(s => s && s.getTracks().forEach(t=>t.stop()));
+    [micStream, screenStream, loopStream].forEach(s => s && s.getTracks().forEach(t=>t.stop())); loopStream = null;
     try{ wake && wake.release() }catch(e){} try{ mixCtx.close() }catch(e){}
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
     finish(sid).catch(() => { show("vIdle"); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
   };
-  stopNotes().catch(()=>{}).then(() => saveNotesNow()).catch(()=>{}).then(() => rec.stop());
+  stopClip().catch(()=>{}).then(() => stopNotes()).catch(()=>{}).then(() => saveNotesNow()).catch(()=>{}).then(() => rec.stop());
 }
 
 /* ---------- saving ---------- */
@@ -1638,7 +1705,7 @@ async function cleanFolder(){
   if (!dir || !dirOk) return;
   const limit = Date.now() - KEEP_DAYS*864e5;
   for await (const [name, h] of dir.entries()) {
-    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב|סיכום) \d{4}-\d\d-\d\d/.test(name)) continue;
+    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב|סיכום|סרטון) \d{4}-\d\d-\d\d/.test(name)) continue;
     try { const f = await h.getFile(); if (f.lastModified < limit) await dir.removeEntry(name) } catch(e){}
   }
 }
@@ -1741,7 +1808,10 @@ async function finish(id, silent){
 
 /* ---------- buttons, recovery ---------- */
 paintIcons(); renderFolderChip();
+if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
 $("startBtn").onclick = start;
+const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
+enterTo("aiKey", "aiSave"); enterTo("nbUrl", "nbSave"); enterTo("nbName", "nbSave");
 /* sheets: the extra cards open as windows over the page */
 function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
   if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx"); x.innerHTML = icon("close"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
