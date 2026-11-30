@@ -433,12 +433,24 @@ details.day>summary{padding:10px 14px}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
 .ib{position:relative}
 .ib.hasnew::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px #fff}
+.recname{order:-1;display:flex;align-items:center;gap:4px;font-weight:700;font-size:.98rem;color:var(--ink);line-height:1.35}
+.recname.noname{font-weight:500;color:var(--muted);font-size:.85rem}
+.recinfo > b{font-size:.82rem;font-weight:600;color:var(--muted)}
+.pen{border:0;background:none;padding:2px;cursor:pointer;color:var(--muted);flex:none;border-radius:6px}
+.pen:hover{background:var(--go-soft);color:var(--go)}
+.pen svg.i{width:15px;height:15px}
+details.day>summary{align-items:flex-start}
+.dtitle{font-size:.95rem;font-weight:600;opacity:.95;line-height:1.4}
+.dayacts{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
+.dayacts .ib{width:34px;height:34px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+.dayacts .ib:hover{background:rgba(255,255,255,.28);border-color:#fff}
+.dayacts .ib svg.i{width:17px;height:17px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 34</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 35</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -713,6 +725,7 @@ const ICONS = {
   timer: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3 9.7h4.5M3 14.3h4.5M16.5 9.7H21M16.5 14.3H21"/>',
   warn: '<path d="M12 3.8L2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.2"/>'
 };
@@ -746,7 +759,7 @@ function renderLog(){
 }
 function mark(btn, ok, label){
   if (!btn) return; const keep = btn.dataset.label ?? btn.innerHTML; btn.dataset.label = keep;
-  btn.classList.remove("is-busy"); btn.classList.add(ok?"is-ok":"is-bad"); if (label) btn.textContent = label;
+  btn.classList.remove("is-busy"); btn.classList.add(ok?"is-ok":"is-bad"); if (label && !btn.classList.contains("ib")) btn.textContent = label;   // small icon buttons only change color
   setTimeout(()=>{ btn.classList.remove("is-ok","is-bad"); if (btn.isConnected && btn.dataset.label!==undefined){ btn.innerHTML = btn.dataset.label; delete btn.dataset.label } }, 1800);
 }
 async function act(btn, fn, okMsg, badMsg){
@@ -1045,6 +1058,40 @@ function renderDayTotal(card){
   c.innerHTML = icon("clock") + " " + (known.length ? `${fmtDur(known.reduce((a,n)=>a+d[n],0))}${known.length < names.length ? "…" : ""}` : "…");
 }
 let histGen = 0;
+/* names for recordings and days: the user's own name if given, otherwise the topics covered */
+const keyOfStamp = st => { const m = st.match(/(\d{4}-\d\d-\d\d) (\d\d)-(\d\d)-(\d\d)/); return m ? `${m[1]} ${m[2]}${m[3]}${m[4]}` : "" };
+function topicsOf(text){
+  const out = [];
+  for (const l of String(text || "").split("\n")) { const m = l.match(/^##\s*(.+)$/); if (!m) continue;
+    const t = m[1].replace(/\s*·\s*\d\d:\d\d\s*$/, "").replace(/[*#]/g, "").trim();
+    if (!t || /^\d\d:\d\d$/.test(t) || /^(נקודות|הנקודות שנרשמו|עיקרי הדברים|נושאי ההרצאה|מושגים והגדרות|מה כנראה יהיה במבחן|חוקים)/.test(t)) continue;
+    if (!out.includes(t)) out.push(t) }
+  return out.slice(0, 6).join(", ");
+}
+const recTitle = k => ls.get("titles", {})[k] || ls.get("autoTitles", {})[k] || "";
+function setTitle(store, k, v){ const t = ls.get(store, {}); if (v) t[k] = v; else delete t[k]; ls.set(store, t) }
+function editName(head, current, hint, onSave){
+  const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "460px";
+  c.innerHTML = `<h2>${icon("edit")} ${esc(head)}</h2><p class="hint">${esc(hint)}</p>`;
+  const inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 140; inp.value = current; inp.placeholder = "למשל: סמכות הזדהות, עיכוב, ברירת קנס";
+  const row = el("div","row"), ok = el("button","btn primary","שמור"), clr = el("button","btn","חזור לשם האוטומטי"), no = el("button","btn","ביטול"); ok.type = clr.type = no.type = "button";
+  const done = v => { if (v !== null) { onSave(v); renderHistory() } m.remove() };
+  ok.onclick = () => done(inp.value.trim()); clr.onclick = () => done(""); no.onclick = () => done(null);
+  inp.onkeydown = e => { if (e.key === "Enter") done(inp.value.trim()); if (e.key === "Escape") done(null) };
+  row.append(ok, clr, no); c.append(inp, row); m.appendChild(c); m.onclick = e => { if (e.target === m) done(null) }; document.body.appendChild(m); inp.focus(); inp.select();
+}
+async function aiTitle(key, summary, transcript){   // a short name that covers what the recording was about
+  if (!gemKey() || !key) return;
+  try {
+    const out = await gemini(`תן שם קצר להקלטה של הרצאה, שמכסה כמה שיותר מהנושאים שנלמדו בה – נושאים מופרדים בפסיקים, עד 12 מילים, בלי מרכאות ובלי נקודה בסוף.
+הסיכום:
+${String(summary || "").slice(0, 6000)}
+התמלול (חלקי):
+${(transcript || []).filter(l => !l.triv).map(l => l.text).join(" ").slice(0, 6000)}`, {timeout: 30000});
+    const t = out.split("\n")[0].replace(/["״*#]/g, "").replace(/\.$/, "").trim();
+    if (t && t.length < 160) { setTitle("autoTitles", key, t); renderHistory() }
+  } catch(e){}
+}
 function flashNewest(){ const r = document.querySelector("#hist .rec.latest"); if (r) { r.classList.add("justsaved"); setTimeout(() => r.classList.remove("justsaved"), 6000) } }
 async function renderHistory(){
   const gen = ++histGen;   // a newer call wins, so the list is never drawn twice
@@ -1074,7 +1121,20 @@ async function renderHistory(){
     const sub = el("div", "daysub", dayNo(k) ? `${dayName(k)} · ${shortDate(k)}` : `יום ${dayName(k)}`);
     const ch = el("div","chips");
     ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), (() => { const c = el("span","chip"); c.innerHTML = icon("timer") + ` ${left} ימים`; c.dataset.tip = `נמחק לבד בעוד ${left} ימים`; return c })());
-    hd.append(t, sub, ch); sum.append(hd); card._audio = all.filter(f=>f.type==="הרצאה").map(f=>f.name);
+    const dayName2 = ls.get("dayTitles", {})[k] || [...new Set(Object.keys(recs).sort().map(rk => recTitle(rk)).filter(Boolean).join(", ").split(/\s*,\s*/))].slice(0, 5).join(", ");
+    const dn = el("div","dtitle"); dn.textContent = dayName2 || ""; dn.hidden = !dayName2;
+    hd.append(t, dn, sub, ch);
+    // the day's actions, in the green bar
+    const acts = el("div","dayacts");
+    const stop = f => e => { e.preventDefault(); e.stopPropagation(); f(e) };
+    const pen = el("button","ib"); pen.type = "button"; pen.innerHTML = icon("edit"); pen.dataset.tip = "שנה את שם היום";
+    pen.onclick = stop(() => editName("שם היום", ls.get("dayTitles", {})[k] || dayName2, "שם שמתאר מה למדו ביום הזה.", v => setTitle("dayTitles", k, v)));
+    acts.appendChild(pen);
+    if (dir) { const go = el("button","ib"); go.innerHTML = icon("notebook"); go.dataset.tip = nb ? `פתח את "${nb.name}" והעתק בקשת סיכום` : "חבר מחברת כדי להעלות"; go.type = "button";
+      go.onclick = stop(async () => { if (nb) await copyRaw(dailyPrompt(k)); openNotebook(k) }); acts.appendChild(go) }
+    const cp = el("button","ib"); cp.innerHTML = icon("copy"); cp.dataset.tip = "העתק בקשת סיכום של היום ל-NotebookLM"; cp.type = "button"; cp.onclick = stop(() => copyText(dailyPrompt(k), cp)); acts.appendChild(cp);
+    const xd = el("button","ib"); xd.innerHTML = icon("trash"); xd.dataset.tip = "מחק את כל היום"; xd.type = "button"; xd.onclick = stop(() => removeFiles(all, `כל ההקלטות של ${heDate(k)}`, xd)); acts.appendChild(xd);
+    sum.append(hd, acts); card._audio = all.filter(f=>f.type==="הרצאה").map(f=>f.name);
     card.appendChild(sum); renderDayTotal(card, k);
     if (sent[k]) card.appendChild(el("span","sent","✔ נפתח במחברת: " + sent[k]));
     const durs = ls.get("durs", {});
@@ -1090,6 +1150,12 @@ async function renderHistory(){
       const end = mt ? new Date(mt.end) : ms != null ? new Date(2000,0,1,hh,mm + Math.round(ms/60000)) : null;
       const info = el("div","recinfo");
       info.append(el("b", null, end ? `${list[0].time} – ${pad(end.getHours())}:${pad(end.getMinutes())}` : `התחיל ב-${list[0].time}`));
+      { const nm = el("div","recname"), tx = el("span"), pen = el("button","pen"); pen.type = "button"; pen.innerHTML = icon("edit"); pen.dataset.tip = "שנה את שם ההקלטה";
+        const show = t => { tx.textContent = t || "הקלטה בלי שם – לחץ על העיפרון כדי לתת שם"; nm.classList.toggle("noname", !t) };
+        show(recTitle(rk)); nm.append(tx, pen); info.appendChild(nm);
+        pen.onclick = () => editName("שם ההקלטה", recTitle(rk), "שם שמתאר מה למדו בהקלטה. אפשר כמה נושאים מופרדים בפסיקים.", v => setTitle("titles", rk, v));
+        if (!recTitle(rk) && summ) summ.blob.text().then(t => { const tp = topicsOf(t.split(SUM_SPLIT)[0]); if (tp) { setTitle("autoTitles", rk, tp); show(tp) } }).catch(()=>{});
+      }
       const chips = el("div","chips");
       if (latest) chips.append(el("span","chip new","האחרונה"));
       if (audio) chips.append(el("span","chip", sizeTxt(audio.blob.size)));
@@ -1246,12 +1312,6 @@ async function renderHistory(){
       x.onclick = () => removeFiles(list, `ההקלטה מ-${list[0].time}`, x); row.appendChild(x);
       rec.appendChild(row); card.appendChild(rec);
     });
-    const foot = el("div","dayfoot");
-    if (dir) { const go=el("button","ib go"); go.innerHTML = icon("notebook"); go.dataset.tip = nb ? `פתח את "${nb.name}" והעתק בקשת סיכום` : "חבר מחברת כדי להעלות"; go.type="button";
-      go.onclick = async () => { if (nb) await copyRaw(dailyPrompt(k)); openNotebook(k) }; foot.appendChild(go) }
-    const cp=el("button","ib"); cp.innerHTML = icon("copy"); cp.dataset.tip = "העתק בקשת סיכום ל-NotebookLM"; cp.type="button"; cp.onclick=()=>copyText(dailyPrompt(k), cp); foot.appendChild(cp);
-    if (nRec > 1) { const xd=el("button","ib del"); xd.innerHTML = icon("trash"); xd.dataset.tip = "מחק את כל היום"; xd.type="button"; xd.onclick=()=>removeFiles(all, `כל ההקלטות של ${heDate(k)}`, xd); foot.appendChild(xd) }
-    card.appendChild(foot);
     box.appendChild(card);
   }
 }
@@ -2487,6 +2547,9 @@ async function finish(id, silent){
   if ((sess.summary && sess.summary.trim()) || (sess.transcript && sess.transcript.length) || (!silent && bgFinal)) {
     const n = `סיכום ${stamp}${tag}.txt`;
     await out(n, summaryBlob(`${stamp}${tag}`, sess.summary, sess.transcript)); made.push(n); count++;
+    { const key = keyOfStamp(stamp), tp = topicsOf(sess.summary); if (key && tp && !ls.get("autoTitles", {})[key]) setTitle("autoTitles", key, tp);
+      const doAi = () => aiTitle(key, sumGet() || sess.summary, trLines.length ? trLines : sess.transcript);
+      if (!silent && bgFinal) bgFinal.then(doAi); else if (!silent) doAi() }
     if (!silent && bgFinal) { const job = bgFinal; bgFinal = null; const st2 = `${stamp}${tag}`;   // when the last transcript arrives, rewrite the summary file with it
       job.then(async () => { try { await writeOut(n, summaryBlob(st2, sumGet(), trLines)); toast("✓ התמלול האחרון נוסף לקובץ הסיכום"); renderHistory() } catch(e){} }) }
   }
