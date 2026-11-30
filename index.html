@@ -300,12 +300,20 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .trbox div em{font-style:normal;font-weight:700;font-size:.75rem;border-radius:6px;padding:0 6px;margin-inline-end:6px;background:var(--go-soft);color:var(--go)}
 .trbox div.oth{color:#6b5a2a}
 .trbox div.oth em{background:#fff1c7;color:#7a5200}
+.srcnote{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);text-align:start;max-width:520px;width:100%}
+.srcnote div{display:flex;gap:6px;align-items:flex-start;line-height:1.45}
+.srcnote svg.i{margin-top:2px;flex:none}
+.srcnote .need{color:#7a5200}
+.linkbtn{border:0;background:none;color:var(--go);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 2px}
+.aiwhy{background:#f4f8f6;border:1px solid #d8eae2;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:.9rem}
+.aiwhy div{display:flex;gap:6px;align-items:flex-start}
+.aiwhy svg.i{margin-top:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 16</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 17</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -385,6 +393,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
       <span class="sep"></span>
       <label class="pill" for="optScreen" data-tip="שקפים: שומר תמונה של כל שקף חדש שמוצג על המסך (מצגת או זום)"><input type="checkbox" id="optScreen"><i data-i="slides"></i><small>שקפים</small></label>
     </div>
+    <div class="srcnote" id="srcNote"></div>
   </section>
 
   <!-- Recording -->
@@ -466,6 +475,12 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
   <!-- Notebook -->
   <section class="card sheet" id="aiCard" hidden>
     <div class="sechead"><h2><i data-i="ai"></i> סיכום עם AI (Gemini)</h2><span class="chip" id="aiState">לא מחובר</span></div>
+    <div class="aiwhy">
+      <b>למה צריך את זה?</b>
+      <div><i data-i="rec"></i> <b>הקלטה</b> – עובדת תמיד, גם בלי Gemini.</div>
+      <div><i data-i="monitor"></i> <b>תמלול וסיכום של קול המחשב</b> (זום, אוזניות) – רק עם Gemini. התמלול החינמי של Chrome שומע רק מיקרופון.</div>
+      <div><i data-i="ai"></i> <b>עם Gemini</b> – תמלול מדויק יותר, "מרצה"/"אחר", כותרות לכל נושא, וסיכום מלא בסוף.</div>
+    </div>
     <p class="hint" id="aiHint">עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.</p>
     <details id="aiSetup"><summary style="cursor:pointer;font-weight:600">איך מחברים (2 דקות, בחינם)</summary>
       <ol class="howto" style="margin-top:8px">
@@ -1148,9 +1163,22 @@ const AI_RULES = `אתה עוזר לסטודנט בקורס פיקוח עירו�
 כתוב בעברית, תכליתי וקצר. אל תמציא מידע שלא נאמר.`;
 function aiMsgShow(t, bad){ const m = $("aiMsg"); m.textContent = t; m.hidden = !t; m.className = "aimsg" + (bad ? " bad" : "") }
 function aiState(t, good){ const c = $("aiState"); c.textContent = t; c.className = "chip" + (good ? " go" : "") }
+function renderSrcNote(){   // what this choice records and transcribes, in one or two short lines
+  const n = $("srcNote"); if (!n) return;
+  const src = srcVal(), k = !!gemKey();
+  const rec = src === "pc" ? "מקליט רק את קול המחשב (זום/הרצאה), גם עם אוזניות ובלי מיקרופון. דיבור בחדר לא נקלט."
+            : src === "mic" ? "מקליט מהמיקרופון – מתאים להרצאה בכיתה."
+            : "מקליט גם את קול המחשב וגם את המיקרופון.";
+  let tr, ok;
+  if (k) { tr = "תמלול וסיכום: Gemini – כל 4 דקות, עם \"מרצה\"/\"אחר\"."; ok = true }
+  else if (src === "mic") { tr = "תמלול וסיכום: חינמי של Chrome (מהמיקרופון). עם Gemini זה מדויק יותר ועם דוברים."; ok = true }
+  else { tr = src === "pc" ? "תמלול וסיכום: צריך לחבר Gemini (בחינם, 2 דקות). בלי זה – יש הקלטה, אבל אין תמלול." : "תמלול: בלי Gemini רק מה שהמיקרופון שומע יתומלל."; ok = false }
+  n.innerHTML = `<div>${icon("rec")} ${rec}</div><div class="${ok ? "" : "need"}">${icon("ai")} ${tr}${!k && src !== "mic" ? ' <button type="button" class="linkbtn" id="srcAi">חבר Gemini</button>' : ""}</div>`;
+  const b = $("srcAi"); if (b) b.onclick = () => { openSheet("aiCard"); $("aiSetup").open = true; setTimeout(() => $("aiKey").focus(), 50) };
+}
 function renderAi(){
   const k = gemKey();
-  aiState(k ? "מחובר ✓" : "לא מחובר", !!k);
+  aiState(k ? "מחובר ✓" : "לא מחובר", !!k); setTimeout(renderSrcNote, 0);
   $("aiRemove").hidden = !k; $("aiSetup").open = false; $("aiKey").value = "";
   $("aiHint").textContent = k ? "בזמן ההקלטה ה-AI עובר על התמלול כל 4 דקות וכותב נקודות מנוסחות בצד. אחרי ההקלטה: ב\"📝 סיכום – קרא וערוך\" יש כפתור לסיכום מלא ומסודר של כל ההרצאה."
                               : "עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.";
@@ -1912,7 +1940,7 @@ document.addEventListener("mouseover", e => {
 document.addEventListener("scroll", hideTip, true);
 const srcVal = () => (PHONE || !CAN_SCREEN) ? "mic" : ((document.querySelector('input[name=src]:checked') || {}).value || "pc");
 { const v = ls.get("src", "pc"); const r = document.querySelector(`input[name=src][value=${v}]`); if (r) r.checked = true;
-  document.querySelectorAll("input[name=src]").forEach(r => r.onchange = () => ls.set("src", r.value));
+  document.querySelectorAll("input[name=src]").forEach(r => r.onchange = () => { ls.set("src", r.value); renderSrcNote() });
   $("optScreen").checked = ls.get("optScreen", false); $("optScreen").onchange = () => ls.set("optScreen", $("optScreen").checked);
   if (PHONE || !CAN_SCREEN) $("srcPick").hidden = true; }
 renderAi();
