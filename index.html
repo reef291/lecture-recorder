@@ -545,7 +545,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 50</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 51</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1906,7 +1906,7 @@ function renderSrcNote(){   // what this choice records and transcribes, in one 
   n.innerHTML = `<div>${icon("rec")} ${rec}</div><div class="${ok ? "" : "need"}">${icon("ai")} ${tr}${!k && src !== "mic" ? ' <button type="button" class="linkbtn" id="srcAi">חבר Gemini</button>' : ""}</div>`;
   const b = $("srcAi"); if (b) b.onclick = () => { openSheet("aiCard"); $("aiSetup").open = true; setTimeout(() => $("aiKey").focus(), 50) };
 }
-function renderAi(){
+function renderAi(){ keysSync();
   const k = gemKey(), m = (ls.get("gemModel", "") || "").replace("models/", "");
   aiState(k ? "מחובר ✓" : "לא מחובר", !!k); setTimeout(renderSrcNote, 0); setTimeout(renderGroq, 0);
   $("aiSetupBox").hidden = !!k; $("aiOnBox").hidden = !k; $("aiKey").value = "";
@@ -1924,7 +1924,7 @@ $("aiSave").onclick = e => act(e.currentTarget, async () => {
       renderAi(); aiMsgShow("✓ המפתח נשמר. כרגע Google עמוסים, אז ייתכן שהתמלול הראשון יתעכב קצת – הוא ינסה שוב לבד.", false); logAction("Gemini עמוס, המפתח נשמר"); return true }
     ls.set("gemKey", old); ls.set("gemModel", ""); const why = err.detail || (err.message === "net" ? "אין חיבור לאינטרנט או ש-Google חסם את הבקשה" : err.message); aiMsgShow(`לא התחבר: ${why}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
 }, "✓ Gemini מחובר", "החיבור נכשל");
-function renderGroq(){ const k = groqKey(); $("groqState").textContent = k ? "מחובר ✓" : "לא מחובר"; $("groqState").className = "chip" + (k ? " go" : "");
+function renderGroq(){ keysSync(); const k = groqKey(); $("groqState").textContent = k ? "מחובר ✓" : "לא מחובר"; $("groqState").className = "chip" + (k ? " go" : "");
   $("groqSetup").hidden = !!k; $("groqRemove").hidden = !k; renderUse(); renderGloss(); renderDrive(); setTimeout(renderReady, 0) }
 $("groqSave").onclick = e => act(e.currentTarget, async () => {
   const k = $("groqKey").value.replace(/\s+/g, ""), m = $("groqMsg"); m.hidden = false; m.className = "aimsg";
@@ -1984,7 +1984,7 @@ $("easyGo").onclick = e => { const nx = keyWait || easyNext();
   if (nx === "gem" || nx === "groq") return openKeyPage(nx);
 };
 $("driveNow").onclick = () => { if (!ls.get("driveQueue", []).length) { toast("✓ הכול כבר מגובה ב-Drive"); return } driveFlush(true) };
-$("driveOff").onclick = () => { ls.set("driveOn", false); ls.set("gEmail", ""); gTok = null; renderDrive(); renderReady(); toast("הגיבוי ל-Drive הופסק. הקבצים שכבר עלו נשארים ב-Drive") };
+$("driveOff").onclick = () => { ls.set("driveOn", false); ls.set("gEmail", ""); ls.set("gKeysFile", ""); ls.set("keysSig", ""); ls.set("keysPulled", false); gTok = null; renderDrive(); renderReady(); toast("הגיבוי ל-Drive הופסק. הקבצים שכבר עלו נשארים ב-Drive") };
 $("glossOn").onchange = e => ls.set("glossOn", e.target.checked);
 $("glossClear").onclick = () => { const all = ls.get("gloss", {}); delete all[courseK()]; ls.set("gloss", all); renderGloss(); toast("המילון נוקה") };
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); aiMsgShow("", false); renderAi(); toast("המפתח נמחק מהמחשב") };
@@ -3135,10 +3135,48 @@ async function gToken(ask){   // ask=true: the first time, Google's window asks 
     const c = google.accounts.oauth2.initTokenClient(Object.assign({client_id: gClientId(), scope: "https://www.googleapis.com/auth/drive.file",
       callback: async r => { if (r.error) return rej(new Error(r.error)); gTok = r.access_token; gTokExp = Date.now() + (r.expires_in || 3600) * 1000;
         if (!hint) { try { const a = await (await gApi("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json(); if (a.user && a.user.emailAddress) ls.set("gEmail", a.user.emailAddress) } catch(e){} }
-        res(gTok) },
+        res(gTok); setTimeout(keysAfterToken, 0) },
       error_callback: e => rej(new Error((e && e.type) || "popup"))}, hint ? {hint} : {}));
     c.requestAccessToken({prompt: ask ? "consent" : ""});
   });
+}
+/* the user's own keys travel with their Google account: a small file in their own Drive (the app can see only files it made).
+   Signing in on another browser or computer brings the keys back by themselves. */
+const KEYS_FILE = "מקליט הרצאות – המפתחות שלי (לא לשתף).json";
+let keysT = null;
+function keysSync(){ clearTimeout(keysT); keysT = setTimeout(keysPush, 800) }
+const gTokOk = () => gTok && Date.now() < gTokExp - 60000;
+async function keysFileId(){
+  const saved = ls.get("gKeysFile", ""); if (saved) return saved;
+  const q = encodeURIComponent(`name='${KEYS_FILE.replace(/'/g, "\'")}' and trashed=false`);
+  const f = await (await gApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&orderBy=modifiedTime desc`)).json();
+  const id = (f.files && f.files[0] && f.files[0].id) || ""; if (id) ls.set("gKeysFile", id); return id;
+}
+async function keysAfterToken(){   // first pull what is in Drive (fills only keys missing here), then push what is here
+  if (!driveOn() && !ls.get("driveOn", false)) { await new Promise(r => setTimeout(r, 1500)); if (!driveOn()) return }
+  try {
+    const id = await keysFileId();
+    if (id) {
+      const d = await (await gApi(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json().catch(() => ({}));
+      let got = 0;
+      if (!gemKey() && d.gemKey) { ls.set("gemKey", d.gemKey); ls.set("gemModel", ""); got++ }
+      if (!groqKey() && d.groqKey) { ls.set("groqKey", d.groqKey); got++ }
+      if (got) { renderAi(); renderGroq(); renderReady(); renderEasy(); toast("🔑 המפתחות שלך חזרו מה-Drive") }
+    }
+    ls.set("keysPulled", true); await keysPush();
+  } catch(e) { if (e.message === "http 404") { ls.set("gKeysFile", ""); ls.set("keysPulled", true); await keysPush() } }
+}
+async function keysPush(){
+  if (!driveOn() || !gTokOk() || !ls.get("keysPulled", false)) return;
+  const body = JSON.stringify({gemKey: gemKey(), groqKey: groqKey(), note: "המפתחות שלך למקליט ההרצאות. לא לשתף את הקובץ הזה."});
+  if (ls.get("keysSig", "") === body) return;
+  try {
+    const id = await keysFileId(), bd = "kb" + Date.now();
+    const multi = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(id ? {} : {name: KEYS_FILE, mimeType: "application/json"})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+    const r = await (await gApi(id ? `https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=multipart&fields=id` : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+      {method: id ? "PATCH" : "POST", headers: {"Content-Type": "multipart/related; boundary=" + bd}, body: multi})).json();
+    if (r.id) ls.set("gKeysFile", r.id); ls.set("keysSig", body);
+  } catch(e) { if (e.message === "http 404") ls.set("gKeysFile", "") }
 }
 async function gApi(url, opt = {}){
   const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({"Authorization": "Bearer " + gTok}, opt.headers || {})}));
