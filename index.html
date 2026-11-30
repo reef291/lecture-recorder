@@ -529,12 +529,14 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 .pbox.stuck .pstk svg.i{width:15px;height:15px}
 .nofolder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.9rem;line-height:1.5}
 .warnline{color:#a40000;font-weight:600}
+.recask{display:flex;flex-direction:column;gap:6px;align-items:stretch;background:#fff8e6;border:1px solid #f0d08a;border-radius:12px;padding:10px 12px;font-size:.85rem;text-align:start;width:100%}
+.recask b{color:#7a5200}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 45</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 46</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -629,6 +631,8 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
     <div class="meter" data-tip="הפס זז כשיש קול"><i id="level"></i></div>
     <p class="hint" id="slideCount"></p>
     <div class="alarm" id="alarm" role="alert" hidden></div>
+    <div class="recask" id="recFolderAsk" hidden><b>איפה לשמור את ההקלטה?</b><span>ההקלטה כבר רצה. כדי שלא תישמר רק בדפדפן (שם היא נמחקת אחרי שבוע), בחר תיקייה במחשב.</span>
+      <div class="row"><button class="btn small primary" id="recFolderPick" type="button">בחר תיקייה</button><button class="btn small" id="recFolderNo" type="button">לא עכשיו</button></div></div>
     <button class="btn star" id="starBtn" type="button" data-tip="מסמן את הדקה האחרונה כחשובה (גם מקש רווח)"><i data-i="star"></i> חשוב!</button>
     <div class="spans"><button class="btn small" type="button" data-span="30" data-tip="סמן את 30 השניות האחרונות">30 שנ׳</button><button class="btn small" type="button" data-span="60" data-tip="סמן את הדקה האחרונה">דקה</button><button class="btn small" type="button" data-span="300" data-tip="סמן את 5 הדקות האחרונות">5 דק׳</button><button class="btn small" type="button" data-span="600" data-tip="סמן את 10 הדקות האחרונות">10 דק׳</button></div>
     <p class="hint" id="starInfo"></p>
@@ -753,6 +757,13 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
       </div>
       <button class="btn small" id="groqRemove" type="button" hidden>נתק את הגיבוי</button>
       <p class="aimsg" id="groqMsg" hidden></p>
+    </div>
+
+    <div class="sheetsec" id="driveBox" hidden>
+      <h3>גיבוי ל-Google Drive <span class="chip" id="driveChip">לא מחובר</span></h3>
+      <p class="hint">כל הקלטה, סיכום, קובץ שאלות ושקפים עולים גם ל-Drive שלך, לתיקייה "הקלטות – שם הקורס". ככה שום דבר לא נמחק אחרי שבוע, ורואים הכול מכל מחשב ומהטלפון. האפליקציה רואה רק את הקבצים שהיא עצמה העלתה.</p>
+      <div class="row"><button class="btn primary" id="driveConnect" type="button">התחבר עם Google</button><button class="btn small" id="driveNow" type="button" hidden>גבה עכשיו</button><button class="btn small" id="driveOff" type="button" hidden>הפסק לגבות</button></div>
+      <p class="hint small" id="driveState"></p>
     </div>
 
     <details class="sheetsec gloss">
@@ -1897,7 +1908,7 @@ $("aiSave").onclick = e => act(e.currentTarget, async () => {
     ls.set("gemKey", old); ls.set("gemModel", ""); const why = err.detail || (err.message === "net" ? "אין חיבור לאינטרנט או ש-Google חסם את הבקשה" : err.message); aiMsgShow(`לא התחבר: ${why}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
 }, "✓ Gemini מחובר", "החיבור נכשל");
 function renderGroq(){ const k = groqKey(); $("groqState").textContent = k ? "מחובר ✓" : "לא מחובר"; $("groqState").className = "chip" + (k ? " go" : "");
-  $("groqSetup").hidden = !!k; $("groqRemove").hidden = !k; renderUse(); renderGloss(); setTimeout(renderReady, 0) }
+  $("groqSetup").hidden = !!k; $("groqRemove").hidden = !k; renderUse(); renderGloss(); renderDrive(); setTimeout(renderReady, 0) }
 $("groqSave").onclick = e => act(e.currentTarget, async () => {
   const k = $("groqKey").value.replace(/\s+/g, ""), m = $("groqMsg"); m.hidden = false; m.className = "aimsg";
   if (k.length < 20) { m.textContent = "המפתח קצר מדי – העתק את כולו מ-Groq"; m.className = "aimsg bad"; return false }
@@ -1906,6 +1917,12 @@ $("groqSave").onclick = e => act(e.currentTarget, async () => {
   catch(err) { ls.set("groqKey", old); m.className = "aimsg bad"; m.textContent = err.message === "badkey" ? "המפתח לא עובד – בדוק שהעתקת את כולו" : "לא הצלחתי להתחבר ל-Groq כרגע. נסה שוב בעוד דקה."; return false }
 }, "✓ הגיבוי מחובר", "החיבור נכשל");
 $("groqRemove").onclick = () => { ls.set("groqKey", ""); $("groqMsg").hidden = true; renderGroq(); toast("הגיבוי נותק") };
+$("driveConnect").onclick = async e => { const b = e.currentTarget;
+  try { await gToken(true); ls.set("driveOn", true); mark(b, true, "✓ מחובר"); renderDrive(); renderReady();
+    const files = (histFiles || []).filter(f => f.src); for (const f of files) driveQueue(f.name); driveFlush(false) }   // back up what is already here
+  catch(err) { mark(b, false); toast("ההתחברות ל-Google לא הושלמה", true) } };
+$("driveNow").onclick = () => driveFlush(true);
+$("driveOff").onclick = () => { ls.set("driveOn", false); gTok = null; renderDrive(); renderReady(); toast("הגיבוי ל-Drive הופסק. הקבצים שכבר עלו נשארים ב-Drive") };
 $("glossOn").onchange = e => ls.set("glossOn", e.target.checked);
 $("glossClear").onclick = () => { const all = ls.get("gloss", {}); delete all[courseK()]; ls.set("gloss", all); renderGloss(); toast("המילון נוקה") };
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); aiMsgShow("", false); renderAi(); toast("המפתח נמחק מהמחשב") };
@@ -2890,21 +2907,8 @@ async function findLoopback(){
   try { const ds = await navigator.mediaDevices.enumerateDevices();
     return ds.find(d => d.kind === "audioinput" && /stereo mix|מיקס סטריאו|what u hear|wave out|loopback|cable output|voicemeeter|blackhole/i.test(d.label)) || null } catch(e){ return null }
 }
-/* no folder yet: before recording, ask where to save, so nobody is left with recordings only inside the browser */
-function askFolderFirst(){
-  const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "460px";
-  c.innerHTML = `<h2>${icon("folder")} איפה לשמור את ההקלטות?</h2>
-    <p class="hint">עוד לא נבחרה תיקייה. בלי תיקייה ההקלטות נשמרות רק בתוך הדפדפן: ניקוי של נתוני הגלישה מוחק אותן, והן נמחקות לבד אחרי שבוע.</p>
-    <p class="hint">מומלץ ליצור בשולחן העבודה תיקייה, למשל "הקלטות קורס", ולבחור אותה. בחלון של Chrome לוחצים "עריכת קבצים" ו"לאפשר בכל ביקור".</p>`;
-  const row = el("div","row"), pick = el("button","btn primary"), skip = el("button","btn","הפעם בלי תיקייה"); pick.type = skip.type = "button";
-  pick.innerHTML = icon("folder") + " בחר תיקייה";
-  pick.onclick = async () => { await pickFolderFlow(pick); if (dir && dirOk) { m.remove(); renderFolderChip(); renderReady(); toast("✓ התיקייה נבחרה. עכשיו לוחצים התחל") } };
-  skip.onclick = () => { m.remove(); ls.set("folderAsked", dayOf(Date.now())); start(true) };
-  row.append(pick, skip); c.append(row); m.appendChild(c); document.body.appendChild(m);
-}
-async function start(noAsk){
+async function start(){
   say("");
-  if (noAsk !== true && !dir && window.showDirectoryPicker && !PHONE && ls.get("folderAsked", "") !== dayOf(Date.now())) return askFolderFirst();
   if (!MIME) return say("הדפדפן הזה לא יודע להקליט. פתח את הדף ב-Chrome.", true);
   if (dir) { await grant(); renderFolderChip(); if (!dirOk) toast(`אין גישה לתיקייה "${dir.name}" – ההקלטה תישמר בדף`, true) }
   mixCtx = new AudioContext(); mixDest = mixCtx.createMediaStreamDestination();
@@ -2952,6 +2956,7 @@ async function start(noAsk){
   sumSet(""); startNotes();
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
+  $("recFolderAsk").hidden = !(!dir && window.showDirectoryPicker && !PHONE);   // no folder yet: ask now, while it already records
   clearInterval(tick); tick = setInterval(()=>{ liveTick(); const t = fmt(Date.now()-startedAt); $("clock").textContent = t; fitRec(); document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
 }
 async function newPart(){
@@ -3016,6 +3021,7 @@ async function nextPart(){   // long days: close this file and keep recording in
 }
 function stop(){
   if (!rec) return;
+  if (driveOn() && !(gTok && Date.now() < gTokExp - 60000)) gToken(false).catch(() => {});
   clearInterval(partTimer); clearInterval(watchT); $("alarm").hidden = true; alarmOn = false; document.title = "הקלטת הרצאה";
   stopping = true; stopAt = Date.now(); $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
@@ -3051,7 +3057,77 @@ function openNamed(blob, name){
     <body><header><b>${esc(nice)}</b><a href="${url}" download="${esc(name)}">הורד</a></header><main>${kind}</main></body></html>`);
   w.document.close();
 }
+/* ---------- backup to Google Drive (optional): every saved file is also uploaded to the user's own Drive ----------
+   Signing in uses Google's own window; the app only gets access to the files it creates (drive.file). */
+const GOOGLE_CLIENT_ID = "";
+const gClientId = () => ls.get("gClientId", "") || GOOGLE_CLIENT_ID;
+const driveOn = () => !!(gClientId() && ls.get("driveOn", false));
+let gTok = null, gTokExp = 0, driveBusy = false;
+function gLoad(){ return new Promise((res, rej) => { if (window.google && google.accounts && google.accounts.oauth2) return res();
+  const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.onload = res; sc.onerror = () => rej(new Error("load")); document.head.appendChild(sc) }) }
+async function gToken(ask){   // ask=true: the first time, Google's window asks the user; later it opens and closes by itself
+  if (gTok && Date.now() < gTokExp - 60000) return gTok;
+  await gLoad();
+  return new Promise((res, rej) => {
+    const c = google.accounts.oauth2.initTokenClient({client_id: gClientId(), scope: "https://www.googleapis.com/auth/drive.file",
+      callback: r => { if (r.error) return rej(new Error(r.error)); gTok = r.access_token; gTokExp = Date.now() + (r.expires_in || 3600) * 1000; res(gTok) },
+      error_callback: e => rej(new Error((e && e.type) || "popup"))});
+    c.requestAccessToken({prompt: ask ? "consent" : ""});
+  });
+}
+async function gApi(url, opt = {}){
+  const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({"Authorization": "Bearer " + gTok}, opt.headers || {})}));
+  if (r.status === 401) { gTok = null; throw new Error("auth") }
+  if (!r.ok) throw new Error("http " + r.status);
+  return r;
+}
+async function driveFolder(){   // one folder in the user's Drive for the course
+  const name = "הקלטות – " + courseK(), saved = ls.get("gFolder", {});
+  if (saved.name === name && saved.id) return saved.id;
+  const q = encodeURIComponent(`name='${name.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const found = await (await gApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`)).json();
+  let id = found.files && found.files[0] && found.files[0].id;
+  if (!id) id = (await (await gApi("https://www.googleapis.com/drive/v3/files?fields=id", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name, mimeType: "application/vnd.google-apps.folder"})})).json()).id;
+  ls.set("gFolder", {name, id}); return id;
+}
+async function driveUpload(name, blob){   // a new file, or a new version of a file uploaded before (same name)
+  const ids = ls.get("gFiles", {}), known = ids[name];
+  const meta = known ? {} : {name, parents: [await driveFolder()]};
+  const start = await gApi(known ? `https://www.googleapis.com/upload/drive/v3/files/${known}?uploadType=resumable` : "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id",
+    {method: known ? "PATCH" : "POST", headers: {"Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": blob.type || "application/octet-stream"}, body: JSON.stringify(meta)});
+  const loc = start.headers.get("Location"); if (!loc) throw new Error("no upload url");
+  const up = await fetch(loc, {method: "PUT", body: blob}); if (!up.ok) throw new Error("upload " + up.status);
+  const j = await up.json().catch(() => ({})); if (j.id) { ids[name] = j.id; ls.set("gFiles", ids) }
+}
+function driveQueue(name){ const q = ls.get("driveQueue", []); if (!q.includes(name)) q.push(name); ls.set("driveQueue", q.slice(-400)); renderDrive() }
+async function blobByName(name){   // a saved file, from the folder (or its data folder) or from inside the browser
+  if (dir && dirOk) { for (const d of [dir, await dir.getDirectoryHandle("נתונים").catch(() => null)]) { if (!d) continue; try { return await (await d.getFileHandle(name)).getFile() } catch(e){} } }
+  const f = (await getAll("files").catch(() => [])).find(x => x.name === name && !x.trash); return f ? f.blob : null;
+}
+async function driveFlush(ask){   // upload everything waiting; ask=true comes from a click, so Google's window may open
+  if (!driveOn() || driveBusy) return; driveBusy = true;
+  try {
+    await gToken(ask);
+    let q = ls.get("driveQueue", []), done = 0;
+    for (const name of q.slice()) {
+      const b = await blobByName(name);
+      if (b) { $("driveState") && ($("driveState").textContent = `מגבה… ${done + 1} מתוך ${q.length}`); await driveUpload(name, b); done++ }
+      q = ls.get("driveQueue", []).filter(n => n !== name); ls.set("driveQueue", q);
+    }
+    ls.set("driveLast", Date.now()); if (done) toast(`☁ ${done} קבצים גובו ל-Google Drive`);
+  } catch(e) { if (ask) toast("הגיבוי ל-Drive לא הצליח: " + (e.message === "popup" || e.message === "popup_closed" ? "חלון ההתחברות נסגר" : e.message), true) }
+  finally { driveBusy = false; renderDrive() }
+}
+function renderDrive(){
+  const box = $("driveBox"); if (!box) return;
+  box.hidden = !gClientId();
+  const on = driveOn(), q = ls.get("driveQueue", []), last = ls.get("driveLast", 0);
+  $("driveChip").textContent = on ? "מחובר ✓" : "לא מחובר"; $("driveChip").className = "chip" + (on ? " go" : "");
+  $("driveConnect").hidden = on; $("driveOff").hidden = !on; $("driveNow").hidden = !on;
+  $("driveState").textContent = !on ? "" : q.length ? `${q.length} קבצים מחכים לגיבוי. הם יעלו בסיום ההקלטה הבאה, או עכשיו בלחיצה על "גבה עכשיו".` : last ? `הכול מגובה. גיבוי אחרון: ${new Date(last).toLocaleString("he-IL", {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"})}` : "מחובר. כל הקלטה תגובה לבד בסיום.";
+}
 async function writeOut(name, blob){
+  if (driveOn()) { driveQueue(name); if (gTok && Date.now() < gTokExp - 60000) setTimeout(() => driveFlush(false), 1500) }
   if (dir && await grant()) {
     try { const fh = await dir.getFileHandle(name,{create:true}); const w = await fh.createWritable(); await w.write(blob); await w.close(); return "folder" }
     catch(e) { dirOk = false; renderFolderChip(); toast(`לא הצלחתי לשמור בתיקייה (${e.name}) – הקובץ נשמר בדף`, true) }
@@ -3197,6 +3273,7 @@ ${said.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n
   renderCourseInfo();
   if (!PHONE && (await onlineVersion()) > MY_VER) { if (qaJob) await Promise.race([qaJob, new Promise(r => setTimeout(r, 30000))]); ls.set("afterUpdate", {count, where}); location.reload(); return }   // a newer version is out: take it now, between recordings
   show("vDone"); openDays = null; await renderHistory(); flashNewest(); toast(`✓ נשמרו ${count} קבצים`);
+  if (driveOn()) setTimeout(() => driveFlush(false), 2500);
 }
 
 /* ---------- buttons, recovery ---------- */
@@ -3209,6 +3286,8 @@ async function onlineVersion(){ try { const t = await (await fetch("./?v=" + Dat
 { const j = ls.get("afterUpdate", null); if (j) { ls.set("afterUpdate", null); setTimeout(async () => { say(`✓ ההקלטה נשמרה – ${j.count} קבצים${j.where === "folder" && dir ? ` בתיקייה "${dir.name}"` : ""}. הם מופיעים ב"ההקלטות שלי".`); openDays = null; await renderHistory(); flashNewest(); $("histCard").scrollIntoView({behavior: "smooth"}) }, 600) } }
 if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
 $("startBtn").onclick = () => start();
+$("recFolderPick").onclick = async e => { await pickFolderFlow(e.currentTarget); if (dir && dirOk) { $("recFolderAsk").hidden = true; renderFolderChip(); toast(`✓ ההקלטה תישמר בתיקייה "${dir.name}"`) } };
+$("recFolderNo").onclick = () => { $("recFolderAsk").hidden = true };
 /* before starting: one line that shows if everything is ready (green), worth a look (yellow) or off (grey); a click fixes it */
 async function renderReady(){
   const box = $("ready"); if (!box || $("vIdle").hidden) return;
@@ -3219,6 +3298,7 @@ async function renderReady(){
   items.push(gemKey() ? (Date.now() < gemPause && !groqKey() ? ["warn", "ai", "Gemini הגיע למגבלה", "aiCard"] : ["ok", "ai", "Gemini מחובר" + ((useToday().gem || 0) ? ` · ${useToday().gem} היום` : ""), "aiCard"]) : ["off", "ai", "בלי Gemini", "aiCard"]);
   if (groqKey()) items.push(["ok", "ai", "גיבוי מחובר", "aiCard"]);
   if (window.showDirectoryPicker) items.push(!dir ? ["bad", "folder", "לא נבחרה תיקייה", "folder"] : dirOk ? ["ok", "folder", `תיקייה: ${dir.name}`] : ["warn", "folder", "צריך לאשר גישה לתיקייה", "grant"]);
+  if (gClientId()) items.push(driveOn() ? ["ok", "folder", "גיבוי ל-Drive" + (ls.get("driveQueue", []).length ? ` · ${ls.get("driveQueue", []).length} מחכים` : ""), "aiCard"] : ["off", "folder", "בלי גיבוי ל-Drive", "aiCard"]);
   items.push($("optScreen").checked ? ["ok", "slides", "שקפים פועלים"] : ["off", "slides", "בלי שקפים"]);
   try { const b = navigator.getBattery && await navigator.getBattery(); if (b && !b.charging) items.push(["warn", "timer", "לא מחובר לחשמל"]) } catch(e){}
   box.textContent = "";
