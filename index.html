@@ -432,9 +432,17 @@ details.day>summary{padding:10px 14px}
 .ansrow .btn{background:#e3f4ec;border-color:#8fcfb4;color:#0b4f41}
 .tw .who{font-weight:800;margin-inline-end:4px;color:#7b3fb0}
 .tw .who.lec{color:#c25e00} .tw .who.unk{color:#999;font-weight:600}
+.tw .triv,#tw .triv{color:#a0a7a5}
 .tw .hit{color:#0b7a4b;font-weight:700;text-decoration:underline 2px;text-underline-offset:3px}
 .trbox em{background:none!important;font-style:normal;font-weight:700}
 .legend{margin-inline-start:auto;display:flex;gap:9px;flex-wrap:wrap;font-size:.72rem;font-weight:700;white-space:nowrap}
+.qhist{flex:none;font-size:.85rem}
+.qhist summary{cursor:pointer;color:#1a5fb4;font-weight:600}
+#qhList{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;margin-top:4px}
+.qh{display:grid;grid-template-columns:auto 1fr;gap:0 8px;text-align:start;border:0;background:none;padding:4px 6px;border-radius:8px;cursor:pointer;font:inherit}
+.qh:hover{background:#f1f5fb}
+.qh b{color:#1a5fb4;font-weight:600} .qht{grid-row:span 2;color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums}
+.qha{color:#0b7a4b} .qhw{color:var(--muted);font-size:.8rem}
 .legend .lq{color:#1a5fb4} .legend .la{color:#0b7a4b}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
 .ib{position:relative}
@@ -495,7 +503,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 41</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 42</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -604,6 +612,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
     <div class="row ansrow"><button class="btn small" type="button" id="askBtn" data-tip="המרצה שאל אותך ולא שמעת? לחיצה מחפשת את התשובה במה שנאמר עד עכשיו">מה התשובה לשאלה האחרונה ❓</button>
       <span class="lastq" id="lastQ"></span>
       <label class="hint small ansauto"><input type="checkbox" id="autoAns"> לחפש תשובה לבד לכל שאלה</label></div>
+    <details class="qhist" id="qHist" hidden><summary>השאלות עד עכשיו (<span id="qhN">0</span>)</summary><div id="qhList"></div></details>
     <div class="livebar"><div class="livehead"><span class="livedot"></span><span id="liveStatus">מחכה לדיבור…</span><span class="legend" id="legend" data-tip="מקרא: באיזה צבע כתוב כל דובר, שאלה ותשובה"></span></div><div class="twbox"><span class="tw" id="sttLive"></span></div></div>
     <div class="tabs" role="tablist">
       <button class="tab on" type="button" data-tab="tabSum">הסיכום שלי</button>
@@ -1761,7 +1770,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
 }
 const autoAns = () => ls.get("autoAns", true);
 function startNotes(){
-  liveLines = []; lastQ = ""; heardQ = ""; $("ansCard").hidden = true; $("lastQ").textContent = "";
+  liveLines = []; lastQ = ""; heardQ = ""; qHist = []; pipView = -1; fixQ = []; renderQHist(); $("ansCard").hidden = true; $("lastQ").textContent = "";
   trLines = []; recentBullets = []; lastHeadAt = -1e9; clearTr();
   aiAudio = !!gemKey(); aiLive = false; clearInterval(aiTimer);
   sttLiveOnly = false;
@@ -1888,7 +1897,7 @@ function twTick(){
   if (!twQueue.length) { clearInterval(twTimer); twTimer = null; return }
   const left = twQueue.reduce((a, q) => a + q.t.length - q.typed, 0), n = Math.max(1, Math.ceil(left / 70));
   let q = twQueue[0];
-  if (!q.typed) twSegs.push({t: "", c: q.c, sp: twSegs.length > 0, who: q.who || ""});
+  if (!q.typed) twSegs.push({t: "", c: q.c, sp: twSegs.length > 0, who: q.who || "", u: q.u || 0});
   const seg = twSegs[twSegs.length - 1]; seg.c = q.c;
   seg.t += q.t.slice(q.typed, q.typed + n); q.typed += n;
   if (q.typed >= q.t.length) twQueue.shift();
@@ -1900,7 +1909,7 @@ const whoTag = w => w === "מרצה" ? '<b class="who lec">מרצה:</b>' : `<b 
 function legendHtml(){   // which color is who: lecturer, the students heard so far, question, answer
   const st = [...new Set(twSegs.concat(trLines).map(x => x.who).filter(w => w && w !== "מרצה"))].sort().slice(0, 4);
   return `<b style="${whoStyle("מרצה")}">מרצה</b><b style="color:#7b3fb0">${st.length > 1 ? `תלמידים (${st.length})` : "תלמיד"}</b>`
-    + '<b class="lq">❓ שאלה</b><b class="la">💡 תשובה</b>';
+    + '<b class="lq">❓ שאלה</b><b class="la">💡 תשובה</b><b style="color:#a0a7a5;font-weight:600">לא רלוונטי</b>';
 }
 let legendLast = "";
 function renderLegend(){
@@ -1955,7 +1964,8 @@ function addTrRow(at, text, who, noType, qa, triv){
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who && who !== "מרצה" ? "oth" : who ? "lec" : "";
   if (qa) row.classList.add(qa); if (triv) row.classList.add("triv"); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; w.style.cssText = whoStyle(who); row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
-  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType && !triv) twPush(text, qa, who);
+  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType) twPush(text, triv ? "triv" : qa, who);
+  return row;
 }
 function clearTr(){ liveBuf = []; $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
 $("trText").addEventListener("scroll", () => { const b = $("trText"); if (b.scrollTop + b.clientHeight >= b.scrollHeight - 30) $("trJump").hidden = true });
@@ -2121,7 +2131,9 @@ async function showAnswer(q, manual){
   q = String(q || "").trim(); if (!q || ansBusy) return; if (!manual && q === lastQ) return;
   lastQ = q; lastQAt = Date.now(); ansBusy = true;
   { const quick = gemKey() ? localAnswer(q) : null; setAnswerCard(quick ? Object.assign({q, quick: true}, quick) : {q, state: "busy"}) }
-  try { const a = await findAnswer(q); setAnswerCard(a ? Object.assign({q}, a) : {q, state: "none"});
+  let answered = false;
+  if (gemKey() && !qEntry(q).clean) quickQuestion(q).then(r => { if (r && !answered) { upQ(Object.assign({q}, r)); setAnswerCard(cardOf(qEntry(q))) } }).catch(() => {});
+  try { const a = await findAnswer(q); answered = true; setAnswerCard(a ? Object.assign({q}, a) : {q, state: "none"});
     if (a && a.answer) { markAnswer(a);
       const cq = a.clean ? a.clean.replace(/[?.\s]+$/, "") + "?" : cleanQ(q), ans = `💡 ${a.answer}${a.at != null ? ` (נאמר ב-${fmt(a.at)})` : a.found === false ? " (מהידע הכללי)" : ""}`;
       const qe = qEls.get(q);
@@ -2149,8 +2161,8 @@ function markAnswer(a){
     for (const x of twSegs) { const t = norm(x.t); if (t.length > 6 && (s0.includes(t) || t.includes(s0))) x.c = "a hit" }
   twRender();
 }
-function setAnswerCard(c){
-  pipQA(c); const box = $("ansCard"); box.innerHTML = answerHtml(c) + '<button type="button" class="ansx" title="סגור">✕</button>'; box.hidden = false;
+function setAnswerCard(c, keepView){
+  if (keepView) renderQ(); else pipQA(c); const box = $("ansCard"); box.innerHTML = answerHtml(c) + '<button type="button" class="ansx" title="סגור">✕</button>'; box.hidden = false;
   box.querySelector(".ansx").onclick = () => { box.hidden = true; pipAns(null) };
   pipAns(null); clearTimeout(ansTimer); if (c.state !== "busy") ansTimer = setTimeout(() => { box.hidden = true; pipAns(null) }, 90000);
 }
@@ -2161,21 +2173,61 @@ function pipAns(c){
   b.querySelector(".ansx").onclick = () => { b.style.display = "none" };
 }
 let heardQ = "";
-let pipQ = null;
-function noteQuestion(t){   // remember the newest question heard, and show it by the button
-  heardQ = t; const e = $("lastQ"); if (e) { e.textContent = "השאלה האחרונה: " + cleanQ(t); e.title = t }
-  if (!pipQ || pipQ.q !== t) pipQA({q: t, state: "wait"});
+let qHist = [], pipView = -1, qqT = null, qqLast = 0;
+function qEntry(q){ let e = qHist.find(x => x.q === q); if (!e) { e = {q, at: Math.max(0, Date.now() - partStart)}; qHist.push(e); if (qHist.length > 300) qHist.shift() } return e }
+function upQ(c){   // keep everything known about a question: its clean wording, short wording, answer
+  const e = qEntry(c.q);
+  for (const k of ["clean", "shortQ", "answer", "short", "found", "how"]) if (c[k] != null && c[k] !== "") e[k] = c[k];
+  if (c.answer && c.at != null) e.aAt = c.at;
+  if (c.state) e.state = c.state; else if (c.answer) e.state = "";
+  if (c.answer || "quick" in c) e.quick = !!c.quick;
+  return e;
 }
-function pipQA(c){   // the floating window always shows the last question and, once found, its answer
-  if (c) pipQ = c; if (!pipWin || pipWin.closed || !pipQ) return;
+const cardOf = e => ({q: e.q, clean: e.clean, shortQ: e.shortQ, short: e.short, answer: e.answer, at: e.aAt, found: e.found, quick: e.quick, state: e.answer ? "" : (e.state === "none" ? "none" : "busy")});
+const qText = e => e.clean ? e.clean.replace(/[?.\s]+$/, "") + "?" : cleanQ(e.q);
+function noteQuestion(t){   // a question was heard: show it at once, and with Gemini get its real wording within a few seconds
+  heardQ = t; const e0 = qHist.find(x => x.q === t); if (!e0) { upQ({q: t, state: "wait"}); pipView = -1 }
+  renderQ();
+  if (gemKey()) { clearTimeout(qqT); qqT = setTimeout(() => { if (Date.now() - qqLast < 12000) return; qqLast = Date.now();
+    quickQuestion(t).then(r => { if (r) { upQ(Object.assign({q: t}, r)); renderQ() } }).catch(() => {}) }, 600) }
+}
+async function quickQuestion(q){   // only the question: a small request to the fast model, 5 seconds at most
+  const live = twSegs.slice(-30).map(x => (x.who ? x.who + ": " : "") + x.t).join(" ").slice(-1800) || q;
+  const out = await gemini(`תמלול חי של הרצאה ב${courseK()}. יש בו טעויות שמיעה – תקן לפי ההקשר.
+מה השאלה האחרונה שנשאלה כאן (בסוף הקטע)? הזיהוי האוטומטי חשב: "${q}".
+החזר JSON בלבד: {"question": "השאלה כפי שנשאלה, ברורה ומדויקת", "short_q": "השאלה בעד 6 מילים"}
+
+${live}`, {json: true, timeout: 5000, model: liteModel(), noRetry: true});
+  const j = JSON.parse(out.replace(/^```(json)?/, "").replace(/```$/, "").trim()), cl = x => fixText(String(x || "").replace(/["*]/g, "").trim());
+  return j.question ? {clean: cl(j.question), shortQ: cl(j.short_q)} : null;
+}
+function pipQA(c){ if (c) { upQ(c); pipView = -1 } renderQ() }
+const curQ = () => pipView >= 0 && qHist[pipView] ? qHist[pipView] : qHist[qHist.length - 1];
+function renderQ(){
+  const last = qHist[qHist.length - 1], lq = $("lastQ"); if (lq) { lq.textContent = last ? "השאלה האחרונה: " + qText(last) : ""; lq.title = last ? last.q : "" }
+  renderQHist();
+  const e = curQ(); if (!pipWin || pipWin.closed || !e) return;
   const d = pipWin.document, box = d.getElementById("lqa"); if (!box) return;
   const clip = (t, n) => { const w = String(t || "").trim().split(/\s+/); return w.length > n ? w.slice(0, n).join(" ").replace(/[,.;:?]+$/, "") + "…" : w.join(" ") };
-  const qt = pipQ.shortQ ? pipQ.shortQ.replace(/[?.\s]+$/, "") + "?" : clip(pipQ.clean || cleanQ(pipQ.q), 8);
   box.style.display = "block";
-  d.getElementById("lqq").textContent = qt;
+  const i = qHist.indexOf(e), n = qHist.length;
+  d.getElementById("qn").textContent = i === n - 1 ? "השאלה האחרונה" : `שאלה ${i + 1} מתוך ${n}`;
+  d.getElementById("qprev").disabled = i <= 0; d.getElementById("qnext").disabled = i >= n - 1;
+  d.getElementById("lqq").textContent = e.shortQ ? e.shortQ.replace(/[?.\s]+$/, "") + "?" : clip(qText(e), 8);
   const a = d.getElementById("lqa2");
-  a.className = pipQ.answer ? "la" : "la wait";
-  a.textContent = pipQ.state === "busy" ? "מחפש תשובה…" : pipQ.answer ? (pipQ.short || clip(pipQ.answer, 12)) + (pipQ.quick ? " (בודק…)" : "") : pipQ.state === "none" ? "לא נמצאה תשובה." : "לחץ למטה כדי לחפש תשובה.";
+  a.className = e.answer ? "la" : "la wait";
+  a.textContent = e.state === "busy" ? "מחפש תשובה…" : e.answer ? (e.short || clip(e.answer, 12)) + (e.quick ? " (בודק…)" : "") : e.state === "none" ? "לא נמצאה תשובה." : "לחץ כאן כדי לחפש תשובה.";
+}
+function renderQHist(){   // the main page: every question so far, newest first; a click shows its answer (or looks for one)
+  const box = $("qHist"); if (!box) return;
+  box.hidden = qHist.length < 1; $("qhN").textContent = qHist.length;
+  const list = $("qhList"); list.innerHTML = "";
+  for (const e of qHist.slice().reverse()) {
+    const it = el("button", "qh"); it.type = "button";
+    it.innerHTML = `<span class="qht">${fmt(e.at)}</span><b>${esc(qText(e))}</b>` + (e.answer ? `<span class="qha">${esc(e.short || e.answer)}</span>` : `<span class="qhw">${e.state === "busy" ? "מחפש…" : e.state === "none" ? "לא נמצאה תשובה" : "לחץ כדי לחפש תשובה"}</span>`);
+    it.onclick = () => e.answer ? setAnswerCard(cardOf(e), true) : showAnswer(e.q, true);
+    list.appendChild(it);
+  }
 }
 function lastQuestion(){   // the most recent question that was said, or else the last thing said
   const all = allSaid().filter(l => Date.now() - partStart - l.at < 120000);
@@ -2187,18 +2239,54 @@ function lastQuestion(){   // the most recent question that was said, or else th
 function onSegment(raw, typed){
   const text = cleanSeg(raw); if (!text) { if (typed) twDrop(uttSegStart); return }
   const triv = isTrivial(text);
-  if (sttLiveOnly) { if (!triv) { liveLines.push({at: Math.max(0, (sttUttStart || Date.now()) - partStart), text}); if (liveLines.length > 600) liveLines.shift() }
-    if (triv && typed) twDrop(uttSegStart); else if (typed) { const qa2 = qaClass(text, ""); if (qa2) twMark(uttSegStart, qa2); if (qa2 === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) } } return }   // Gemini writes the transcript; Chrome only feeds the live line
-  if (triv && typed) twDrop(uttSegStart);
+  if (sttLiveOnly) { if (!triv) { const ln = {at: Math.max(0, (sttUttStart || Date.now()) - partStart), text}; liveLines.push(ln); if (liveLines.length > 600) liveLines.shift(); if (typed) queueFix(text, ln) }
+    if (triv && typed) twMark(uttSegStart, "triv"); else if (typed) { const qa2 = qaClass(text, ""); if (qa2) twMark(uttSegStart, qa2); if (qa2 === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) } } return }   // Gemini writes the transcript; Chrome only feeds the live line
+  if (triv && typed) twMark(uttSegStart, "triv");
   const at = Math.max(0, (sttUttStart || Date.now()) - partStart);
   const qa = triv ? "" : qaClass(text, "");
-  trLines.push({at, text, qa, triv});
-  addTrRow(at, text, "", typed, qa, triv);
+  const ln = {at, text, qa, triv}; trLines.push(ln);
+  const row = addTrRow(at, text, "", typed, qa, triv); if (typed && !triv) queueFix(text, ln, row);
   if (typed && qa) twMark(uttSegStart, qa);
   if (!triv) qaToSummary(qa, text);
   if (qa === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) }
   if (!triv && !qa && !aiLive && segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);   // questions and answers are already in the summary
   saveNotesSoon();
+}
+/* speech recognition mishears words ("על סב פשיטת רגל"). With Gemini, every sentence is sent (a few together, every ~15 s)
+   to be corrected by context, and the corrected text replaces it in the live line, the transcript and the question list. */
+let uttId = 0, fixQ = [], fixT = null, fixNext = 0;
+const liteModel = () => (ls.get("gemModelList", []) || []).find(m => /lite/.test(m)) || undefined;
+function queueFix(text, line, row){
+  if (!gemKey() || !text) return; const u = ++uttId;
+  for (let i = uttSegStart; i < twSegs.length; i++) if (!twSegs[i].u) twSegs[i].u = u;
+  for (const q of twQueue) if (!q.u) q.u = u;
+  fixQ.push({u, text, line, row}); if (fixQ.length > 40) fixQ.shift();
+  if (!fixT) fixT = setTimeout(fixFlush, Math.max(4000, fixNext - Date.now()));
+}
+async function fixFlush(){
+  fixT = null; const list = fixQ.splice(0, 12); if (!list.length) return; fixNext = Date.now() + 15000;
+  const ctx = allSaid().filter(l => !list.some(x => x.line === l)).slice(-12).map(l => l.text).join(" ").slice(-900);
+  try {
+    const out = await gemini(`זה תמלול אוטומטי מדיבור בהרצאה ב${courseK()}. מנוע זיהוי הדיבור שומע לפעמים מילים לא נכון (למשל "על סב פשיטת רגל" במקום "על סף פשיטת רגל", "ברירת כנס" במקום "ברירת קנס").
+תקן בכל משפט את המילים ששמעו לא נכון, לפי ההקשר וההיגיון של הנושא. אל תנסח מחדש, אל תקצר ואל תוסיף תוכן. הוסף פיסוק, וסימן שאלה בסוף שאלה. משפט תקין – החזר אותו כמו שהוא.
+החזר JSON בלבד, באותו סדר ובאותו מספר משפטים: {"fixed": ["...", "..."]}
+מה שנאמר קודם (להקשר): ${ctx || "(אין)"}
+המשפטים לתיקון:
+${list.map((x, i) => `${i + 1}. ${x.text}`).join("\n")}`, {json: true, timeout: 12000, model: liteModel(), noRetry: true});
+    const fx = (JSON.parse(out.replace(/^```(json)?/, "").replace(/```$/, "").trim()).fixed) || [];
+    list.forEach((x, i) => { const c = String(fx[i] || "").replace(/["*]/g, "").trim(); if (!c || c === x.text) return;
+      const r = c.length / x.text.length; if (r < .6 || r > 1.8) return; applyFix(x, c) });
+  } catch(e) { if (e.status === 429) fixNext = Date.now() + 5 * 60000 }   // over the free quota: pause the corrections for 5 minutes
+  if (fixQ.length && !fixT) fixT = setTimeout(fixFlush, Math.max(4000, fixNext - Date.now()));
+}
+function applyFix(x, c){
+  if (twQueue.some(q => q.u === x.u)) { setTimeout(() => applyFix(x, c), 1500); return }   // still being typed
+  const idx = []; twSegs.forEach((g, i) => { if (g.u === x.u) idx.push(i) });
+  if (idx.length) { twSegs[idx[0]].t = c; for (let k = idx.length - 1; k > 0; k--) { twSegs.splice(idx[k], 1); if (idx[k] < uttSegStart) uttSegStart-- } twRender() }
+  if (x.line) x.line.text = c;
+  if (x.row && x.row.lastChild && x.row.lastChild.nodeType === 3) x.row.lastChild.textContent = c;
+  const e = qHist.find(e => e.q === x.text); if (e && !e.clean) { e.clean = c; renderQ() }
+  if (heardQ === x.text) heardQ = c;
 }
 function recentSpeech(ms){ const now = Date.now() - partStart; return trLines.filter(l => now - l.at <= ms && !NOISE.some(n => l.text.includes(n)) && l.text.split(" ").length >= 3).map(l => l.text).join(" ") }
 const SR_TRACK = () => !!(SR && SR.prototype && ("processLocally" in SR.prototype || SR.available));   // this Chrome can listen to any sound, not only the mic
@@ -2451,7 +2539,7 @@ async function openPip(){
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
     #tbox{position:relative;flex:1 1 auto;min-height:38px;display:flex}
     #t{flex:1;background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;overflow:hidden;scroll-behavior:smooth}
-    #tw .q{color:#1a5fb4;font-weight:600} #tw .a{color:#0b7a4b}
+    #tw .q{color:#1a5fb4;font-weight:600} #tw .a{color:#0b7a4b} #tw .triv{color:#a0a7a5;font-weight:400}
     #tw .hit{color:#0b7a4b;font-weight:700;text-decoration:underline 2px;text-underline-offset:2px}
     #tw .who{font-weight:800;margin-inline-end:3px;color:#7b3fb0}
     #tw .who.lec{color:#c25e00} #tw .who.unk{color:#999;font-weight:600}
@@ -2472,7 +2560,10 @@ async function openPip(){
     #lqa .ql{color:#123d7a;font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
     #lqa .ql{color:#1a5fb4!important} #lqa .la{color:#0b7a4b;font-weight:600;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
     #lqa .la.wait{background:none;color:#777;font-size:11px;padding:0}
-    #lqa small{font-size:10px;color:#888;font-weight:700;display:block}
+    #lqa small{font-size:10px;color:#888;font-weight:700}
+    .qnav{display:flex;justify-content:space-between;align-items:center;gap:4px}
+    .qnav button{border:0;background:none;color:#1a5fb4;font:600 10px "Segoe UI",Arial;cursor:pointer;padding:0 2px}
+    .qnav button:disabled{color:#ccc;cursor:default}
     @media (max-height:260px){ #lqa .la{-webkit-line-clamp:2} }
     @media (max-height:215px){ #lqa{display:none!important} }
     .lbl{font-size:12px;color:#6b5300;font-weight:600}
@@ -2487,7 +2578,7 @@ async function openPip(){
     <div id="tbox"><div id="t"><span id="tw"></span></div>
       <div id="n"><input id="v" maxlength="80" placeholder="מה היה חשוב? (לא חובה)"><button id="ok" type="button">שמור</button></div></div>
     <div id="ts"></div>
-    <div id="lqa" title="לחץ כדי לראות את כל השאלה והתשובה"><small>השאלה האחרונה</small><div class="ql" id="lqq"></div><div class="la wait" id="lqa2"></div></div>
+    <div id="lqa" title="לחץ כדי לראות את כל השאלה והתשובה"><div class="qnav"><button id="qprev" type="button">› הקודמת</button><small id="qn">השאלה האחרונה</small><button id="qnext" type="button">הבאה ‹</button></div><div class="ql" id="lqq"></div><div class="la wait" id="lqa2"></div></div>
     <button id="ask" type="button">מה התשובה לשאלה האחרונה ❓</button>
     <div class="lbl">סמן כחשוב את ה-… האחרונות:</div>
     <div id="sp"><button data-s="30">30 שנ׳</button><button data-s="60">דקה</button><button data-s="300">5 דק׳</button><button data-s="600">10 דק׳</button></div>
@@ -2498,7 +2589,9 @@ async function openPip(){
     q("v").value = ""; q("n").style.display = "flex"; };
   q("s").onclick = () => mk(q("s"), 60);
   q("ask").onclick = () => showAnswer(lastQuestion(), true);
-  q("lqa").onclick = () => { if (pipQ && pipQ.answer) pipAns(pipQ); else showAnswer(lastQuestion(), true) };
+  q("lqa").onclick = () => { const e = curQ(); if (e && e.answer) pipAns(cardOf(e)); else showAnswer(e ? e.q : lastQuestion(), true) };
+  q("qprev").onclick = ev => { ev.stopPropagation(); const i = qHist.indexOf(curQ()); if (i > 0) { pipView = i - 1; renderQ() } };
+  q("qnext").onclick = ev => { ev.stopPropagation(); const i = qHist.indexOf(curQ()); if (i < qHist.length - 1) { pipView = i + 1 === qHist.length - 1 ? -1 : i + 1; renderQ() } };
   d.querySelectorAll("#sp button").forEach(b => b.onclick = () => mk(b, +b.dataset.s));
   q("ok").onclick = save;
   q("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save() } });
@@ -2506,7 +2599,7 @@ async function openPip(){
   pipWin.addEventListener("resize", () => { try { ls.set("pipSize", {width: pipWin.innerWidth, height: pipWin.innerHeight}) } catch(e){} });
   pipWin.addEventListener("pagehide", () => { pipWin = null; $("pipBtn").classList.remove("on") });
   $("pipBtn").classList.add("on");
-  pipUpdate(); pipQA(); legendLast = ""; renderLegend(); return true;
+  pipUpdate(); renderQ(); legendLast = ""; renderLegend(); return true;
 }
 function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
