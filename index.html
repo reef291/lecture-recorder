@@ -20,7 +20,7 @@ h1{margin:0;font-size:1.7rem} h2{margin:0;font-size:1.15rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .center{align-items:center;text-align:center}
 body.wide .wrap{max-width:1080px}
-#vRec.side{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;text-align:center}
+#vRec.side{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start;text-align:center}
 #vRec .recMain{display:flex;flex-direction:column;align-items:center;gap:12px}
 @media (max-width:820px){#vRec.side{grid-template-columns:1fr}}
 .slides{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:start;position:sticky;top:12px}
@@ -177,6 +177,15 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
 .dur small{display:block;font-size:.72rem;font-weight:500;color:var(--muted);text-align:center}
 .dayfoot{padding:12px 16px;background:#fbfaf7;border-top:1px solid var(--line)}
 .hist{gap:12px}
+.sidecol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.notes{border:1px solid #cfe5dc;background:linear-gradient(180deg,#f3faf7,#fff 40%)}
+.notes textarea,.sumedit{width:100%;min-height:300px;resize:vertical;font:inherit;font-size:.95rem;line-height:1.6;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+.notes textarea:focus,.sumedit:focus{outline:3px solid #bfe3d6;border-color:var(--go)}
+.interim{min-height:1.4em;color:var(--muted);font-size:.85rem;font-style:italic}
+.tr{max-height:220px;overflow:auto;font-size:.82rem;color:#4a5a55;display:grid;gap:2px;margin-top:8px}
+.tr span{color:var(--muted);font-variant-numeric:tabular-nums;margin-inline-end:6px}
+.modal{position:fixed;inset:0;background:rgba(10,25,21,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal .card{width:min(760px,100%);max-height:92vh;overflow:auto}
 .stars{display:flex;flex-direction:column;gap:6px;background:#fffaf0;border:1px solid #f3e3b8;border-radius:12px;padding:10px 12px}
 .stars b{font-size:.9rem;color:#6b5300}
 .starbtn{display:flex;gap:10px;align-items:baseline;border:0;background:none;padding:3px 2px;font:inherit;text-align:start;cursor:pointer;border-radius:8px;color:var(--ink)}
@@ -187,7 +196,7 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 7</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 8</p>
   <header class="brand">
     <div class="logo">🎙</div>
     <div><h1>הקלטת הרצאה</h1>
@@ -197,6 +206,8 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
   <section class="card news" id="whatsNew" hidden>
     <h2>✨ מה חדש במקליט</h2>
     <ul>
+      <li><span>📝</span><div><b>סיכום חי בזמן ההרצאה</b><small>בצד נכתב לבד סיכום תכליתי מתוך מה שנאמר (חוקים, סמכויות, קנסות, מספרים ו"שימו לב") בלי דיבורי סרק. כל לחיצה על "חשוב" מוסיפה את מה שנאמר באותו רגע. אפשר לערוך ולהוסיף, וזה נשמר כקובץ "סיכום" עם ההקלטה (כולל התמלול המלא).</small></div></li>
+      <li><span>📂</span><div><b>התיקייה עובדת</b><small>אם עוד לא בחרת תיקייה, הכפתור מבקש לבחור אחת, וכל ההקלטות שנשמרו בדף עוברות אליה לבד.</small></div></li>
       <li><span>✨</span><div><b>עיצוב חדש, משך אמיתי לכל הקלטה, ורגעים חשובים עם זמן</b><small>ב"ההקלטות שלי" ההקלטה האחרונה למעלה, עם משך ושעות. מתחת לכל הקלטה רואים באיזו דקה סימנת "חשוב", ולחיצה מנגנת משם (מדקה לפני).</small></div></li>
       <li><span>🧹</span><div><b>פחות שקפים כפולים</b><small>שקף נשמר רק אם יותר מ-4% מהמסך השתנה ונשאר כך כמה שניות. אם המסך משתנה כל הזמן, השמירה האוטומטית עוצרת ל-3 דקות. כשמשתפים, בוחרים "חלון" ואת זום או המצגת.</small></div></li>
       <li><span>🖼</span><div><b>רואים את השקפים בזמן אמת</b><small>כשמצלמים את המסך, בצד רואים מה מוצג עכשיו ואת השקפים שנשמרו. שקף נשמר רק אחרי שנשאר על המסך כמה שניות, ולא נשמר פעמיים. וידאו של אנשים בזום לא נשמר. ✕ מוחק שקף מיותר, ויש כפתור "שמור את השקף הזה עכשיו".</small></div></li>
@@ -256,6 +267,14 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
     <button class="btn small" id="pipBtn" type="button" hidden>📌 כפתור "חשוב" צף מעל כל החלונות</button>
     <p class="hint" id="recTip">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל כמה שניות, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
    </div>
+   <div class="sidecol" id="sideCol" hidden>
+   <section class="slides notes" id="notesPanel">
+    <div class="sechead"><h3>📝 סיכום חי</h3><span class="chip" id="sttState">מתחיל…</span></div>
+    <p class="hint" style="font-size:.85rem">נכתב לבד מתוך מה שנאמר: רק משפטים על חוקים, סמכויות, סעיפים, קנסות, מספרים ו"שימו לב". דיבורי סרק לא נכנסים. אפשר לערוך, למחוק ולהוסיף בכל רגע.</p>
+    <textarea id="sumText" placeholder="כאן יופיעו הנקודות החשובות. אפשר גם לכתוב בעצמך."></textarea>
+    <div class="interim" id="sttLive"></div>
+    <details><summary style="cursor:pointer;font-weight:600;font-size:.9rem">התמלול המלא</summary><div class="tr" id="trText"></div></details>
+   </section>
    <aside class="slides" id="slidePanel" hidden>
     <h3>🖼 שקפים</h3>
     <div class="live" id="liveBox"><video id="liveVid" muted playsinline></video><span id="liveTag">עכשיו על המסך</span></div>
@@ -264,6 +283,7 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
     <p class="hint" id="slideHint">שקף חדש נשמר לבד כשהמסך מתחלף. לחיצה על שקף מגדילה אותו.</p>
     <div class="strip" id="strip"></div>
    </aside>
+   </div>
   </section>
 
   <!-- Saving -->
@@ -419,8 +439,16 @@ async function loadFolder(){
   $("nbBadge").hidden = !!dir;
   $("folderPath").textContent = dir ? `שולחן העבודה ← ${dir.name}` : "עדיין לא נבחרה תיקייה. בינתיים ההקלטות נשמרות כאן בדף, ברשימה למטה.";
   if (PHONE) { $("openFolderBtn").hidden = true; $("doneFolder").hidden = true; $("nbBadge").hidden = true }
+  if (dirOk) await moveKeptToFolder();
   $("folderHint").textContent = PHONE ? `ההקלטות נשמרות כאן באפליקציה ${KEEP_DAYS} ימים ואז נמחקות לבד. שולחים אותן ל-NotebookLM בכפתור "שתף".` : dir ? `קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים לבד, כדי לא למלא את המחשב.` : "";
   renderHistory();
+}
+async function moveKeptToFolder(){   // recordings saved in the app before a folder was chosen go into the folder
+  const kept = await getAll("files").catch(()=>[]); if (!kept.length) return;
+  let n = 0;
+  for (const f of kept) { try { const fh = await dir.getFileHandle(f.name, {create:true}); const w = await fh.createWritable(); await w.write(f.blob); await w.close();
+    await req("files","readwrite",st=>st.delete(f.name)); n++ } catch(e){} }
+  if (n) toast(`✓ ${n} קבצים הועברו לתיקייה ${dir.name}`);
 }
 async function grant(){ if(!dir) return false; if (dirOk) return true; try { dirOk = (await dir.requestPermission({mode:"readwrite"}))==="granted" } catch(e){} return dirOk }
 $("pickFolder").onclick = e => act(e.currentTarget, async () => {
@@ -431,7 +459,7 @@ $("pickFolder").onclick = e => act(e.currentTarget, async () => {
 
 /* ---------- history: one card per day, one block per recording ---------- */
 let blobUrls = [], openDays = null;
-const NAME_RE = /^(הרצאה|שקפים|חשוב) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
+const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
 const fmtDur = ms => { if (ms < 60000) return `${Math.max(1,Math.round(ms/1000))} שנ׳`; const m = Math.round(ms/60000); return m < 60 ? `${m} דק׳` : `${Math.floor(m/60)}:${pad(m%60)} שע׳` };
 function realDur(blob){   // reads the true length of a recording (fragmented m4a reports "Infinity" until asked to seek to the end)
   return new Promise(res => {
@@ -447,6 +475,7 @@ async function readStars(blob){
   for (const m of txt.matchAll(/⭐\s*\d+\s*–\s*(\d\d):(\d\d):(\d\d)(?:\s*–\s*(.+))?/g)) out.push({at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, note: (m[4]||"").trim()});
   return out;
 }
+const SUM_SPLIT = "==== תמלול מלא (אוטומטי, יכול להכיל טעויות) ====";
 const sizeTxt = b => b<1048576 ? Math.max(1,Math.round(b/1024))+"KB" : (b/1048576).toFixed(0)+"MB";
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e }
 async function collectFiles(){
@@ -465,6 +494,29 @@ async function collectFiles(){
     }
   }
   return out;
+}
+async function editSummary(f){
+  const full = await f.blob.text(), i = full.indexOf(SUM_SPLIT);
+  const head = (i < 0 ? full : full.slice(0, i)).replace(/^\ufeff/, ""), tail = i < 0 ? "" : full.slice(i);
+  const lines = head.split("\n"), top = lines.slice(0, 2).join("\n"), body = lines.slice(2).join("\n").trim();
+  const m = el("div","modal"), c = el("div","card");
+  const ta = el("textarea","sumedit"); ta.value = body;
+  const row = el("div","row");
+  const save = el("button","btn primary","💾 שמור"), copy = el("button","btn","📋 העתק"), tr = el("button","btn","התמלול המלא"), close = el("button","btn","סגור");
+  [save,copy,tr,close].forEach(b => b.type = "button");
+  const trBox = el("div","tr"); trBox.hidden = true; trBox.style.maxHeight = "260px"; trBox.textContent = tail.replace(SUM_SPLIT, "").trim() || "אין תמלול.";
+  trBox.style.whiteSpace = "pre-wrap";
+  save.onclick = async () => {
+    const blob = new Blob(["\ufeff" + top + "\n\n" + ta.value.trim() + "\n\n" + tail], {type:"text/plain;charset=utf-8"});
+    try { if (f.src === "dir") { const fh = await dir.getFileHandle(f.name, {create:true}); const w = await fh.createWritable(); await w.write(blob); await w.close() } else await keepFile(f.name, f.day, blob);
+      f.blob = blob; mark(save, true, "✓ נשמר"); toast("✓ הסיכום נשמר") } catch(e) { mark(save, false); toast("הסיכום לא נשמר", true) }
+  };
+  copy.onclick = () => copyText(ta.value, copy);
+  tr.onclick = () => { trBox.hidden = !trBox.hidden };
+  close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove() };
+  row.append(save, copy, tr, close);
+  c.append(el("h2", null, "📝 " + f.name.replace(/\.txt$/, "")), el("p","hint","אפשר לערוך, למחוק שורות ולהוסיף. לוחצים שמור, והקובץ מתעדכן גם בתיקייה."), ta, row, trBox);
+  m.appendChild(c); document.body.appendChild(m); ta.focus();
 }
 async function removeFiles(list, what, btn){
   const where = list.some(f=>f.src==="dir") ? "הקבצים יימחקו מהתיקייה במחשב ולא יעברו לסל המחזור." : "הקבצים יימחקו מהדף.";
@@ -512,7 +564,7 @@ async function renderHistory(){
     const durs = ls.get("durs", {});
     const recKeys = Object.keys(recs).sort().reverse();                 // newest recording first
     recKeys.forEach((rk, idx) => {
-      const list = recs[rk], audio = list.find(f=>f.type==="הרצאה"), stars = list.find(f=>f.type==="חשוב"), slides = list.find(f=>f.type==="שקפים");
+      const list = recs[rk], audio = list.find(f=>f.type==="הרצאה"), stars = list.find(f=>f.type==="חשוב"), slides = list.find(f=>f.type==="שקפים"), summ = list.find(f=>f.type==="סיכום");
       const latest = k === keys[0] && idx === 0;
       const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top");
       let ms = audio ? durs[audio.name] : null, approx = false;
@@ -552,6 +604,7 @@ async function renderHistory(){
         if (PHONE) { const b=el("button","btn small primary","📤 שתף ל-NotebookLM"); b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
         const b=el("button","btn small primary","⬇ הורד"); b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
+      if (summ) { const b = el("button","btn small primary","📝 סיכום – קרא וערוך"); b.type = "button"; b.onclick = () => editSummary(summ); row.appendChild(b) }
       for (const [f, label] of [[slides,"🖼 פתח שקפים"]]) if (f) {
         const b=el("button","btn small",label); b.type="button";
         b.onclick=()=>{ const url=URL.createObjectURL(f.blob); blobUrls.push(url); window.open(url,"_blank") }; row.appendChild(b);
@@ -597,7 +650,13 @@ $("nbSave").onclick = e => act(e.currentTarget, async () => {
   $("nbUrl").value=""; $("nbName").value=""; say("");
   setTimeout(()=>{ $("nbAdd").hidden=true; renderNotebooks(); renderHistory(); $("nbList").classList.add("flash") }, 900);
 }, "המחברת נשמרה והיא ברירת המחדל", "הכתובת לא נכונה – העתק אותה משורת הכתובת של המחברת (מתחילה ב-https://notebook.google.com/)");
-function openFolder(){ location.href = "lecturefolder:open"; toast("✓ פותח את תיקיית ההקלטות") }
+async function openFolder(){
+  if (!dir || !(await grant())) {
+    $("setupFolder").hidden = false; $("setupFolder").scrollIntoView({behavior:"smooth"}); $("setupFolder").classList.add("flash");
+    return say("עדיין אין תיקייה, אז ההקלטות שמורות כאן בדף. לחץ \"בחר תיקייה לשמירה\" – וכל ההקלטות יעברו אליה.");
+  }
+  location.href = "lecturefolder:open"; toast(`✓ פותח את התיקייה "${dir.name}"`);
+}
 function openNotebook(day, noFolder){
   const nb = currentNb();
   if (!nb) { $("nbAdd").hidden=false; $("nbCard").scrollIntoView({behavior:"smooth"}); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
@@ -686,7 +745,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30g";
+const VERSION = "2026-11-30h";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -704,9 +763,91 @@ async function connectMic(){
   };
 }
 function meter(){ const buf=new Uint8Array(analyser.fftSize); const loop=()=>{ analyser.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); $("level").style.width=Math.min(100,m/0.6)+"%"; raf=requestAnimationFrame(loop) }; loop() }
+function setSide(on){ $("sideCol").hidden = !on; $("vRec").classList.toggle("side", on); document.body.classList.toggle("wide", on) }
+
+/* ---------- live transcript + summary (Chrome speech-to-text, Hebrew) ----------
+   Only sentences that carry course content are copied to the summary: laws, powers, sections, fines,
+   numbers, definitions and "remember / exam" cues. Small talk and Zoom chatter are dropped. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let stt = null, sttOn = false, trLines = [], lastHeadAt = -1e9, recentBullets = [], notesT = null;
+const FILL_ANY = new Set(["אה","אהה","אהם","אמ","אממ","כאילו","בעצם","יעני","וואלה","בקיצור","כזה","כזאת"]);
+const FILL_START = new Set(["טוב","אז","אוקיי","אוקי","יאללה","נו","כן","רגע","בסדר","סבבה","ו"]);
+const CUE3 = ["חשוב","תזכרו","תרשמו","לרשום","במבחן","מבחן","חובה","אסור","חייב","חייבים","חייבת","סמכות","סמכויות","סעיף","סעיפים","חוק","חוקים","תקנה","תקנות","קנס","קנסות","עבירה","עבירות","הגדרה","פירושו","כלל","חריג","ערעור","צו","צווים","דוח","התראה","אזהרה","רישיון","היתר","עיכוב","לעכב","חיפוש","תפיסה","לתפוס","זיהוי","להזדהות","תעודה","ראיה","ראיות","הליך","נוהל","נוהלי","אכיפה","לאכוף","פקח","פקחים","מפקח","שוטר","מותר","רשאי","רשאית","מוסמך","עונש","פיקוח","רשות","עירייה","בעלים","הודעה","שימוע","מסמך","תיעוד","לתעד","צילום","מעצר","כוח","סביר","חשד"];
+const CUE3_PHRASE = ["שימו לב","הכי חשוב","חוק עזר","בית משפט","לא רשאי","רק אם","בתנאי ש","ברירת קנס","בית המשפט","יש לו סמכות","אין לו סמכות"];
+const CUE1 = ["כלומר","למשל","לדוגמה","ההבדל","שלב","שלבים","קודם","ימים","יום","שעות","שעה","שקל","שקלים","אחוז","מקסימום","מינימום","לפחות","תוך","מיד","תמיד","אף פעם","אם"];
+const NOISE = ["שומעים אותי","רואים את המסך","רואים אותי","הפסקה","קפה","שירותים","מיקרופון","להשתיק","מושתק","בוקר טוב","ערב טוב","צהריים טובים","תודה רבה","הקישור","בצ'אט","בצאט","הזום","נחזור עוד","מה שלומכם","עוד מעט","שנייה אחת","תפתחו מצלמה","מצלמה"];
+const PREF = /^(ו|ה|ב|ל|מ|ש|כ|וה|וב|ול|ומ|וש|שה|שב|של|מה|כש|לה|בה|שמ|ול)/;
+function tokHas(tokens, cue){ for (const t of tokens) { if (t === cue) return true; const m = t.match(PREF); if (m && t.slice(m[0].length) === cue) return true; if (t.startsWith("ה") && t.slice(1) === cue) return true } return false }
+function cleanSeg(t){
+  let w = t.replace(/[.,!?;:"]+/g," ").split(/\s+/).filter(Boolean).filter(x => !FILL_ANY.has(x));
+  while (w.length && FILL_START.has(w[0])) w.shift();
+  w = w.filter((x,i) => x !== w[i-1]);
+  return w.join(" ");
+}
+function segScore(t){
+  const tokens = t.split(" "); let sc = 0;
+  for (const c of CUE3) if (tokHas(tokens, c)) sc += 3;
+  for (const c of CUE3_PHRASE) if (t.includes(c)) sc += 3;
+  for (const c of CUE1) if (tokHas(tokens, c)) sc += 1;
+  if (/\d/.test(t)) sc += 2;
+  for (const n of NOISE) if (t.includes(n)) sc -= 6;
+  if (tokens.length < 5) sc -= 3;
+  return sc;
+}
+function similar(a, b){ const A = new Set(a.split(" ")), B = new Set(b.split(" ")); let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.max(1, Math.min(A.size, B.size)) > .6 }
+function setStt(t, bad){ const c = $("sttState"); c.textContent = t; c.className = "chip" + (bad ? "" : " go") }
+function appendSummary(line){
+  const ta = $("sumText"), a = ta.selectionStart, b = ta.selectionEnd, focused = document.activeElement === ta;
+  const atEnd = ta.scrollTop + ta.clientHeight >= ta.scrollHeight - 30;
+  ta.value += (ta.value && !ta.value.endsWith("\n") ? "\n" : "") + line;
+  if (focused) ta.setSelectionRange(a, b);
+  if (atEnd) ta.scrollTop = ta.scrollHeight;
+  saveNotesSoon();
+}
+function addPoint(text, at){
+  if (at - lastHeadAt > 15*60e3) { const d = new Date(); appendSummary(`${$("sumText").value ? "\n" : ""}🕘 ${pad(d.getHours())}:${pad(d.getMinutes())}`); lastHeadAt = at }
+  const words = text.split(" "); const short = words.length > 32 ? words.slice(0,32).join(" ") + "…" : text;
+  recentBullets.push(text); if (recentBullets.length > 8) recentBullets.shift();
+  appendSummary("• " + short);
+}
+function onSegment(raw){
+  const text = cleanSeg(raw); if (!text) return;
+  const at = Date.now() - partStart;
+  trLines.push({at, text});
+  const row = document.createElement("div"); const tm = document.createElement("span"); tm.textContent = fmt(at); row.append(tm, document.createTextNode(text)); $("trText").appendChild(row);
+  if (segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);
+  saveNotesSoon();
+}
+function recentSpeech(ms){ const now = Date.now() - partStart; return trLines.filter(l => now - l.at <= ms && !NOISE.some(n => l.text.includes(n)) && l.text.split(" ").length >= 3).map(l => l.text).join(" ") }
+function sttStart(){
+  trLines = []; recentBullets = []; lastHeadAt = -1e9; $("trText").textContent = ""; $("sttLive").textContent = "";
+  if (!SR) { setStt("התמלול לא זמין בדפדפן הזה", true); return }
+  sttOn = true; let fails = 0;
+  const go = () => {
+    if (!sttOn) return;
+    stt = new SR(); stt.lang = "he-IL"; stt.continuous = true; stt.interimResults = true;
+    stt.onstart = () => { setStt("● מתמלל"); fails = 0 };
+    stt.onresult = e => { let interim = ""; for (let i=e.resultIndex;i<e.results.length;i++){ const r = e.results[i]; if (r.isFinal) onSegment(r[0].transcript); else interim += r[0].transcript } $("sttLive").textContent = interim };
+    stt.onerror = e => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { sttOn = false; setStt("אין הרשאה לתמלול", true) }
+      else if (e.error === "network") { fails++; setStt("אין אינטרנט – מנסה שוב", true) }
+    };
+    stt.onend = () => { if (sttOn) setTimeout(go, Math.min(10000, 400 + fails*2000)) };
+    try { stt.start() } catch(e) { setTimeout(go, 1500) }
+  };
+  go();
+}
+function sttStop(){ sttOn = false; try { stt && stt.stop() } catch(e){} $("sttLive").textContent = ""; setStt("הסתיים", true) }
+function saveNotesSoon(){ clearTimeout(notesT); notesT = setTimeout(() => saveNotesNow().catch(()=>{}), 4000) }
+function saveNotesNow(id){
+  clearTimeout(notesT); const cur = id || sid, summary = $("sumText").value, transcript = trLines.slice();
+  return serial(async () => { const s = (await getAll("sessions")).find(x => x.sid === cur); if (!s) return; s.summary = summary; s.transcript = transcript; await put("sessions", s) });
+}
+$("sumText").addEventListener("input", saveNotesSoon);
+
 let thumbUrls = [], snapBusy = false, savedSigs = [], prevSig = null, stableN = 0, stableHist = [], autoTimes = [], pauseUntil = 0;
 function sidePanel(on){
-  $("slidePanel").hidden = !on; $("vRec").classList.toggle("side", on); document.body.classList.toggle("wide", on);
+  $("slidePanel").hidden = !on;
   if (!on) { thumbUrls.forEach(u=>URL.revokeObjectURL(u)); thumbUrls = []; $("strip").textContent = ""; $("liveVid").srcObject = null }
 }
 function addThumb(blob, at, key, sig){
@@ -870,7 +1011,8 @@ async function start(){
   starTotal = 0; $("starInfo").textContent = "הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.";
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
-  sidePanel(false); if (screenStream) watchSlides();
+  setSide(!PHONE); sidePanel(false); if (screenStream) watchSlides();
+  $("sumText").value = ""; sttStart();
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
   clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
@@ -911,6 +1053,7 @@ async function star(btn){
     (s.stars ||= []).push({at, note:""}); lastStar = {sid:cur, i: s.stars.length-1}; await put("sessions", s); return true });
   if (!ok) return mark(btn, false);
   $("starNote").value = ""; $("noteBox").hidden = false;
+  appendSummary(`⭐ ${fmt(at)} – ${(() => { const t = recentSpeech(30000).split(" "); return t.length ? (t.length > 40 ? "…" + t.slice(-40).join(" ") : t.join(" ")) : "רגע חשוב" })()}`);
   starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון בדקה ${fmt(at)} של ההקלטה.`;
   mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב בדקה ${fmt(at)} של ההקלטה`); pipUpdate();
 }
@@ -921,26 +1064,28 @@ async function saveNote(){
   const ls_ = lastStar; if (!ls_) return;
   const ok = await serial(async () => { const s = (await getAll("sessions")).find(x => x.sid===ls_.sid); if (!s || !s.stars || !s.stars[ls_.i]) return false;
     const t = s.stars[ls_.i]; s.stars[ls_.i] = {at: typeof t === "object" ? t.at : t, note: v}; await put("sessions", s); return true });
+  if (ok) appendSummary(`   ↳ ${v}`);
   ok ? toast(`✓ נשמר: "${v}"`) : toast("ההערה לא נשמרה", true);
 }
 async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
   if (!rec || stopping) return;
   const old = rec, oldId = sid;
+  await saveNotesNow(oldId).catch(()=>{});
   old.onstop = () => setTimeout(() => finish(oldId, true).then(() => { toast("✓ חלק מההקלטה נשמר, ממשיכים להקליט"); renderHistory() }).catch(()=>{}), 300);
-  await newPart(); old.stop();
+  await newPart(); old.stop(); trLines = []; $("trText").textContent = ""; saveNotesSoon();
 }
 function stop(){
   if (!rec) return;
   clearInterval(partTimer); clearInterval(watchT); $("alarm").hidden = true; alarmOn = false; document.title = "הקלטת הרצאה";
   stopping = true; $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
-    clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf); closePip(); sidePanel(false);
+    clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf); closePip(); sidePanel(false); setSide(false);
     [micStream, screenStream].forEach(s => s && s.getTracks().forEach(t=>t.stop()));
     try{ wake && wake.release() }catch(e){} try{ mixCtx.close() }catch(e){}
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
     finish(sid).catch(() => { show("vIdle"); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
   };
-  rec.stop();
+  sttStop(); saveNotesNow().catch(()=>{}).then(() => rec.stop());
 }
 
 /* ---------- saving ---------- */
@@ -952,7 +1097,7 @@ async function cleanFolder(){
   if (!dir || !dirOk) return;
   const limit = Date.now() - KEEP_DAYS*864e5;
   for await (const [name, h] of dir.entries()) {
-    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב) \d{4}-\d\d-\d\d/.test(name)) continue;
+    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב|סיכום) \d{4}-\d\d-\d\d/.test(name)) continue;
     try { const f = await h.getFile(); if (f.lastModified < limit) await dir.removeEntry(name) } catch(e){}
   }
 }
@@ -989,6 +1134,13 @@ async function finish(id, silent){
       "",
       ...sess.stars.map((t,i) => { const at = typeof t === "object" ? t.at : t, note = typeof t === "object" && t.note ? `  –  ${t.note}` : ""; return `⭐ ${i+1}  –  ${fmt(at)}${note}` }), ""
     ].join("\n");
+    await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
+  }
+  if ((sess.summary && sess.summary.trim()) || (sess.transcript && sess.transcript.length)) {
+    const n = `סיכום ${stamp}${tag}.txt`;
+    const txt = "\ufeff" + [`סיכום ההרצאה – ${stamp}${tag}`, "(נכתב בזמן ההרצאה מתוך התמלול האוטומטי, ונערך ידנית)", "",
+      (sess.summary || "").trim() || "(אין נקודות)", "", SUM_SPLIT,
+      ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.text}`), ""].join("\n");
     await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
   const slides = await bySid("slides",id);
