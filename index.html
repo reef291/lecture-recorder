@@ -69,6 +69,16 @@ input[type=text],input[type=url]{width:100%;font:inherit;border:1px solid var(--
 .day{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .dayhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
 .dayhead b{font-size:1.05rem}
+details.day>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+details.day>summary::-webkit-details-marker{display:none}
+details.day>summary b::before{content:"◀ ";font-size:.8rem;color:var(--muted)}
+details.day[open]>summary b::before{content:"▼ "}
+.rec{border-top:1px solid var(--line);padding-top:9px;display:flex;flex-direction:column;gap:7px}
+.rec .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rec .top b{font-size:1rem}
+.btn.del{color:var(--rec);border-color:#f1c3bf;background:#fff}
+.btn.del:hover{background:#fde7e5}
+.dayfoot{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}
 .meta{color:var(--muted);font-size:.85rem}
 .sent{color:var(--go);font-size:.85rem;font-weight:600}
 audio{width:100%;height:36px}
@@ -112,6 +122,7 @@ audio{width:100%;height:36px}
       <li><span>🎓</span><div><b>הכנה למבחן</b><small>למטה יש בקשות מוכנות: מבחן תרגול, כרטיסיות, סיכום כל הקורס ומה הכי סביר שיישאל.</small></div></li>
       <li><span>📅</span><div><b>מספר יום וסיכום שעות</b><small>כל הקלטה מקבלת "יום 1", "יום 2"… בשם, ורואים כמה שעות הוקלטו וכמה רגעים סומנו.</small></div></li>
       <li><span>🔌</span><div><b>אזהרות לפני שמתחילים</b><small>אם המחשב לא מחובר לחשמל או שנגמר המקום.</small></div></li>
+      <li><span>🗂</span><div><b>רשימת הקלטות מסודרת, עם מחיקה</b><small>כל יום נפתח ונסגר בלחיצה, וכל הקלטה מופיעה פעם אחת עם הכפתורים שלה. "🗑 מחק" מוחק הקלטה (או יום שלם) אחרי אישור.</small></div></li>
       <li><span>🛟</span><div><b>הקלטה בטוחה יותר</b><small>נשמר כל 5 שניות, קובץ חדש כל 3 שעות (כדי ש-NotebookLM יקבל אותו), ונשמר גם בלי תיקייה. כשפותחים מהאייקון בשולחן העבודה, המחשב לא נרדם.</small></div></li>
     </ul>
     <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
@@ -317,65 +328,89 @@ $("pickFolder").onclick = e => act(e.currentTarget, async () => {
   await loadFolder(); $("histCard").classList.add("flash"); return dirOk;
 }, "התיקייה נבחרה – מעכשיו הכול נשמר בה", "התיקייה לא נבחרה. לחץ שוב ובחר תיקייה");
 
-/* ---------- history (read from the folder itself) ---------- */
-let blobUrls = [];
+/* ---------- history: one card per day, one block per recording ---------- */
+let blobUrls = [], openDays = null;
+const NAME_RE = /^(הרצאה|שקפים|חשוב) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
+const sizeTxt = b => b<1048576 ? Math.max(1,Math.round(b/1024))+"KB" : (b/1048576).toFixed(0)+"MB";
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e }
+async function collectFiles(){
+  const out = [];
+  for (const f of await getAll("files").catch(()=>[])) {
+    const m = f.name.match(NAME_RE); if (!m) continue;
+    out.push({src:"app", name:f.name, type:m[1], day:m[2], time:m[3]+":"+m[4], key:m[2]+" "+m[3]+m[4]+(m[5]||""), blob:f.blob, at:f.at,
+      del:()=>req("files","readwrite",st=>st.delete(f.name))});
+  }
+  if (dir && dirOk) {
+    for await (const [name, h] of dir.entries()) {
+      const m = h.kind==="file" && name.match(NAME_RE); if (!m) continue;
+      const file = await h.getFile();
+      out.push({src:"dir", name, type:m[1], day:m[2], time:m[3]+":"+m[4], key:m[2]+" "+m[3]+m[4]+(m[5]||""), blob:file, at:file.lastModified,
+        del:()=>dir.removeEntry(name)});
+    }
+  }
+  return out;
+}
+async function removeFiles(list, what, btn){
+  const where = list.some(f=>f.src==="dir") ? "הקבצים יימחקו מהתיקייה במחשב ולא יעברו לסל המחזור." : "הקבצים יימחקו מהדף.";
+  if (!confirm(`למחוק ${what}?\n${where}\nאי אפשר לשחזר אותם אחר כך.\n\nאם עוד לא העלית ל-NotebookLM, כדאי להעלות קודם.`)) return;
+  let bad = 0;
+  for (const f of list) { try { await f.del() } catch(e){ bad++ } }
+  if (bad) toast(`${bad} קבצים לא נמחקו. אולי הם פתוחים בתוכנה אחרת`, true); else toast("🗑 נמחק");
+  renderHistory();
+}
 async function renderHistory(){
   const box = $("hist"); box.textContent = "";
   blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [];
-  const kept = (await getAll("files").catch(()=>[])).sort((a,b)=>b.name.localeCompare(a.name));
-  if (!dir || kept.length) {
-    if (!kept.length) { box.innerHTML = '<div class="empty">עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.</div>'; return }
-    if (dir) { const n=document.createElement("p"); n.className="hint"; n.textContent="הקלטות ששמורות כאן בדף (כשאין גישה לתיקייה):"; box.appendChild(n) }
-    const days={}; for (const f of kept) (days[f.day] ||= []).push(f);
-    for (const k of Object.keys(days).sort().reverse()){
-      const el=document.createElement("div"); el.className="day";
-      const head=document.createElement("div"); head.className="dayhead";
-      const t=document.createElement("b"); t.textContent=heDate(k);
-      const left=Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...days[k].map(f=>f.at)))/864e5));
-      const m=document.createElement("span"); m.className="meta"; m.textContent=[dayLabel(k), `יימחק בעוד ${left} ימים`].filter(Boolean).join(" · ");
-      head.append(t,m); el.appendChild(head);
-      for (const f of days[k]) fileRow(f, el);
-      const cp=document.createElement("button"); cp.className="btn small"; cp.type="button"; cp.textContent="📋 העתק בקשת סיכום ליום הזה"; cp.onclick=()=>copyText(dailyPrompt(k), cp); el.appendChild(cp);
-      box.appendChild(el);
-    }
-    if (!dir) return;
+  if (dir && !dirOk) {
+    const b=el("button","btn",'הצג את ההקלטות שבתיקייה'); b.type="button";
+    b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b);
   }
-  if (!dir) { box.innerHTML = '<div class="empty">ההקלטות יופיעו כאן אחרי שתבחר תיקייה.</div>'; return }
-  if (!dirOk) {
-    const b=document.createElement("button"); b.className="btn"; b.type="button"; b.textContent="הצג את ההקלטות שלי";
-    b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b); return;
-  }
-  const days = {};
-  for await (const [name, h] of dir.entries()) {
-    const m = h.kind==="file" && name.match(/^(הרצאה|שקפים|חשוב) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)/); if (!m) continue;
-    const f = await h.getFile(); (days[m[2]] ||= []).push({type:m[1], time:m[3]+":"+m[4], name, file:f});
-  }
+  const files = await collectFiles();
+  if (!files.length) { if (!(dir && !dirOk)) box.appendChild(el("div","empty","עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.")); return }
+  const days = {}; for (const f of files) ((days[f.day] ||= {})[f.key] ||= []).push(f);
   const keys = Object.keys(days).sort().reverse();
-  if (!keys.length) { box.innerHTML = '<div class="empty">עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.</div>'; return }
-  const sent = ls.get("sent",{});
+  if (!openDays) openDays = new Set([keys[0]]);
+  const sent = ls.get("sent",{}), nb = currentNb();
   for (const k of keys){
-    const items = days[k].sort((a,b)=>a.name.localeCompare(b.name));
-    const el = document.createElement("div"); el.className="day";
-    const head = document.createElement("div"); head.className="dayhead";
-    const t = document.createElement("b"); t.textContent = heDate(k);
-    const left = Math.max(0, KEEP_DAYS - Math.floor((Date.now()-Math.min(...items.map(i=>i.file.lastModified)))/864e5));
-    const meta = document.createElement("span"); meta.className="meta";
-    meta.textContent = [dayLabel(k), `${(items.reduce((s,i)=>s+i.file.size,0)/1048576).toFixed(0)}MB`, `יימחק בעוד ${left} ימים`].filter(Boolean).join(" · ");
-    head.append(t, meta); el.appendChild(head);
-    if (sent[k]) { const s=document.createElement("span"); s.className="sent"; s.textContent = "✔ נפתח במחברת: " + sent[k]; el.appendChild(s) }
-    for (const it of items){
-      const url = URL.createObjectURL(it.file); blobUrls.push(url);
-      if (it.type==="הרצאה") { const a=document.createElement("audio"); a.controls=true; a.preload="none"; a.src=url; el.appendChild(a) }
-      const row=document.createElement("div"); row.className="row";
-      const n=document.createElement("span"); n.className="meta"; n.textContent = it.name; n.style.flex="1";
-      const open=document.createElement("a"); open.className="btn small"; open.href=url; open.target="_blank"; open.textContent = it.type==="שקפים" ? "פתח שקפים" : it.type==="חשוב" ? "⭐ רגעים חשובים" : "פתח";
-      row.append(n, open); el.appendChild(row);
+    const recs = days[k], all = Object.values(recs).flat();
+    const card = el("details","day"); card.open = openDays.has(k);
+    card.ontoggle = () => { card.open ? openDays.add(k) : openDays.delete(k) };
+    const sum = el("summary"); const t = el("b", null, heDate(k));
+    const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
+    const nRec = Object.keys(recs).length;
+    sum.append(t, el("span","meta",[dayLabel(k), nRec===1?"הקלטה אחת":`${nRec} הקלטות`, sizeTxt(all.reduce((a,f)=>a+f.blob.size,0)), `יימחק לבד בעוד ${left} ימים`].filter(Boolean).join(" · ")));
+    card.appendChild(sum);
+    if (sent[k]) card.appendChild(el("span","sent","✔ נפתח במחברת: " + sent[k]));
+    for (const rk of Object.keys(recs).sort()){
+      const list = recs[rk], audio = list.find(f=>f.type==="הרצאה"), stars = list.find(f=>f.type==="חשוב"), slides = list.find(f=>f.type==="שקפים");
+      const rec = el("div","rec"), top = el("div","top");
+      top.append(el("b", null, `🎙 הרצאה מ-${list[0].time}`), el("span","meta", audio ? sizeTxt(audio.blob.size) : "אין קובץ קול"));
+      rec.appendChild(top);
+      const row = el("div","row");
+      if (audio) {
+        const play = el("button","btn small","▶ השמע"); play.type="button";
+        play.onclick = () => { const url=URL.createObjectURL(audio.blob); blobUrls.push(url); const a=el("audio"); a.controls=true; a.src=url; play.replaceWith(a); a.play().catch(()=>{}) };
+        row.appendChild(play);
+      }
+      const dl = f => { if (f.src==="dir" && !PHONE) return null;
+        if (PHONE) { const b=el("button","btn small primary","📤 שתף ל-NotebookLM"); b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
+        const b=el("button","btn small primary","⬇ הורד"); b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
+      const d = dl(list[0]); if (d) row.appendChild(d);
+      for (const [f, label] of [[stars,"⭐ רגעים חשובים"], [slides,"🖼 שקפים"]]) if (f) {
+        const b=el("button","btn small",label); b.type="button";
+        b.onclick=()=>{ const url=URL.createObjectURL(f.blob); blobUrls.push(url); window.open(url,"_blank") }; row.appendChild(b);
+      }
+      const x = el("button","btn small del","🗑 מחק"); x.type="button"; x.title = list.map(f=>f.name).join("\n");
+      x.onclick = () => removeFiles(list, `ההקלטה מ-${list[0].time}`, x); row.appendChild(x);
+      rec.appendChild(row); card.appendChild(rec);
     }
-    const go=document.createElement("button"); go.className="btn small primary"; go.type="button";
-    const nb = currentNb(); go.textContent = nb ? `📒 פתח את "${nb.name}" + התיקייה` : "חבר מחברת כדי להעלות";
-    go.onclick = async () => { if (nb) { await copyRaw(dailyPrompt(k)); } openNotebook(k) }; el.appendChild(go);
-    const cp=document.createElement("button"); cp.className="btn small"; cp.type="button"; cp.textContent="📋 העתק בקשת סיכום ליום הזה"; cp.onclick=()=>copyText(dailyPrompt(k), cp); el.appendChild(cp);
-    box.appendChild(el);
+    const foot = el("div","dayfoot");
+    if (dir) { const go=el("button","btn small primary", nb ? `📒 פתח את "${nb.name}" + התיקייה` : "חבר מחברת כדי להעלות"); go.type="button";
+      go.onclick = async () => { if (nb) await copyRaw(dailyPrompt(k)); openNotebook(k) }; foot.appendChild(go) }
+    const cp=el("button","btn small","📋 העתק בקשת סיכום"); cp.type="button"; cp.onclick=()=>copyText(dailyPrompt(k), cp); foot.appendChild(cp);
+    if (nRec > 1) { const xd=el("button","btn small del","🗑 מחק את כל היום"); xd.type="button"; xd.onclick=()=>removeFiles(all, `כל ההקלטות של ${heDate(k)}`, xd); foot.appendChild(xd) }
+    card.appendChild(foot);
+    box.appendChild(card);
   }
 }
 
@@ -492,7 +527,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30";
+const VERSION = "2026-11-30b";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
