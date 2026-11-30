@@ -399,12 +399,31 @@ details.day>summary{padding:10px 14px}
 .dthumb span{position:absolute;bottom:2px;inset-inline-start:4px;font-size:.7rem;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px}
 .dthumb.on{border-color:#ffd54a}
 .dthumb.on img{opacity:1}
+/* ===== pages (sheets): one clear structure ===== */
+.card.sheet{padding:24px 24px 22px;gap:14px}
+.card.sheet h2{font-size:1.25rem;padding-inline-end:40px}
+.card.sheet .lead{margin:0;color:#3d4c47;font-size:.98rem;line-height:1.6}
+.sheetsec{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#fcfbf8}
+.sheetsec h3{margin:0;font-size:1rem;font-weight:700}
+.sheetsec h3 .hint{font-weight:400;font-size:.85rem}
+.feat{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.feat li{display:flex;gap:10px;align-items:flex-start;font-size:.93rem;line-height:1.55}
+.feat li svg.i{flex:none;width:20px;height:20px;margin-top:2px;color:var(--go)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:st}
+.steps li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.93rem;line-height:1.55;counter-increment:st}
+.steps li::before{content:counter(st);flex:none;width:24px;height:24px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem}
+.steps li div{flex:1;min-width:200px}
+.keyrow{flex-wrap:nowrap}
+.keyrow input{flex:1;min-width:0;direction:ltr;text-align:left}
+#nbName{direction:rtl;text-align:right}
+.hint.small{font-size:.8rem;margin:0}
+#aiSetup summary{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 28</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 29</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -566,62 +585,77 @@ details.day>summary{padding:10px 14px}
 
   <!-- Notebook -->
   <section class="card sheet" id="aiCard" hidden>
-    <div class="sechead"><h2><i data-i="ai"></i> סיכום עם AI (Gemini)</h2><span class="chip" id="aiState">לא מחובר</span></div>
-    <div class="aiwhy">
-      <b>למה צריך את זה?</b>
-      <div><i data-i="rec"></i> <b>הקלטה</b> – עובדת תמיד, גם בלי Gemini.</div>
-      <div><i data-i="monitor"></i> <b>תמלול וסיכום של קול המחשב</b> (זום, אוזניות) – רק עם Gemini. התמלול החינמי של Chrome שומע רק מיקרופון.</div>
-      <div><i data-i="ai"></i> <b>עם Gemini</b> – תמלול מדויק יותר, "מרצה"/"אחר", כותרות לכל נושא, וסיכום מלא בסוף.</div>
+    <div class="sechead"><h2><i data-i="ai"></i> תמלול וסיכום עם Gemini</h2><span class="chip" id="aiState">לא מחובר</span></div>
+    <p class="lead" id="aiHint"></p>
+
+    <div class="sheetsec">
+      <h3>מה זה נותן</h3>
+      <ul class="feat">
+        <li><i data-i="rec"></i><div><b>ההקלטה עובדת גם בלי זה.</b> Gemini מוסיף תמלול וסיכום.</div></li>
+        <li><i data-i="monitor"></i><div><b>תמלול של קול המחשב</b>, למשל זום או סרטון. התמלול החינמי של Chrome שומע רק את המיקרופון.</div></li>
+        <li><i data-i="mic"></i><div><b>מי מדבר:</b> מרצה או תלמיד, ושאלות ותשובות מסומנות בצבע.</div></li>
+        <li><i data-i="doc"></i><div><b>סיכום מסודר</b> עם כותרת לכל נושא, וסיכום מלא של ההרצאה בסוף.</div></li>
+      </ul>
     </div>
-    <p class="hint" id="aiHint">עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.</p>
-    <details id="aiSetup"><summary style="cursor:pointer;font-weight:600">איך מחברים (2 דקות, בחינם)</summary>
-      <ol class="howto" style="margin-top:8px">
-        <li>לוחצים <a class="btn small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">פתח את Google AI Studio</a> ונכנסים עם חשבון Google.</li>
-        <li>לוחצים <b>Create API key</b> (אם שואלים על פרויקט – בוחרים את מה שמוצע).</li>
-        <li>מעתיקים את המפתח (מתחיל ב-<b>AIza</b>) ומדביקים כאן:</li>
+
+    <div class="sheetsec" id="aiSetupBox">
+      <h3>איך מחברים <span class="hint">(בערך 2 דקות, בחינם)</span></h3>
+      <ol class="steps">
+        <li><div>נכנסים ל-Google AI Studio עם חשבון Google.</div><a class="btn small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">פתח את AI Studio</a></li>
+        <li><div>לוחצים <b>Create API key</b>. אם שואלים על פרויקט, בוחרים את מה שמוצע.</div></li>
+        <li><div>מעתיקים את המפתח, מדביקים כאן ולוחצים <b>Enter</b>.</div></li>
       </ol>
-      <div class="row"><input type="text" id="aiKey" placeholder="AIza..." autocomplete="off" style="flex:1;direction:ltr"><button class="btn primary" id="aiSave" type="button">שמור ובדוק</button></div>
-      <p class="hint" style="font-size:.82rem">המפתח נשמר רק במחשב הזה. בגרסה החינמית Google רשאית להשתמש בטקסט כדי לשפר את המודלים שלה.</p>
-    </details>
-    <p class="aimsg" id="aiMsg" hidden></p>
-    <button class="btn small" id="aiRemove" type="button" hidden>נתק את המפתח</button>
+      <details id="aiSetup" open><summary hidden></summary>
+        <div class="row keyrow"><input type="text" id="aiKey" placeholder="הדבק כאן את המפתח" autocomplete="off"><button class="btn primary" id="aiSave" type="button">חבר</button></div>
+      </details>
+      <p class="aimsg" id="aiMsg" hidden></p>
+      <p class="hint small">המפתח נשמר רק במחשב הזה. בגרסה החינמית Google רשאית להשתמש בטקסט כדי לשפר את המודלים שלה.</p>
+    </div>
+
+    <div class="sheetsec" id="aiOnBox" hidden>
+      <h3>מחובר</h3>
+      <p class="hint" id="aiOnText"></p>
+      <button class="btn small" id="aiRemove" type="button">נתק את המפתח</button>
+    </div>
   </section>
 
   <section class="card sheet" id="nbCard" hidden>
     <div class="stephead"><span class="badge" id="nbBadge" hidden>2</span><h2><i data-i="notebook"></i> המחברת שלי ב-NotebookLM</h2></div>
+    <p class="lead">לשם מעלים את ההקלטות והסיכומים, ושם שואלים שאלות על החומר ומתכוננים למבחן.</p>
     <div id="nbList" class="hist"></div>
     <button class="btn" id="nbAddToggle" type="button">＋ חבר מחברת</button>
-    <div id="nbAdd" hidden class="card" style="padding:14px;background:#fafcfb">
-      <ol class="howto">
-        <li>לוחצים <a class="btn small" href="https://notebooklm.google.com" target="_blank" rel="noopener">פתח את NotebookLM</a></li>
-        <li>נכנסים למחברת של הקורס. אם אין עדיין, לוחצים <b>יצירת מחברת חדשה</b>.</li>
-        <li>מעתיקים את הכתובת של המחברת: לוחצים <kbd>Ctrl</kbd>+<kbd>L</kbd> ואז <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
-        <li>חוזרים לכאן ומדביקים בשדה למטה (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+    <div id="nbAdd" hidden class="sheetsec">
+      <h3>איך מחברים מחברת</h3>
+      <ol class="steps">
+        <li><div>פותחים את NotebookLM ונכנסים למחברת של הקורס. אם אין עדיין, יוצרים מחברת חדשה.</div><a class="btn small" href="https://notebooklm.google.com" target="_blank" rel="noopener">פתח את NotebookLM</a></li>
+        <li><div>מעתיקים את הכתובת של המחברת: <kbd>Ctrl</kbd>+<kbd>L</kbd> ואז <kbd>Ctrl</kbd>+<kbd>C</kbd>.</div></li>
+        <li><div>מדביקים כאן, נותנים שם קצר ולוחצים <b>שמור</b>.</div></li>
       </ol>
-      <input type="url" id="nbUrl" placeholder="הדבק כאן: https://notebook.google.com/notebook/...">
-      <input type="text" id="nbName" placeholder="שם קצר למחברת, למשל: הקורס שלי">
-      <button class="btn primary" id="nbSave" type="button">שמור מחברת</button>
+      <input type="url" id="nbUrl" placeholder="הכתובת של המחברת (https://notebooklm.google.com/…)">
+      <div class="row keyrow"><input type="text" id="nbName" placeholder="שם קצר, למשל: הקורס שלי"><button class="btn primary" id="nbSave" type="button">שמור</button></div>
     </div>
   </section>
 
   <!-- Exam prep -->
   <section class="card sheet" id="examCard" hidden>
     <h2><i data-i="exam"></i> הכנה למבחן</h2>
-    <p class="hint">מעתיקים בקשה ומדביקים בצ'אט של NotebookLM.</p>
+    <p class="lead">בקשות מוכנות ל-NotebookLM. פותחים בקשה, מעתיקים אותה ומדביקים בצ'אט של המחברת. הכי טוב אחרי שכל ימי הקורס כבר שם.</p>
     <div id="examList" class="hist"></div>
   </section>
 
   <!-- Action log -->
   <section class="card sheet" id="trashCard" hidden>
     <h2><i data-i="trash"></i> פח</h2>
-    <p class="hint">מה שנמחק נשאר כאן 14 ימים ואז נמחק לבד.</p>
+    <p class="lead">הקלטות שמחקת נשארות כאן 14 ימים. אפשר להחזיר אותן ברשימה, ואחרי 14 ימים הן נמחקות לבד.</p>
     <div id="trashList" class="hist"></div>
     <button class="btn" id="trashEmpty" type="button" hidden>רוקן את הפח</button>
   </section>
 
   <section class="card sheet" id="logCard" hidden>
+    <h2><i data-i="log"></i> יומן פעולות</h2>
+    <p class="lead">כל מה שקרה במקליט, כולל תקלות. אם משהו לא עובד, כאן רואים מה קרה ומתי.</p>
     <details open>
-      <summary style="cursor:pointer;font-weight:600"><i data-i="log"></i> יומן פעולות</summary>
+      <summary hidden></summary>
       <ul id="logList" class="files" style="list-style:none;padding:0;margin-top:10px;display:grid;gap:4px;font-size:.9rem"></ul>
     </details>
   </section>
@@ -700,7 +734,7 @@ async function act(btn, fn, okMsg, badMsg){
   try { const r = await fn(); if (r===false) throw 0; mark(btn, true, "✓ " + (okMsg||"בוצע")); if (okMsg) toast("✓ " + okMsg); return r }
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
-function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":(t||"").startsWith("✓")?" ok":""); m.textContent=t||"" }
+function say(t, bad){ if (t && bad) try { logAction(t, true) } catch(e){} const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":(t||"").startsWith("✓")?" ok":""); m.textContent=t||"" }
 function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
@@ -1450,11 +1484,12 @@ function renderSrcNote(){   // what this choice records and transcribes, in one 
   const b = $("srcAi"); if (b) b.onclick = () => { openSheet("aiCard"); $("aiSetup").open = true; setTimeout(() => $("aiKey").focus(), 50) };
 }
 function renderAi(){
-  const k = gemKey();
+  const k = gemKey(), m = (ls.get("gemModel", "") || "").replace("models/", "");
   aiState(k ? "מחובר ✓" : "לא מחובר", !!k); setTimeout(renderSrcNote, 0);
-  $("aiRemove").hidden = !k; $("aiSetup").open = false; $("aiKey").value = "";
-  $("aiHint").textContent = k ? "בזמן ההקלטה ה-AI עובר על התמלול כל 4 דקות וכותב נקודות מנוסחות בצד. אחרי ההקלטה: ב\"📝 סיכום – קרא וערוך\" יש כפתור לסיכום מלא ומסודר של כל ההרצאה."
-                              : "עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.";
+  $("aiSetupBox").hidden = !!k; $("aiOnBox").hidden = !k; $("aiKey").value = "";
+  $("aiHint").textContent = k ? "Gemini מחובר. בזמן ההקלטה הוא מתמלל ומסכם בצד, ואחרי ההקלטה אפשר לבקש ממנו סיכום מלא."
+                              : "חיבור חד-פעמי של מפתח חינמי מ-Google מוסיף תמלול מדויק וסיכום אוטומטי של ההרצאה.";
+  $("aiOnText").textContent = `התמלול הראשון מגיע דקה אחרי שמתחילים להקליט, ואחר כך כל שתי דקות.${m ? " המודל שנבחר: " + m + "." : ""} אם Google עמוסים, המקליט עובר לבד למודל אחר.`;
 }
 $("aiSave").onclick = e => act(e.currentTarget, async () => {
   aiMsgShow("בודק את המפתח…", false);
@@ -1466,7 +1501,7 @@ $("aiSave").onclick = e => act(e.currentTarget, async () => {
       renderAi(); aiMsgShow("✓ המפתח נשמר. כרגע Google עמוסים, אז ייתכן שהתמלול הראשון יתעכב קצת – הוא ינסה שוב לבד.", false); logAction("Gemini עמוס, המפתח נשמר"); return true }
     ls.set("gemKey", old); ls.set("gemModel", ""); const why = err.detail || (err.message === "net" ? "אין חיבור לאינטרנט או ש-Google חסם את הבקשה" : err.message); aiMsgShow(`לא התחבר: ${why}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
 }, "✓ Gemini מחובר", "החיבור נכשל");
-$("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); renderAi(); toast("המפתח נמחק מהמחשב") };
+$("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); aiMsgShow("", false); renderAi(); toast("המפתח נמחק מהמחשב") };
 
 let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
 /* Gemini listens to the recorded sound itself (computer sound, microphone or both), every 4 minutes.
@@ -1506,7 +1541,7 @@ async function aiAudioChunk(final){
 כולל שאלות של תלמידים, תשובות של המרצה, דיונים בין המרצה לכיתה, הערות מהקהל ודיבור שקט או רחוק מהמיקרופון.
 תקן רק מילות מילוי (אה, כאילו) וגמגומים. אל תסכם ואל תקצר את התמלול. שים סימן שאלה בסוף כל שאלה.
 לכל משפט:
-  "who": "מרצה" – הדובר המרכזי שמלמד; "תלמיד" – מישהו מהכיתה או מהקהל; "אחר" – כל קול אחר.
+  "who": "מרצה" – הדובר המרכזי שמלמד; "תלמיד" – מישהו מהכיתה; "אחר" – כל קול אחר (למשל דמויות בסרטון שמוקרן בכיתה).
   "kind": "שאלה" – אם זו שאלה; "תשובה" – אם זו תשובה לשאלה שנשאלה ממש לפני; אחרת "".
 
 חלק ב – כותרת קצרה (2–5 מילים) לנושא של הקטע.
@@ -1526,7 +1561,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
     sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /תלמיד|סטודנט|קהל/.test(x.who || "") ? "תלמיד" : x.who ? "אחר" : "", kind: x.kind || "", text: String(x.text || "").trim()})).filter(x => x.text);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
-      const qa = /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who); trLines.push({at, text: x.text, who: x.who, qa}); addTrRow(at, x.text, x.who, false, qa); qaToSummary(qa, x.text) });
+      const qa = /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who); trLines.push({at, text: x.text, who: x.who, qa}); addTrRow(at, x.text, x.who, false, qa); qaToSummary(qa, x.text, x.who) });
     const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
     if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt("🤖 Gemini · מתמלל כל 4 דקות", false); saveNotesSoon();
@@ -1723,7 +1758,8 @@ function qaClass(text, who){   // a question; then the next one or two sentences
   if (qaLeft > 0 && Date.now() < qaUntil && who !== "אחר") { qaLeft--; return "a" }
   return "";
 }
-function qaToSummary(cls, text){   // a question and its answer also go into the live summary
+function qaToSummary(cls, text, who){   // a question and its answer also go into the live summary (not dialogue from a video in class)
+  if (who === "אחר" || text.split(/\s+/).length < 4) return;
   if (cls === "q") appendSummary("❓ " + text);
   else if (cls === "a") appendSummary("💡 " + text);
 }
@@ -2082,14 +2118,14 @@ async function start(){
         pcAudio = true; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
         at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
       } else if (src !== "mic" && !pcAudio) {
-        if (src === "pc") { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null; try{ mixCtx.close() }catch(e){} mark($("startBtn"), false);
-          return say('לא נקלט קול מהמחשב, אז ההקלטה לא התחילה. בחלון השיתוף של Chrome בוחרים בלשונית "כל המסך" (Entire screen) – לא חלון ולא כרטיסייה – ומסמנים למטה "שתף גם את האודיו של המערכת" (Also share system audio).', true) }
-        say('לא סומן "שתף גם את האודיו של המערכת", אז מקליטים רק מהמיקרופון.');
+        if (src === "pc" && !$("optScreen").checked) { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null }
+        recSrc = "mic";   // no computer sound came through: record from the microphone, so nothing is lost
+        say('קול המחשב לא הגיע, אז ההקלטה ממשיכה מהמיקרופון. בפעם הבאה: בחלון השיתוף בוחרים "כל המסך" ומסמנים "שתף גם את האודיו של המערכת".', true);
       }
     } catch(e){
       screenStream = null;
-      if (src === "pc") { try{ mixCtx.close() }catch(e2){} mark($("startBtn"), false); return say('לא נבחר מסך לשיתוף, אז ההקלטה לא התחילה. לוחצים שוב "התחל" ובוחרים "כל המסך".', true) }
-      say("לא נבחר מסך לשיתוף, אז מקליטים רק מהמיקרופון.");
+      recSrc = src === "pc" ? "mic" : recSrc;
+      say("לא נבחר מסך לשיתוף, אז ההקלטה ממשיכה מהמיקרופון בלבד.", true);
     }
   }
   if (src !== "pc" || !pcAudio) try { await connectMic() } catch(e){
