@@ -371,12 +371,29 @@ details.day>summary{padding:10px 14px}
 .tl .w.cur{background:#ffe39a;border-radius:4px}
 .ib.on{background:var(--go);color:#fff;border-color:var(--go)}
 @media (max-width:760px){.detail{grid-template-columns:1fr}}
+/* the presentation next to the recording */
+.deck{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;outline:none;background:#10241f;border-radius:14px;padding:10px}
+.deck .stage{display:flex;justify-content:center;background:#0b1a16;border-radius:10px;overflow:hidden}
+.deck .stage img{max-width:100%;max-height:52vh;display:block;cursor:zoom-in}
+.dbar{display:flex;align-items:center;gap:8px;color:#e6efec}
+.dbar .dcap{flex:1;text-align:center;font-size:.88rem;font-weight:600}
+.dbar .ib{background:#1d3a33;border-color:#2b4d45;color:#fff}
+.ib.flip svg{transform:scaleX(-1)}
+.deck .row .btn{background:#1d3a33;border-color:#2b4d45;color:#e6efec}
+.deck .row .btn.primary{background:var(--go);border-color:var(--go);color:#fff}
+.deck .row .btn.on{background:#e7f4ef;color:var(--go);border-color:#e7f4ef}
+.dstrip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.dthumb{flex:none;width:96px;border:2px solid transparent;border-radius:8px;padding:0;background:#0b1a16;cursor:pointer;position:relative;overflow:hidden}
+.dthumb img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;opacity:.75}
+.dthumb span{position:absolute;bottom:2px;inset-inline-start:4px;font-size:.7rem;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px}
+.dthumb.on{border-color:#ffd54a}
+.dthumb.on img{opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 22</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 23</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -781,7 +798,7 @@ async function folderChipClick(e){
 
 /* ---------- history: one card per day, one block per recording ---------- */
 let blobUrls = [], openDays = null;
-const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום|סרטון) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
+const NAME_RE = /^(הרצאה|שקפים|חשוב|סיכום|סרטון|תצוגה) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
 const fmtDur = ms => { if (ms < 60000) return `${Math.max(1,Math.round(ms/1000))} שנ׳`; const m = Math.round(ms/60000); return m < 60 ? `${m} דק׳` : `${Math.floor(m/60)}:${pad(m%60)} שע׳` };
 function realDur(blob){   // reads the true length of a recording (fragmented m4a reports "Infinity" until asked to seek to the end)
   return new Promise(res => {
@@ -850,6 +867,9 @@ async function collectFiles(){
       del:()=>req("files","readwrite",st=>st.put(Object.assign({}, f, {trash: Date.now()})))});
   }
   if (dir && dirOk) {
+    try { const sub = await dir.getDirectoryHandle("נתונים");
+      for await (const [name, h] of sub.entries()) { const m = h.kind === "file" && name.match(NAME_RE); if (!m) continue; const file = await h.getFile();
+        out.push({src:"dir", name, type:m[1], day:m[2], time:m[3]+":"+m[4], key:m[2]+" "+m[3]+m[4]+(m[5]||""), blob:file, at:file.lastModified, del:() => sub.removeEntry(name)}) } } catch(e){}
     for await (const [name, h] of dir.entries()) {
       const m = h.kind==="file" && name.match(NAME_RE); if (!m) continue;
       const file = await h.getFile();
@@ -995,7 +1015,7 @@ async function renderHistory(){
     const durs = ls.get("durs", {});
     const recKeys = Object.keys(recs).sort().reverse();                 // newest recording first
     recKeys.forEach((rk, idx) => {
-      const list = recs[rk], audio = list.find(f=>f.type==="הרצאה"), stars = list.find(f=>f.type==="חשוב"), slides = list.find(f=>f.type==="שקפים"), summ = list.find(f=>f.type==="סיכום");
+      const list = recs[rk], audio = list.find(f=>f.type==="הרצאה"), stars = list.find(f=>f.type==="חשוב"), slides = list.find(f=>f.type==="שקפים"), summ = list.find(f=>f.type==="סיכום"), view = list.find(f=>f.type==="תצוגה");
       const latest = k === keys[0] && idx === 0;
       const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top");
       let ms = audio ? durs[audio.name] : null, approx = false;
@@ -1054,18 +1074,49 @@ async function renderHistory(){
         if (PHONE) { const b=el("button","ib go"); b.innerHTML = icon("share"); b.dataset.tip = "שתף ל-NotebookLM"; b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
         const b=el("button","ib"); b.innerHTML = icon("download"); b.dataset.tip = "הורד את הקבצים"; b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
-      if (summ) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = "הסיכום – קרא, ערוך וסכם עם AI"; b.type = "button"; b.onclick = () => openDoc(b); row.appendChild(b) }
+      if (summ || view) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = view ? "פתח את ההרצאה: השקפים, הסיכום והתמלול – זזים יחד עם ההקלטה" : "הסיכום והתמלול, ליד ההקלטה"; b.type = "button"; b.onclick = () => openDoc(b); row.appendChild(b) }
       let detail = null;
       const openDoc = async btn => {
         if (detail) { detail.hidden = !detail.hidden; btn.classList.toggle("on", !detail.hidden); return }
         btn.classList.add("on");
-        const full = await summ.blob.text(), cut = full.indexOf(SUM_SPLIT);
+        const full = summ ? await summ.blob.text() : "", cut = full.indexOf(SUM_SPLIT);
         const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
         const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
         const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|אחר):\s*)?(.*)$/)).filter(Boolean)
           .map(m => ({at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", text: m[5]}));
         if (audio) mkPlayer();
         detail = el("div","detail");
+        // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
+        let deck = [], follow = true, shown = -1, slideBox = null;
+        if (view) { try { deck = (JSON.parse(await view.blob.text()).slides || []).sort((a, b) => a.at - b.at) } catch(e){} }
+        if (deck.length) {
+          slideBox = el("div","deck");
+          const stage = el("div","stage"), img = el("img"), cap = el("div","dcap");
+          const prev = el("button","ib"), next = el("button","ib"), fol = el("button","btn small"), here = el("button","btn small primary");
+          [prev, next, fol, here].forEach(b => b.type = "button");
+          prev.innerHTML = icon("back"); prev.dataset.tip = "השקף הקודם (חץ ימינה)"; next.innerHTML = icon("back"); next.classList.add("flip"); next.dataset.tip = "השקף הבא (חץ שמאלה)";
+          here.innerHTML = icon("play") + " נגן מהשקף הזה"; here.dataset.tip = "ההקלטה קופצת לרגע שבו השקף הוצג";
+          const strip = el("div","dstrip");
+          const thumbs = deck.map((d, i) => { const t = el("button","dthumb"); t.type = "button"; const im = el("img"); im.src = d.img; im.alt = ""; t.append(im, el("span", null, String(i+1)));
+            t.onclick = () => { setFollow(true); playAt(d.at/1000) }; strip.appendChild(t); return t });
+          const setFollow = v => { follow = v; fol.innerHTML = v ? icon("check") + " השקף זז עם ההקלטה" : icon("play") + " חזור לעקוב אחרי ההקלטה"; fol.classList.toggle("on", v) };
+          const show2 = i => { if (i < 0 || i >= deck.length || i === shown) return; shown = i; img.src = deck[i].img;
+            cap.textContent = `שקף ${i+1} מתוך ${deck.length}  ·  הוצג בדקה ${fmt(deck[i].at)} של ההקלטה`;
+            thumbs.forEach((t, k) => t.classList.toggle("on", k === i)); thumbs[i].scrollIntoView({block: "nearest", inline: "center", behavior: "smooth"}) };
+          prev.onclick = () => { setFollow(false); show2(Math.max(0, shown - 1)) };
+          next.onclick = () => { setFollow(false); show2(Math.min(deck.length - 1, shown + 1)) };
+          fol.onclick = () => { setFollow(!follow); if (follow && player) slideAt(player.currentTime*1000) };
+          here.onclick = () => { setFollow(true); playAt(deck[Math.max(0, shown)].at/1000) };
+          img.onclick = () => { const o = el("div","bigslide"); const i2 = el("img"); i2.src = img.src; o.appendChild(i2); o.onclick = () => o.remove(); document.body.appendChild(o) };
+          const bar = el("div","dbar"); bar.append(prev, cap, next);
+          const bar2 = el("div","row"); bar2.style.justifyContent = "center"; bar2.append(here, fol);
+          stage.append(img); slideBox.append(stage, bar, bar2, strip);
+          slideBox.tabIndex = 0;
+          slideBox.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { e.preventDefault(); next.click() } if (e.key === "ArrowRight") { e.preventDefault(); prev.click() } });
+          setFollow(true); show2(0);
+          var slideAt = t => { let i = 0; for (let k = 0; k < deck.length; k++) { if (deck[k].at <= t + 500) i = k; else break } show2(i) };
+          detail.appendChild(slideBox);
+        }
         // left: the summary, editable
         const colS = el("div","dcol"), hs = el("div","dhead"); hs.innerHTML = `${icon("doc")} <b>הסיכום</b>`;
         const doc = el("div","sumdoc small"); doc.contentEditable = "true"; doc.spellcheck = false; sumSet(body, doc);
@@ -1100,7 +1151,7 @@ async function renderHistory(){
           r.append(...words); r._w = words; r.onclick = () => { if (audio) playAt(l.at/1000) }; tbox.appendChild(r); return r;
         });
         colT.append(ht, tbox);
-        detail.append(colS, colT);
+        if (summ) detail.append(colS, colT);
         rec.appendChild(detail);
         // follow the sound: the sentence being said, and the words already said in it
         const stars2 = [...doc.querySelectorAll("p.st")].map(p => { const m = p.textContent.match(/(\d\d):(\d\d):(\d\d)\s*[–-]\s*(\d\d):(\d\d):(\d\d)/); return m ? {p, a: ((+m[1])*3600+(+m[2])*60+(+m[3]))*1000, b: ((+m[4])*3600+(+m[5])*60+(+m[6]))*1000 + 4000} : null }).filter(Boolean);
@@ -1114,16 +1165,17 @@ async function renderHistory(){
           if (i >= 0) { const end = lines[i+1] ? lines[i+1].at : lines[i].at + 6000, p = Math.min(1, Math.max(0, (t - lines[i].at) / Math.max(800, end - lines[i].at)));
             const n = rows[i]._w.length, k = Math.floor(p * n); rows[i]._w.forEach((w, j) => w.className = "w" + (j < k ? " said" : j === k ? " cur" : "")) }
           for (const s3 of stars2) s3.p.classList.toggle("now", t >= s3.a && t <= s3.b);
+          if (deck.length && follow) slideAt(t);
         };
         if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync) }
       };
       for (const cl of list.filter(f => f.type === "סרטון")) {
         const b = el("button","ib"); b.type = "button"; b.innerHTML = icon("film"); b.dataset.tip = "סרטון מתוך ההרצאה (" + ((cl.name.match(/- (\d\d)-(\d\d)-(\d\d)\./) || []).slice(1).join(":") || "") + ")";
-        b.onclick = () => { const url = URL.createObjectURL(cl.blob); blobUrls.push(url); window.open(url, "_blank") }; row.appendChild(b);
+        b.onclick = () => openNamed(cl.blob, cl.name); row.appendChild(b);
       }
       for (const [f, label] of [[slides,"slides"]]) if (f) {
         const b=el("button","ib"); b.innerHTML = icon(label); b.type="button"; b.dataset.tip = "פתח את השקפים";
-        b.onclick=()=>{ const url=URL.createObjectURL(f.blob); blobUrls.push(url); window.open(url,"_blank") }; row.appendChild(b);
+        b.onclick=()=>openNamed(f.blob, f.name); row.appendChild(b);
       }
       const x = el("button","ib del"); x.innerHTML = icon("trash"); x.type="button"; x.dataset.tip = "מחק את ההקלטה";
       x.onclick = () => removeFiles(list, `ההקלטה מ-${list[0].time}`, x); row.appendChild(x);
@@ -1690,15 +1742,16 @@ async function saveSlide(sig){
     const key = await add("slides",{sid, at, w, h, blob});
     savedSigs.push({g: sig, ink: inkMask(sig)}); slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
     addThumb(blob, at, key, sig);
-    lastSaved = {key, sid, at, idx: savedSigs.length - 1, thumb: $("strip").firstElementChild, savedAt: Date.now()};
+    lastSaved = {key, sid, at, idx: savedSigs.length - 1, thumb: $("strip").firstElementChild, savedAt: Date.now() - 6000};
     return true;
   } finally { snapBusy = false }
 }
-async function refreshLastSlide(sig){   // same slide, something was added or marked on it: keep only the newest version
+async function refreshLastSlide(sig, newAt){   // same slide, something was added or marked on it: keep only the newest version
   if (!lastSaved || lastSaved.sid !== sid) return false;
   snapBusy = true;
   try {
     const {w, h, blob} = await grabSlide();
+    if (newAt != null) lastSaved.at = newAt;   // a quick flip: the slide that stayed is the one shown from now
     await req("slides","readwrite",st=>st.put({sid, at: lastSaved.at, w, h, blob}, lastSaved.key));
     savedSigs[lastSaved.idx] = {g: sig, ink: inkMask(sig)};
     const img = lastSaved.thumb && lastSaved.thumb.querySelector("img");
@@ -1779,7 +1832,7 @@ async function captureSlide(force){
     toast("⏸ יותר מדי שינויים במסך – השמירה האוטומטית של שקפים בהפסקה ל-3 דקות", true); return false;
   }
   // the lecturer flips quickly (under 20 seconds on a slide): keep only where they stopped
-  if (lastSaved && lastSaved.sid === sid && !lastSaved.marked && Date.now() - lastSaved.savedAt < 20000) { await refreshLastSlide(sig); lastSaved.savedAt = Date.now(); return false }
+  if (lastSaved && lastSaved.sid === sid && !lastSaved.marked && Date.now() - 6000 - lastSaved.savedAt < 15000) { await refreshLastSlide(sig, Date.now() - 6000 - partStart); lastSaved.savedAt = Date.now() - 6000; return false }
   autoTimes.push(Date.now());
   return saveSlide(sig);
 }
@@ -2010,6 +2063,28 @@ function stop(){
 }
 
 /* ---------- saving ---------- */
+async function slidesPack(slides){
+  const toUrl = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b) });
+  const list = []; for (const x of slides) list.push({at: x.at, w: x.w, h: x.h, img: await toUrl(x.blob)});
+  return new Blob([JSON.stringify({v: 1, slides: list})], {type: "application/json"});
+}
+async function writeData(name, blob){   // helper files go to a "נתונים" folder inside the recordings folder, so the folder stays clean
+  if (dir && await grant()) {
+    try { const sub = await dir.getDirectoryHandle("נתונים", {create: true}); const fh = await sub.getFileHandle(name, {create: true}); const w = await fh.createWritable(); await w.write(blob); await w.close(); return "folder" } catch(e){}
+  }
+  await keepFile(name, (name.match(/\d{4}-\d\d-\d\d/) || [dayOf(Date.now())])[0], blob); return "app";
+}
+function openNamed(blob, name){
+  const url = URL.createObjectURL(blob); blobUrls.push(url);
+  const w = window.open("", "_blank"); if (!w) { window.open(url, "_blank"); return }
+  const nice = name.replace(/\.(pdf|webm|txt|m4a)$/i, "");
+  const kind = /\.webm$/i.test(name) ? `<video src="${url}" controls autoplay style="width:100%;height:100%;background:#000"></video>` : `<iframe src="${url}" style="border:0;width:100%;height:100%"></iframe>`;
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(nice)}</title>
+    <style>html,body{margin:0;height:100%;font-family:Segoe UI,Arial,sans-serif;background:#f5f2ec}header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0d6b58;color:#fff}
+    header b{flex:1;font-size:15px}a{color:#0d6b58;background:#fff;border-radius:8px;padding:5px 12px;text-decoration:none;font-weight:600;font-size:14px}main{height:calc(100% - 44px)}</style></head>
+    <body><header><b>${esc(nice)}</b><a href="${url}" download="${esc(name)}">הורד</a></header><main>${kind}</main></body></html>`);
+  w.document.close();
+}
 async function writeOut(name, blob){
   if (dir && await grant()) {
     try { const fh = await dir.getFileHandle(name,{create:true}); const w = await fh.createWritable(); await w.write(blob); await w.close(); return "folder" }
@@ -2060,6 +2135,7 @@ async function slidesPdf(slides, stars = [], transcript = []){
     if (!doc) doc = new jsPDF({orientation:o, unit:"px", format:[W, c.height]}); else doc.addPage([W, c.height], o);
     doc.addImage(url, "JPEG", 0, 0, W, c.height);
   }
+  try { doc.setProperties({title: "Slides " + (slides[0] ? new Date().toISOString().slice(0, 10) : "")}) } catch(e){}
   return doc.output("blob");
 }
 async function finish(id, silent){
@@ -2108,6 +2184,7 @@ async function finish(id, silent){
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
     if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await out(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
     else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await out(n, s.blob); made.push(n); count++ }
+    try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides)) } catch(e){}   // for the slide viewer next to the recording
   }
   await wipe(id); await cleanFolder(); await cleanKept();
   if (silent) return;
