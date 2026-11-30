@@ -17,6 +17,25 @@ h1{margin:0;font-size:1.7rem} h2{margin:0;font-size:1.15rem}
 .sub{margin:0;color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .center{align-items:center;text-align:center}
+body.wide .wrap{max-width:1080px}
+#vRec.side{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;text-align:center}
+#vRec .recMain{display:flex;flex-direction:column;align-items:center;gap:12px}
+@media (max-width:820px){#vRec.side{grid-template-columns:1fr}}
+.slides{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:start;position:sticky;top:12px}
+.slides h3{margin:0;font-size:1rem}
+.live{position:relative;border-radius:10px;overflow:hidden;background:#111;aspect-ratio:16/9}
+.live video{width:100%;height:100%;object-fit:contain;display:block}
+.live span{position:absolute;top:6px;inset-inline-start:6px;background:rgba(0,0,0,.6);color:#fff;font-size:.78rem;padding:2px 8px;border-radius:20px}
+.live.saved{box-shadow:0 0 0 3px var(--go)}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:46vh;overflow:auto}
+.thumb{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:zoom-in;background:#fff;position:relative}
+.thumb .tx{position:absolute;top:4px;inset-inline-end:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:.8rem;cursor:pointer;line-height:1}
+.thumb .tx:hover{background:var(--rec)}
+.thumb img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.thumb small{display:block;font-size:.75rem;color:var(--muted);padding:2px 6px}
+.thumb.new{box-shadow:0 0 0 3px var(--go);animation:pop .4s ease}
+.bigslide{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+.bigslide img{max-width:94vw;max-height:90vh;border-radius:8px}
 .big{width:190px;height:190px;border-radius:50%;border:0;color:#fff;font:700 1.5rem "Segoe UI",Arial;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
 .big small{font-weight:400;font-size:.95rem;opacity:.9}
 .big.start{background:var(--go)} .big.stop{background:var(--rec)}
@@ -131,6 +150,8 @@ audio{width:100%;height:36px}
       <li><span>🔌</span><div><b>אזהרות לפני שמתחילים</b><small>אם המחשב לא מחובר לחשמל או שנגמר המקום.</small></div></li>
       <li><span>🗂</span><div><b>רשימת הקלטות מסודרת, עם מחיקה</b><small>כל יום נפתח ונסגר בלחיצה, וכל הקלטה מופיעה פעם אחת עם הכפתורים שלה. "🗑 מחק" מוחק הקלטה (או יום שלם) אחרי אישור.</small></div></li>
       <li><span>📆</span><div><b>ההקלטות נשמרות שבועיים</b><small>במקום 3 ימים. אחרי 14 ימים הן נמחקות לבד, או קודם עם "🗑 מחק".</small></div></li>
+      <li><span>📌</span><div><b>כפתור "חשוב" צף</b><small>כשמתחילים להקליט נפתח חלון קטן שנשאר מעל כל החלונות (גם מעל זום ו-PowerPoint). סוגרים אותו ב-X, ואפשר לפתוח שוב מהמסך הראשי.</small></div></li>
+      <li><span>🖼</span><div><b>רואים את השקפים בזמן אמת</b><small>כשמצלמים את המסך, בצד רואים מה מוצג עכשיו ואת השקפים שנשמרו. שקף נשמר רק אחרי שנשאר על המסך כמה שניות, ולא נשמר פעמיים. וידאו של אנשים בזום לא נשמר. ✕ מוחק שקף מיותר, ויש כפתור "שמור את השקף הזה עכשיו".</small></div></li>
       <li><span>🛟</span><div><b>הקלטה בטוחה יותר</b><small>נשמר כל 5 שניות, קובץ חדש כל 3 שעות (כדי ש-NotebookLM יקבל אותו), ונשמר גם בלי תיקייה. כשפותחים מהאייקון בשולחן העבודה, המחשב לא נרדם.</small></div></li>
     </ul>
     <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
@@ -160,6 +181,7 @@ audio{width:100%;height:36px}
 
   <!-- Recording -->
   <section class="card center" id="vRec" hidden>
+   <div class="recMain">
     <div class="state"><span class="dot"></span>מקליט</div>
     <div class="clock" id="clock">00:00:00</div>
     <div class="meter"><i id="level"></i></div>
@@ -169,7 +191,16 @@ audio{width:100%;height:36px}
     <p class="hint" id="starInfo">אפשר גם ללחוץ על מקש <b>רווח</b>. הרגעים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.</p>
     <div class="notebox" id="noteBox" hidden><input type="text" id="starNote" maxlength="80" placeholder="מה היה חשוב? מילה או שתיים (לא חובה)"><button class="btn small primary" id="noteSave" type="button">שמור</button></div>
     <button class="big stop" id="stopBtn" type="button">■ סיים<small>את היום</small></button>
+    <button class="btn small" id="pipBtn" type="button" hidden>📌 כפתור "חשוב" צף מעל כל החלונות</button>
     <p class="hint" id="recTip">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל כמה שניות, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
+   </div>
+   <aside class="slides" id="slidePanel" hidden>
+    <h3>🖼 שקפים</h3>
+    <div class="live" id="liveBox"><video id="liveVid" muted playsinline></video><span id="liveTag">עכשיו על המסך</span></div>
+    <button class="btn small" id="snapBtn" type="button">📸 שמור את השקף הזה עכשיו</button>
+    <p class="hint" id="slideHint">שקף חדש נשמר לבד כשהמסך מתחלף. לחיצה על שקף מגדילה אותו.</p>
+    <div class="strip" id="strip"></div>
+   </aside>
   </section>
 
   <!-- Saving -->
@@ -267,7 +298,7 @@ async function act(btn, fn, okMsg, badMsg){
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
 function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":""); m.textContent=t||"" }
-function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy; $("examCard").hidden = busy; $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy; $("examCard").hidden = busy; if (busy) $("whatsNew").hidden = true; $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
 const dbp = new Promise((res, rej) => {
@@ -538,7 +569,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30c";
+const VERSION = "2026-11-30d";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -556,23 +587,140 @@ async function connectMic(){
   };
 }
 function meter(){ const buf=new Uint8Array(analyser.fftSize); const loop=()=>{ analyser.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); $("level").style.width=Math.min(100,m/0.6)+"%"; raf=requestAnimationFrame(loop) }; loop() }
-function watchSlides(){
-  videoEl = document.createElement("video"); videoEl.muted = true; videoEl.srcObject = screenStream; videoEl.play();
-  const small = document.createElement("canvas"); small.width=48; small.height=27; const sctx = small.getContext("2d",{willReadFrequently:true});
-  slideTimer = setInterval(async () => {
-    if (!videoEl.videoWidth) return;
-    sctx.drawImage(videoEl,0,0,48,27); const px = sctx.getImageData(0,0,48,27).data;
-    let diff = 0; if (lastThumb) for (let i=0;i<px.length;i+=4) diff += Math.abs(px[i]-lastThumb[i])+Math.abs(px[i+1]-lastThumb[i+1])+Math.abs(px[i+2]-lastThumb[i+2]);
-    if (lastThumb && diff/(48*27*3) <= 12) return;
-    lastThumb = px;
+let thumbUrls = [], snapBusy = false, savedSigs = [], prevSig = null, stableN = 0, stableHist = [];
+function sidePanel(on){
+  $("slidePanel").hidden = !on; $("vRec").classList.toggle("side", on); document.body.classList.toggle("wide", on);
+  if (!on) { thumbUrls.forEach(u=>URL.revokeObjectURL(u)); thumbUrls = []; $("strip").textContent = ""; $("liveVid").srcObject = null }
+}
+function addThumb(blob, at, key, sig){
+  const url = URL.createObjectURL(blob); thumbUrls.push(url);
+  const b = document.createElement("div"); b.className = "thumb new";
+  const img = document.createElement("img"); img.src = url; img.alt = `שקף ${slideN}`;
+  const t = document.createElement("small"); t.textContent = `שקף ${slideN} · ${fmt(at)}`;
+  const x = document.createElement("button"); x.type = "button"; x.className = "tx"; x.textContent = "✕"; x.title = "מחק את השקף הזה";
+  x.onclick = async ev => { ev.stopPropagation();
+    try { await req("slides","readwrite",st=>st.delete(key)) } catch(e){ return toast("השקף לא נמחק", true) }
+    b.remove(); slideN = Math.max(0, slideN-1); $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
+    toast("🗑 השקף נמחק – לא יישמר שוב"); };   // its signature stays in savedSigs, so the same screen is not saved again
+  img.onclick = () => { const o = document.createElement("div"); o.className = "bigslide"; const i = document.createElement("img"); i.src = url; o.appendChild(i); o.onclick = () => o.remove(); document.body.appendChild(o) };
+  b.append(img, t, x);
+  $("strip").querySelectorAll(".thumb.new").forEach(e => e.classList.remove("new"));
+  $("strip").prepend(b);
+  const lb = $("liveBox"); lb.classList.add("saved"); $("liveTag").textContent = "✓ נשמר עכשיו"; clearTimeout(lb._t);
+  lb._t = setTimeout(() => { lb.classList.remove("saved"); $("liveTag").textContent = "עכשיו על המסך" }, 2500);
+}
+/* A slide is saved only when (1) the screen has stood still for a few seconds, so moving video such as
+   people on Zoom is skipped, and (2) it differs from every slide already saved, so nothing is saved twice.
+   Small moving areas (a video tile in the corner, the mouse) are tolerated, because the screen is compared
+   in 16x9 blocks and only the share of blocks that changed counts. */
+const SW = 128, SH = 72, BW = SW/4, BH = SH/4, NB = BW*BH;
+function sigOf(){
+  const g = sigOf.g ||= (() => { const c = document.createElement("canvas"); c.width=SW; c.height=SH; return c.getContext("2d",{willReadFrequently:true}) })();
+  g.drawImage(videoEl,0,0,SW,SH); const px = g.getImageData(0,0,SW,SH).data, out = new Uint8Array(SW*SH);
+  for (let i=0;i<out.length;i++) out[i] = (px[i*4]*3 + px[i*4+1]*6 + px[i*4+2]) / 10;
+  return out;
+}
+function blocks(A, B, thr){   // which 4x4 blocks differ between two screens
+  const out = new Uint8Array(NB);
+  for (let j=0;j<BH;j++) for (let i=0;i<BW;i++){
+    let d = 0; for (let y=j*4;y<j*4+4;y++) for (let x=i*4;x<i*4+4;x++) d += Math.abs(A[y*SW+x]-B[y*SW+x]);
+    if (d/16 > thr) out[j*BW+i] = 1;
+  }
+  return out;
+}
+function flatness(A){   // slides have plain backgrounds and text; camera pictures do not
+  let f = 0, t = 0; for (let y=0;y<SH;y++) for (let x=1;x<SW;x++){ t++; if (Math.abs(A[y*SW+x]-A[y*SW+x-1]) <= 2) f++ } return f/t;
+}
+async function saveSlide(sig){
+  snapBusy = true;
+  try {
     const w = Math.min(1600, videoEl.videoWidth), h = Math.round(videoEl.videoHeight*w/videoEl.videoWidth);
     const c = document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(videoEl,0,0,w,h);
     const blob = await new Promise(r=>c.toBlob(r,"image/jpeg",0.7));
-    await add("slides",{sid, at: Date.now()-startedAt, w, h, blob});
-    slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`;
-  }, 4000);
-  screenStream.getVideoTracks()[0].onended = () => { clearInterval(slideTimer); $("slideCount").textContent = `שיתוף המסך הופסק (${slideN} שקפים נשמרו). הקול ממשיך להיות מוקלט.` };
+    const at = Date.now()-startedAt;
+    const key = await add("slides",{sid, at, w, h, blob});
+    savedSigs.push(sig); slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
+    addThumb(blob, at, key, sig); return true;
+  } finally { snapBusy = false }
 }
+async function captureSlide(force){
+  if (!videoEl || !videoEl.videoWidth || snapBusy) return false;
+  const sig = sigOf();
+  if (force) return saveSlide(sig);
+  const step = prevSig ? blocks(sig, prevSig, 6) : null; prevSig = sig;
+  const still = step && step.reduce((a,v)=>a+v,0)/NB < 0.08;     // a small video tile or the mouse may move
+  stableN = still ? stableN + 1 : 0;
+  if (!still) { stableHist = [sig]; return false }
+  stableHist.push(sig); if (stableHist.length > 6) stableHist.shift();
+  if (stableN < 3) return false;                                  // wait until it has stood still ~6 seconds
+  const cnt = new Uint8Array(NB);                                  // how often each block changed while the screen stood still
+  for (let k=1;k<stableHist.length;k++) { const d = blocks(stableHist[k], stableHist[k-1], 3); for (let i=0;i<NB;i++) cnt[i] += d[i] }
+  if (flatness(sig) < 0.35) return false;                         // looks like a camera picture, not a slide
+  const same = o => {
+    const d = blocks(sig, o, 6), left = [];
+    for (let i=0;i<NB;i++) if (d[i] && cnt[i] < 2) left.push(i);  // ignore blocks that keep changing (video tile, mouse)
+    if (left.length <= 3) return true;
+    let x0=BW, x1=0, y0=BH, y1=0, moved=0;
+    for (const i of left) { const x=i%BW, y=(i/BW)|0; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); if (cnt[i]) moved++ }
+    return moved*2 >= left.length && (x1-x0+1) <= BW*0.3 && (y1-y0+1) <= BH*0.35;   // only one small square differs and it moves: a slow video tile
+  };
+  if (savedSigs.some(same)) return false;                         // already saved this one
+  return saveSlide(sig);
+}
+function watchSlides(){
+  videoEl = document.createElement("video"); videoEl.muted = true; videoEl.srcObject = screenStream; videoEl.play();
+  const lv = $("liveVid"); lv.srcObject = screenStream; lv.play().catch(()=>{});
+  savedSigs = []; prevSig = null; stableN = 0; stableHist = [];
+  sidePanel(true); $("snapBtn").hidden = false; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
+  slideTimer = setInterval(() => captureSlide(false), 2000);
+  screenStream.getVideoTracks()[0].onended = () => { clearInterval(slideTimer); $("snapBtn").hidden = true; $("liveTag").textContent = "שיתוף המסך הופסק";
+    $("slideHint").textContent = `שיתוף המסך הופסק. ${slideN} שקפים נשמרו, והקול ממשיך להיות מוקלט.`;
+    $("slideCount").textContent = `שיתוף המסך הופסק (${slideN} שקפים נשמרו). הקול ממשיך להיות מוקלט.` };
+}
+$("snapBtn").onclick = async e => { const b = e.currentTarget; (await captureSlide(true)) ? (mark(b, true, "✓ נשמר"), toast(`🖼 שקף ${slideN} נשמר`)) : mark(b, false) };
+
+/* ---------- floating "important" window that stays above other apps (Chrome on a computer) ---------- */
+let pipWin = null;
+const PIP_OK = !PHONE && "documentPictureInPicture" in window;
+async function openPip(){
+  if (!PIP_OK || !rec) return false;
+  if (pipWin && !pipWin.closed) { pipWin.focus(); return true }
+  try { pipWin = await documentPictureInPicture.requestWindow({width: 260, height: 170}) } catch(e) { pipWin = null; return false }
+  const d = pipWin.document; d.documentElement.lang = "he"; d.documentElement.dir = "rtl"; d.title = "חשוב!";
+  const st = d.createElement("style"); st.textContent = `
+    body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fffbe8;display:flex;flex-direction:column;gap:6px;padding:8px;height:100vh;box-sizing:border-box}
+    .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#555}
+    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d93025;margin-inline-end:5px;animation:p 1.2s infinite}
+    @keyframes p{50%{opacity:.3}}
+    #s{flex:1;border:2px solid #f2b705;background:#ffd54a;color:#4a3500;border-radius:12px;font:700 22px "Segoe UI",Arial;cursor:pointer;transition:transform .12s}
+    #s:active{transform:scale(.95)} #s.ok{background:#1d7a3e;border-color:#1d7a3e;color:#fff}
+    #n{display:none;gap:4px} #n input{flex:1;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;min-width:0}
+    #n button{font:inherit;font-size:13px;border:0;background:#0b6e4f;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
+    .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}`;
+  d.head.appendChild(st);
+  d.body.innerHTML = `<div class="top"><span><span class="dot"></span><b id="c">00:00:00</b></span><span id="k"></span></div>
+    <div class="bad" id="a"></div>
+    <button id="s" type="button">⭐ חשוב!</button>
+    <div id="n"><input id="v" maxlength="80" placeholder="מה היה חשוב? (לא חובה)"><button id="ok" type="button">שמור</button></div>`;
+  const q = id => d.getElementById(id);
+  const save = () => { $("starNote").value = q("v").value; q("n").style.display = "none"; saveNote() };
+  q("s").onclick = async () => { await star($("starBtn")); const b = q("s"); b.classList.add("ok"); b.textContent = "✓ סומן"; setTimeout(() => { b.classList.remove("ok"); b.textContent = "⭐ חשוב!" }, 1200);
+    q("v").value = ""; q("n").style.display = "flex"; };
+  q("ok").onclick = save;
+  q("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save() } });
+  d.addEventListener("keydown", e => { if (e.code === "Space" && d.activeElement !== q("v")) { e.preventDefault(); q("s").click() } });
+  pipWin.addEventListener("pagehide", () => { pipWin = null; $("pipBtn").textContent = '📌 כפתור "חשוב" צף מעל כל החלונות' });
+  $("pipBtn").textContent = "📌 הכפתור הצף פתוח (סוגרים אותו ב-X שלו)";
+  pipUpdate(); return true;
+}
+function pipUpdate(){
+  if (!pipWin || pipWin.closed) return; const d = pipWin.document;
+  const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
+  const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
+  const a = d.getElementById("a"); if (a) { const on = !$("alarm").hidden; a.style.display = on ? "block" : "none"; a.textContent = on ? "⚠ בעיה בהקלטה – בדוק את החלון הראשי" : "" }
+}
+function closePip(){ try { pipWin && pipWin.close() } catch(e){} pipWin = null }
+$("pipBtn").onclick = async e => { if (!(await openPip())) { mark(e.currentTarget, false); toast("החלון הצף לא נפתח. נסה שוב", true) } };
 async function start(){
   say("");
   if (!MIME) return say("הדפדפן הזה לא יודע להקליט. פתח את הדף ב-Chrome.", true);
@@ -595,9 +743,10 @@ async function start(){
   starTotal = 0; $("starInfo").textContent = "הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.";
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
-  if (screenStream) watchSlides();
+  sidePanel(false); if (screenStream) watchSlides();
+  $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
-  clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה" }, 1000);
+  clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
 }
 async function newPart(){
   const id = "s"+Date.now(); sid = id; partStart = Date.now(); lastChunk = Date.now();
@@ -636,7 +785,7 @@ async function star(btn){
   if (!ok) return mark(btn, false);
   $("starNote").value = ""; $("noteBox").hidden = false;
   starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון ב-${total}.`;
-  mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב (${total})`);
+  mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב (${total})`); pipUpdate();
 }
 let sessQ = Promise.resolve();
 const serial = fn => (sessQ = sessQ.then(fn, fn));   // one change to a recording's data at a time
@@ -658,7 +807,7 @@ function stop(){
   clearInterval(partTimer); clearInterval(watchT); $("alarm").hidden = true; alarmOn = false; document.title = "הקלטת הרצאה";
   stopping = true; $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
-    clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf);
+    clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf); closePip(); sidePanel(false);
     [micStream, screenStream].forEach(s => s && s.getTracks().forEach(t=>t.stop()));
     try{ wake && wake.release() }catch(e){} try{ mixCtx.close() }catch(e){}
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
