@@ -289,6 +289,13 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .card{box-shadow:0 1px 2px rgba(16,36,31,.04),0 4px 14px rgba(16,36,31,.05)}
 .daytot{font-weight:500;opacity:.9;font-size:.95rem}
 .trow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.easy{border-color:#bfe3d6;background:#f3fbf7}
+.easysteps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.easysteps li{display:flex;align-items:center;gap:8px;font-size:.93rem}
+.easysteps li b{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;background:#e7e2d8;color:var(--muted)}
+.easysteps li.ok b{background:var(--go);color:#fff} .easysteps li.now{font-weight:700} .easysteps li.now b{background:#1a5fb4;color:#fff}
+.easysteps li small{color:var(--muted);font-weight:400}
+#easyGo{font-size:1rem;padding:10px 18px;align-self:flex-start}
 .aimsg{margin:0;padding:8px 12px;border-radius:10px;background:var(--go-soft);color:var(--go);font-weight:600;font-size:.9rem}
 .aimsg.bad{background:#fde7e5;color:#a40000}
 .thumb.clip .cliph{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#10241f;color:#fff;font-size:.8rem}
@@ -537,7 +544,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 48</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 49</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -714,6 +721,14 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <section class="card sheet" id="aiCard" hidden>
     <div class="sechead"><h2><i data-i="ai"></i> תמלול וסיכום עם Gemini</h2><span class="chip" id="aiState">לא מחובר</span></div>
     <p class="lead" id="aiHint"></p>
+
+    <div class="sheetsec easy" id="easyBox">
+      <h3>חיבור מהיר <span class="hint">(פעם אחת, בערך דקה)</span></h3>
+      <p class="hint">כל אחד מתחבר עם החשבון שלו, וכל מה שנשמר ונשלח הוא שלו בלבד. שום דבר לא עובר דרכנו.</p>
+      <ul class="easysteps" id="easySteps"></ul>
+      <button class="btn primary" id="easyGo" type="button"></button>
+      <p class="hint small" id="easyHint"></p>
+    </div>
 
     <div class="sheetsec">
       <h3>מה זה נותן</h3>
@@ -1922,6 +1937,48 @@ $("driveConnect").onclick = async e => { const b = e.currentTarget;
   try { await gToken(true); ls.set("driveOn", true); mark(b, true, "✓ מחובר"); renderDrive(); renderReady();
     const files = (histFiles || []).filter(f => f.src); for (const f of files) driveQueue(f.name); driveFlush(false) }   // back up what is already here
   catch(err) { mark(b, false); toast("ההתחברות ל-Google לא הושלמה", true) } };
+/* quick connect: Google (Drive) → a Gemini key from the user's own AI Studio → optionally Groq.
+   The key is picked up by itself: when the user comes back to this tab the copied key is read from the clipboard (Chrome asks once), or pasted anywhere with Ctrl+V. */
+const KEY_RE = {gem: /^AIza[0-9A-Za-z_\-]{30,}$/, groq: /^gsk_[0-9A-Za-z]{30,}$/};
+let keyWait = "";   // "gem" / "groq" while waiting for the user to copy a key
+function easyNext(){ if (!driveOn() && gClientId()) return "google"; if (!gemKey()) return "gem"; if (!groqKey() && !ls.get("groqSkip", false)) return "groq"; return "" }
+function renderEasy(){
+  const box = $("easyBox"); if (!box) return;
+  const nx = easyNext(), em = ls.get("gEmail", "");
+  const st = [["google", "התחברות עם Google", "לגיבוי ההקלטות ל-Drive שלך", driveOn()], ["gem", "מפתח Gemini שלך", "לתמלול ולסיכום, בחינם על החשבון שלך", !!gemKey()], ["groq", "מפתח Groq (לא חובה)", "גיבוי כש-Gemini עמוס", !!groqKey()]].filter(x => x[0] !== "google" || gClientId());
+  $("easySteps").innerHTML = st.map((x, i) => `<li class="${x[3] ? "ok" : x[0] === nx ? "now" : ""}"><b>${x[3] ? "✓" : i + 1}</b><span>${x[1]} <small>– ${x[2]}</small></span></li>`).join("");
+  const go = $("easyGo"), h = $("easyHint");
+  box.hidden = !nx && !keyWait;
+  if (keyWait) { go.textContent = keyWait === "gem" ? "פתח שוב את AI Studio" : "פתח שוב את Groq";
+    h.innerHTML = keyWait === "gem" ? "בחלון שנפתח לוחצים <b>Create API key</b> ואז <b>Copy</b>, וחוזרים לכאן. המפתח יתחבר לבד (בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק – לוחצים <b>אפשר</b>). אפשר גם להדביק כאן עם Ctrl+V."
+      : "בחלון שנפתח נרשמים (אפשר עם Google), לוחצים <b>Create API Key</b> ואז <b>Copy</b>, וחוזרים לכאן. המפתח יתחבר לבד, או מדביקים עם Ctrl+V."; return }
+  go.textContent = nx === "google" ? "התחבר עם Google" : nx === "gem" ? "קבל מפתח Gemini" : "קבל מפתח Groq";
+  h.innerHTML = nx === "google" ? "נפתח חלון של Google. בוחרים חשבון ומאשרים. האפליקציה רואה רק את הקבצים שהיא עצמה מעלה."
+    : nx === "gem" ? `נפתח AI Studio${em ? " על החשבון " + esc(em) : ""}. המפתח שלך, המכסה שלך, ואפשר למחוק אותו שם בכל רגע.`
+    : 'לא חובה. <button type="button" class="linkbtn" id="groqSkip">דלג</button>';
+  const sk = $("groqSkip"); if (sk) sk.onclick = () => { ls.set("groqSkip", true); renderEasy() };
+}
+function openKeyPage(kind){
+  const em = ls.get("gEmail", "");
+  const url = kind === "gem" ? "https://aistudio.google.com/apikey" + (em ? "?authuser=" + encodeURIComponent(em) : "") : "https://console.groq.com/keys";
+  keyWait = kind; window.open(url, "_blank", "noopener"); renderEasy();
+}
+async function takeKey(t){   // a key from the clipboard or a paste: connect it with the existing check
+  t = String(t || "").trim(); const kind = KEY_RE.gem.test(t) ? "gem" : KEY_RE.groq.test(t) ? "groq" : ""; if (!kind) return false;
+  if (kind === "gem" && t === gemKey() || kind === "groq" && t === groqKey()) return false;
+  keyWait = ""; openSheet("aiCard");
+  if (kind === "gem") { $("aiKey").value = t; $("aiSave").click() } else { $("groqKey").value = t; $("groqSave").click() }
+  toast(kind === "gem" ? "🔑 קיבלתי את המפתח של Gemini – בודק…" : "🔑 קיבלתי את המפתח של Groq – בודק…"); renderEasy(); return true;
+}
+async function peekClipboard(){ if (!keyWait || !navigator.clipboard || !navigator.clipboard.readText) return;
+  try { await takeKey(await navigator.clipboard.readText()) } catch(e){} }
+window.addEventListener("focus", () => setTimeout(peekClipboard, 300));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(peekClipboard, 300) });
+document.addEventListener("paste", e => { const t = (e.clipboardData && e.clipboardData.getData("text")) || ""; if ((KEY_RE.gem.test(t.trim()) || KEY_RE.groq.test(t.trim())) && !/^(aiKey|groqKey)$/.test((e.target && e.target.id) || "")) { e.preventDefault(); takeKey(t) } });
+$("easyGo").onclick = e => { const nx = keyWait || easyNext();
+  if (nx === "google") return $("driveConnect").click();
+  if (nx === "gem" || nx === "groq") return openKeyPage(nx);
+};
 $("driveNow").onclick = () => { if (!ls.get("driveQueue", []).length) { toast("✓ הכול כבר מגובה ב-Drive"); return } driveFlush(true) };
 $("driveOff").onclick = () => { ls.set("driveOn", false); ls.set("gEmail", ""); gTok = null; renderDrive(); renderReady(); toast("הגיבוי ל-Drive הופסק. הקבצים שכבר עלו נשארים ב-Drive") };
 $("glossOn").onchange = e => ls.set("glossOn", e.target.checked);
@@ -3126,6 +3183,7 @@ function renderDrive(){
   const box = $("driveBox"); if (!box) return;
   box.hidden = !gClientId();
   const on = driveOn(), q = ls.get("driveQueue", []), last = ls.get("driveLast", 0);
+  setTimeout(renderEasy, 0);
   $("driveChip").textContent = on ? "מחובר ✓" : "לא מחובר"; $("driveChip").className = "chip" + (on ? " go" : "");
   $("driveConnect").hidden = on; $("driveOff").hidden = !on; $("driveNow").hidden = !on;
   $("driveState").textContent = !on ? "" : q.length ? `${q.length} קבצים מחכים לגיבוי. הם יעלו בסיום ההקלטה הבאה, או עכשיו בלחיצה על "גבה עכשיו".` : last ? `הכול מגובה. גיבוי אחרון: ${new Date(last).toLocaleString("he-IL", {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"})}` : "מחובר. כל הקלטה תגובה לבד בסיום.";
