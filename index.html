@@ -427,7 +427,6 @@ details.day>summary{padding:10px 14px}
 .keyrow input{flex:1;min-width:0;direction:ltr;text-align:left}
 #nbName{direction:rtl;text-align:right}
 .hint.small{font-size:.8rem;margin:0}
-#aiSetup summary{display:none}
 .anscard{position:relative;border:2px solid #9bbbe8;background:#f2f7ff;border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.55;animation:fresh 2s ease}
 .anscard .ansl{font-size:.75rem;font-weight:700;color:var(--muted);margin-top:2px}
 .anscard .ansq{color:#123d7a;font-weight:700;margin-bottom:6px;padding-inline-end:18px}
@@ -523,7 +522,13 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 .rd svg.i{width:14px;height:14px}
 .rd.ok{color:#0b6b4a;border-color:#bfe3d6;background:#f1faf6} .rd.warn{color:#8a5a00;border-color:#f0d08a;background:#fff8e6} .rd.bad{color:#a40000;border-color:#f3b7b2;background:#fdeceb}
 .winbtn{align-self:flex-start}
-.gloss summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.acc>summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;list-style:none}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::before{content:"‹";display:inline-block;transition:transform .15s;color:var(--muted);font-weight:400}
+.acc[open]>summary::before{transform:rotate(-90deg)}
+.acc>summary .hint{font-weight:400;font-size:.85rem}
+.acc>summary .chip{margin-inline-start:auto}
+.acc:not([open]){gap:0}
 #glossList{line-height:1.7}
 .hsec{font-size:.78rem;font-weight:800;color:var(--muted);padding:6px 8px 2px}
 .hq{color:#1a5fb4;font-weight:600;font-size:.92rem;line-height:1.45} .ha{color:#0b7a4b;font-size:.9rem;line-height:1.45}
@@ -545,7 +550,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 51</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 52</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -720,72 +725,51 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 
   <!-- Notebook -->
   <section class="card sheet" id="aiCard" hidden>
-    <div class="sechead"><h2><i data-i="ai"></i> תמלול וסיכום עם Gemini</h2><span class="chip" id="aiState">לא מחובר</span></div>
+    <div class="sechead"><h2><i data-i="ai"></i> חיבורים</h2></div>
     <p class="lead" id="aiHint"></p>
 
-    <div class="sheetsec easy" id="easyBox">
-      <h3>חיבור מהיר <span class="hint">(פעם אחת, בערך דקה)</span></h3>
-      <p class="hint">כל אחד מתחבר עם החשבון שלו, וכל מה שנשמר ונשלח הוא שלו בלבד. שום דבר לא עובר דרכנו.</p>
+    <details class="sheetsec acc" id="easyBox" open>
+      <summary>חיבור מהיר <span class="hint">פעם אחת, בערך דקה</span></summary>
       <ul class="easysteps" id="easySteps"></ul>
       <button class="btn primary" id="easyGo" type="button"></button>
       <p class="hint small" id="easyHint"></p>
-    </div>
+      <p class="hint small">כל אחד מתחבר עם החשבון שלו. המפתחות נשמרים אצלך ובקובץ ב-Drive שלך, ושום דבר לא עובר דרכנו.</p>
+    </details>
 
-    <div class="sheetsec">
-      <h3>מה זה נותן</h3>
-      <ul class="feat">
-        <li><i data-i="rec"></i><div><b>ההקלטה עובדת גם בלי זה.</b> Gemini מוסיף תמלול וסיכום.</div></li>
-        <li><i data-i="monitor"></i><div><b>תמלול של קול המחשב</b>, למשל זום או סרטון. התמלול החינמי של Chrome שומע רק את המיקרופון.</div></li>
-        <li><i data-i="mic"></i><div><b>מי מדבר:</b> מרצה או תלמיד, ושאלות ותשובות מסומנות בצבע.</div></li>
-        <li><i data-i="doc"></i><div><b>סיכום מסודר</b> עם כותרת לכל נושא, וסיכום מלא של ההרצאה בסוף.</div></li>
-      </ul>
-    </div>
-
-    <div class="sheetsec" id="aiSetupBox">
-      <h3>איך מחברים <span class="hint">(בערך 2 דקות, בחינם)</span></h3>
-      <ol class="steps">
-        <li><div>נכנסים ל-Google AI Studio עם חשבון Google.</div><a class="btn small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">פתח את AI Studio</a></li>
-        <li><div>לוחצים <b>Create API key</b>. אם שואלים על פרויקט, בוחרים את מה שמוצע.</div></li>
-        <li><div>מעתיקים את המפתח, מדביקים כאן ולוחצים <b>Enter</b>.</div></li>
-      </ol>
-      <details id="aiSetup" open><summary hidden></summary>
-        <div class="row keyrow"><input type="text" id="aiKey" placeholder="הדבק כאן את המפתח" autocomplete="off"><button class="btn primary" id="aiSave" type="button">חבר</button></div>
-      </details>
-      <p class="aimsg" id="aiMsg" hidden></p>
-      <p class="hint small">המפתח נשמר רק במחשב הזה. בגרסה החינמית Google רשאית להשתמש בטקסט כדי לשפר את המודלים שלה.</p>
-    </div>
-
-    <div class="sheetsec" id="aiOnBox" hidden>
-      <h3>מחובר</h3>
-      <p class="hint" id="aiOnText"></p>
-      <button class="btn small" id="aiRemove" type="button">נתק את המפתח</button>
-      <p class="hint small" id="aiUse"></p>
-    </div>
-
-    <div class="sheetsec" id="groqBox">
-      <h3>גיבוי חינמי <span class="hint">(לא חובה)</span> <span class="chip" id="groqState">לא מחובר</span></h3>
-      <p class="hint">כש-Gemini מגיע למכסה היומית או עמוס, שירות חינמי שני (Groq) ממשיך במקומו: תמלול מדויק בעברית (Whisper), תיקונים, שאלות ותשובות. יש לו מכסה נפרדת.</p>
-      <div id="groqSetup">
-        <ol class="steps">
-          <li><div>נכנסים ל-Groq ונרשמים בחינם (אפשר עם חשבון Google).</div><a class="btn small" href="https://console.groq.com/keys" target="_blank" rel="noopener">פתח את Groq</a></li>
-          <li><div>לוחצים <b>Create API Key</b>, מעתיקים, מדביקים כאן ולוחצים <b>Enter</b>.</div></li>
-        </ol>
-        <div class="row keyrow"><input type="text" id="groqKey" placeholder="הדבק כאן את המפתח של Groq" autocomplete="off"><button class="btn" id="groqSave" type="button">חבר גיבוי</button></div>
+    <details class="sheetsec acc" id="aiSetup">
+      <summary>Gemini <span class="hint">תמלול וסיכום</span><span class="chip" id="aiState">לא מחובר</span></summary>
+      <div id="aiSetupBox">
+        <div class="row keyrow"><input type="text" id="aiKey" placeholder="הדבק כאן מפתח Gemini" autocomplete="off"><button class="btn primary" id="aiSave" type="button">חבר</button></div>
+        <p class="hint small">אין מפתח? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">קבל אחד ב-AI Studio</a>, בחינם. בגרסה החינמית Google רשאית להשתמש בטקסט לשיפור המודלים.</p>
       </div>
-      <button class="btn small" id="groqRemove" type="button" hidden>נתק את הגיבוי</button>
+      <p class="aimsg" id="aiMsg" hidden></p>
+      <div id="aiOnBox" hidden>
+        <p class="hint" id="aiOnText"></p>
+        <p class="hint small" id="aiUse"></p>
+        <button class="btn small" id="aiRemove" type="button">נתק</button>
+      </div>
+    </details>
+
+    <details class="sheetsec acc" id="groqBox">
+      <summary>Groq <span class="hint">גיבוי כש-Gemini עמוס, לא חובה</span><span class="chip" id="groqState">לא מחובר</span></summary>
+      <div id="groqSetup">
+        <div class="row keyrow"><input type="text" id="groqKey" placeholder="הדבק כאן מפתח Groq" autocomplete="off"><button class="btn" id="groqSave" type="button">חבר</button></div>
+        <p class="hint small">אין מפתח? <a href="https://console.groq.com/keys" target="_blank" rel="noopener">קבל אחד ב-Groq</a>, בחינם.</p>
+      </div>
+      <button class="btn small" id="groqRemove" type="button" hidden>נתק</button>
       <p class="aimsg" id="groqMsg" hidden></p>
-    </div>
+    </details>
 
-    <div class="sheetsec" id="driveBox" hidden>
-      <h3>גיבוי ל-Google Drive <span class="chip" id="driveChip">לא מחובר</span></h3>
-      <p class="hint">כל הקלטה, סיכום, קובץ שאלות ושקפים עולים גם ל-Drive שלך, לתיקייה "הקלטות – שם הקורס". ככה שום דבר לא נמחק אחרי שבוע, ורואים הכול מכל מחשב ומהטלפון. האפליקציה רואה רק את הקבצים שהיא עצמה העלתה.</p>
-      <div class="row"><button class="btn primary" id="driveConnect" type="button">התחבר עם Google</button><button class="btn small" id="driveNow" type="button" hidden>גבה עכשיו</button><button class="btn small" id="driveOff" type="button" hidden>הפסק לגבות</button></div>
+    <details class="sheetsec acc" id="driveBox" hidden>
+      <summary>Google Drive <span class="hint">גיבוי הקבצים</span><span class="chip" id="driveChip">לא מחובר</span></summary>
+      <p class="hint small">כל הקלטה וסיכום עולים לתיקייה "הקלטות – שם הקורס" ב-Drive שלך. האפליקציה רואה רק את מה שהיא העלתה.</p>
+      <div class="row"><button class="btn primary" id="driveConnect" type="button">התחבר עם Google</button><button class="btn small" id="driveNow" type="button" hidden>גבה עכשיו</button><button class="btn small" id="driveOff" type="button" hidden>נתק</button></div>
       <p class="hint small" id="driveState"></p>
-    </div>
+    </details>
 
-    <details class="sheetsec gloss">
-      <summary>מילון מונחים של הקורס</summary>
-      <label class="hint"><input type="checkbox" id="glossOn"> ללמוד לבד מונחים מהתיקונים, ולשלוח אותם עם כל בקשה כדי שהתמלול יזהה אותם נכון</label>
+    <details class="sheetsec acc gloss">
+      <summary>מילון מונחים <span class="hint">לתמלול מדויק יותר</span></summary>
+      <label class="hint"><input type="checkbox" id="glossOn"> ללמוד מונחים מהתיקונים שלי ולשלוח אותם עם כל בקשה</label>
       <p class="hint small" id="glossList"></p>
       <button class="btn small" id="glossClear" type="button">נקה את המילון</button>
     </details>
@@ -1910,9 +1894,8 @@ function renderAi(){ keysSync();
   const k = gemKey(), m = (ls.get("gemModel", "") || "").replace("models/", "");
   aiState(k ? "מחובר ✓" : "לא מחובר", !!k); setTimeout(renderSrcNote, 0); setTimeout(renderGroq, 0);
   $("aiSetupBox").hidden = !!k; $("aiOnBox").hidden = !k; $("aiKey").value = "";
-  $("aiHint").textContent = k ? "Gemini מחובר. בזמן ההקלטה הוא מתמלל ומסכם בצד, ואחרי ההקלטה אפשר לבקש ממנו סיכום מלא."
-                              : "חיבור חד-פעמי של מפתח חינמי מ-Google מוסיף תמלול מדויק וסיכום אוטומטי של ההרצאה.";
-  $("aiOnText").textContent = `המילים מופיעות בלייב, תוך כדי דיבור. ברקע Gemini עובר על ההקלטה ומדייק את התמלול, מסמן מרצה ותלמיד ושאלות ותשובות, וכותב נקודות לסיכום.${m ? " המודל שנבחר: " + m + "." : ""} אם Google עמוסים, המקליט עובר לבד למודל אחר.`;
+  $("aiHint").textContent = k ? "הכול מוכן: כל הקלטה מתומללת ומסוכמת לבד." : "ההקלטה עובדת גם בלי זה. החיבור מוסיף תמלול מדויק, סימון מי מדבר וסיכום, בחינם.";
+  $("aiOnText").textContent = `מתמלל ומסכם בזמן ההקלטה.${m ? " מודל: " + m + "." : ""} כש-Google עמוסים הוא עובר לבד למודל אחר.`;
 }
 $("aiSave").onclick = e => act(e.currentTarget, async () => {
   aiMsgShow("בודק את המפתח…", false);
@@ -1970,7 +1953,7 @@ function openKeyPage(kind){
 async function takeKey(t){   // a key from the clipboard or a paste: connect it with the existing check
   t = String(t || "").trim(); const kind = KEY_RE.gem.test(t) ? "gem" : KEY_RE.groq.test(t) ? "groq" : ""; if (!kind) return false;
   if (kind === "gem" && t === gemKey() || kind === "groq" && t === groqKey()) return false;
-  keyWait = ""; openSheet("aiCard");
+  keyWait = ""; openSheet("aiCard"); $(kind === "gem" ? "aiSetup" : "groqBox").open = true;
   if (kind === "gem") { $("aiKey").value = t; $("aiSave").click() } else { $("groqKey").value = t; $("groqSave").click() }
   toast(kind === "gem" ? "🔑 קיבלתי את המפתח של Gemini – בודק…" : "🔑 קיבלתי את המפתח של Groq – בודק…"); renderEasy(); return true;
 }
