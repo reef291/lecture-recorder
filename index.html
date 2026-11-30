@@ -217,23 +217,61 @@ details.day[open]>summary{border-bottom:0}
 .starbtn{display:flex;gap:10px;align-items:baseline;border:0;background:none;padding:3px 2px;font:inherit;text-align:start;cursor:pointer;border-radius:8px;color:var(--ink)}
 .starbtn:hover{background:#fdf0cf}
 .starbtn span{font-variant-numeric:tabular-nums;font-weight:700;color:#8a6a00;min-width:130px;direction:ltr;text-align:end}
+/* ===== simple: icons + hover tips ===== */
+.brand{justify-content:space-between;flex-wrap:wrap}
+.brand h1{flex:1;font-size:1.5rem}
+.iconbar{display:flex;gap:6px;flex-wrap:wrap}
+.ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:1.15rem;display:inline-grid;place-items:center;cursor:pointer;padding:0;color:var(--ink);transition:transform .12s,background .2s,box-shadow .2s;flex:none}
+.ib:hover{background:var(--go-soft);border-color:#bfe3d6;box-shadow:0 2px 8px rgba(13,107,88,.15)}
+.ib:active{transform:scale(.93)}
+.ib.go{background:var(--go);border-color:var(--go);color:#fff}
+.ib.go:hover{background:#0c5e4e}
+.ib.del:hover{background:#fde7e5;border-color:#f1c3bf}
+.ib.on{background:#ffd54a;border-color:#f2b705}
+#tip{position:fixed;z-index:200;max-width:260px;background:#10241f;color:#fff;font-size:.82rem;line-height:1.45;padding:7px 10px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;text-align:start}
+#tip.on{opacity:1;transform:none}
+#sheetBg{position:fixed;inset:0;background:rgba(10,25,21,.45);z-index:70}
+.card.sheet{position:fixed;top:5vh;left:50%;transform:translateX(-50%);width:min(640px,94vw);max-height:90vh;overflow:auto;z-index:80;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.sheetx{position:absolute;top:12px;left:12px;width:34px;height:34px;font-size:.9rem}
+.pills{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:46px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:#fbfaf7;font-size:1.3rem;cursor:pointer;transition:all .15s}
+.pill input{position:absolute;opacity:0;pointer-events:none}
+.pill:has(input:checked){background:var(--go-soft);border-color:var(--go);box-shadow:0 0 0 2px rgba(13,107,88,.15)}
+.pill:hover{border-color:#bfe3d6}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.spans .btn.small{min-width:58px;justify-content:center}
+.rec .row{gap:6px}
+.dayfoot{gap:6px}
+#recTip{font-size:.82rem}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 11</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 12</p>
   <header class="brand">
-    <div class="logo">🎙</div>
-    <div><h1>הקלטת הרצאה</h1>
-    <p class="sub" id="sub">בבוקר לוחצים התחל, בערב לוחצים סיים. הקבצים נשמרים בתיקייה, ומשם גוררים אותם ל-NotebookLM.</p></div>
+    <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM.">🎙</div>
+    <h1>הקלטת הרצאה</h1>
+    <nav class="iconbar">
+      <button class="ib" type="button" data-sheet="nbCard" data-tip="המחברת שלי ב-NotebookLM">📒</button>
+      <button class="ib" type="button" data-sheet="aiCard" data-tip="סיכום עם AI (Gemini)">🤖</button>
+      <button class="ib" type="button" data-sheet="examCard" data-tip="הכנה למבחן">🎓</button>
+      <button class="ib" type="button" id="barFolder" data-tip="פתח את תיקיית ההקלטות">📂</button>
+      <button class="ib" type="button" data-sheet="logCard" data-tip="יומן פעולות">📜</button>
+      <button class="ib" type="button" data-sheet="whatsNew" data-tip="מה חדש">✨</button>
+    </nav>
   </header>
+  <div id="sheetBg" hidden></div>
 
-  <section class="card news" id="whatsNew" hidden>
+  <section class="card sheet news" id="whatsNew" hidden>
     <h2>✨ מה חדש במקליט</h2>
     <ul>
+      <li><span>🧭</span><div><b>דף פשוט עם סמלים</b><small>מניחים את העכבר על סמל והוא מסביר מה הוא עושה. המחברת, ה-AI, המבחן והיומן נפתחים מהסמלים למעלה.</small></div></li>
       <li><span>⭐</span><div><b>מסמנים כמה זמן אחורה חשוב</b><small>מתחת לכפתור "חשוב" ובחלון הצף יש: 30 שניות, דקה, 5 דקות או 10 דקות האחרונות. ברשימת ההקלטות לחיצה על קטע מנגנת אותו מההתחלה.</small></div></li>
       <li><span>🗣</span><div><b>תמלול מסודר</b><small>בצד יש לשוניות "הסיכום שלי" ו"התמלול", עם שורה חיה של מה שנשמע עכשיו (גם בחלון הצף). הגלילה לא קופצת ולא קורסת.</small></div></li>
+    </ul>
+    <details><summary>עוד דברים שנוספו</summary>
+    <ul>
       <li><span>⏱</span><div><b>הקלטה קצרה לא נשמרת</b><small>הקלטה של פחות מ-10 שניות (למשל לחיצה בטעות) נמחקת לבד.</small></div></li>
       <li><span>💻</span><div><b>הקלטה של קול המחשב</b><small>בוחרים "קול המחשב" – מקליט את זום/ההרצאה ישר מהמחשב: עובד עם אוזניות ובלי רעשי רקע. בשיתוף בוחרים "כל המסך" ומסמנים "שתף גם את האודיו של המערכת".</small></div></li>
       <li><span>🧹</span><div><b>הרבה פחות שקפים כפולים</b><small>הדף מסתיר את החלונות של עצמו מהצילום, אז השעון והסיכום שמשתנים כבר לא נחשבים "שקף חדש".</small></div></li>
@@ -245,9 +283,6 @@ details.day[open]>summary{border-bottom:0}
       <li><span>🧹</span><div><b>פחות שקפים כפולים</b><small>שקף נשמר רק אם יותר מ-4% מהמסך השתנה ונשאר כך כמה שניות. אם המסך משתנה כל הזמן, השמירה האוטומטית עוצרת ל-3 דקות. כשמשתפים, בוחרים "חלון" ואת זום או המצגת.</small></div></li>
       <li><span>🖼</span><div><b>רואים את השקפים בזמן אמת</b><small>כשמצלמים את המסך, בצד רואים מה מוצג עכשיו ואת השקפים שנשמרו. שקף נשמר רק אחרי שנשאר על המסך כמה שניות, ולא נשמר פעמיים. וידאו של אנשים בזום לא נשמר. ✕ מוחק שקף מיותר, ויש כפתור "שמור את השקף הזה עכשיו".</small></div></li>
       <li><span>📌</span><div><b>כפתור "חשוב" צף</b><small>כשמתחילים להקליט נפתח חלון קטן שנשאר מעל כל החלונות (גם מעל זום ו-PowerPoint). סוגרים אותו ב-X, ואפשר לפתוח שוב מהמסך הראשי.</small></div></li>
-    </ul>
-    <details><summary>עוד 10 דברים שנוספו לאחרונה</summary>
-    <ul>
       <li><span>🗂</span><div><b>רשימת הקלטות מסודרת, עם מחיקה</b><small>כל יום נפתח ונסגר בלחיצה, וכל הקלטה מופיעה פעם אחת עם הכפתורים שלה. "🗑 מחק" מוחק הקלטה (או יום שלם) אחרי אישור.</small></div></li>
       <li><span>📆</span><div><b>ההקלטות נשמרות שבועיים</b><small>במקום 3 ימים. אחרי 14 ימים הן נמחקות לבד, או קודם עם "🗑 מחק".</small></div></li>
       <li><span>⭐</span><div><b>כפתור "חשוב!" בזמן ההקלטה</b><small>לוחצים (או מקש <b>רווח</b>) כשנאמר משהו חשוב. אפשר להוסיף מילה או שתיים. נשמר קובץ "חשוב" שעולה ל-NotebookLM עם ההקלטה.</small></div></li>
@@ -270,25 +305,21 @@ details.day[open]>summary{border-bottom:0}
 
   <!-- First-time setup: folder -->
   <section class="card setup" id="setupFolder" hidden>
-    <div class="stephead"><span class="badge">1</span><h2>איפה לשמור את ההקלטות?</h2></div>
-    <p class="hint">לוחצים על הכפתור, בוחרים תיקייה (מומלץ: בשולחן העבודה, תיקייה חדשה בשם <b>הקלטות קורס</b>), לוחצים <b>בחירת תיקייה</b> ואז <b>עריכת קבצים</b>. אם Chrome מציע <b>"לאפשר בכל ביקור"</b> – בוחרים בזה, וזה לא ישאל שוב.</p>
-    <button class="btn primary" id="pickFolder" type="button">בחר תיקייה לשמירה</button>
+    <h2>📁 איפה לשמור את ההקלטות?</h2>
+    <button class="btn primary" id="pickFolder" type="button" data-tip="בוחרים בשולחן העבודה את &quot;הקלטות קורס&quot;, ואז &quot;עריכת קבצים&quot; ו&quot;לאפשר בכל ביקור&quot;">📁 בחר תיקייה לשמירה</button>
   </section>
 
   <!-- Idle -->
   <section class="card center" id="vIdle">
     <p class="statline" id="courseInfo" hidden></p>
     <button class="big start" id="startBtn" type="button">▶ התחל<small>הקלטה</small></button>
-    <div class="srcpick" id="srcPick">
-      <b>מאיפה לקלוט את הקול?</b>
-      <label class="opt"><input type="radio" name="src" value="pc"><span><b>💻 קול המחשב</b><small>זום או הרצאה מקוונת. עובד גם עם אוזניות, בלי רעשי רקע. Chrome ישאל מה לשתף: בוחרים <b>"כל המסך"</b> ומסמנים למטה <b>"שתף גם את האודיו של המערכת"</b>.</small></span></label>
-      <label class="opt"><input type="radio" name="src" value="mic"><span><b>🎤 מיקרופון</b><small>הרצאה בכיתה.</small></span></label>
-      <label class="opt"><input type="radio" name="src" value="both"><span><b>💻 + 🎤 שניהם</b><small>קול המחשב וגם מה שנאמר ליד המחשב.</small></span></label>
+    <div class="pills" id="srcPick">
+      <label class="pill" data-tip="קול המחשב (זום, הרצאה מקוונת). עובד עם אוזניות. בשיתוף: &quot;כל המסך&quot; + &quot;שתף גם את האודיו של המערכת&quot;"><input type="radio" name="src" value="pc">💻</label>
+      <label class="pill" data-tip="מיקרופון (הרצאה בכיתה)"><input type="radio" name="src" value="mic">🎤</label>
+      <label class="pill" data-tip="גם קול המחשב וגם המיקרופון"><input type="radio" name="src" value="both">💻🎤</label>
+      <span class="sep"></span>
+      <label class="pill" for="optScreen" data-tip="לשמור גם תמונה של כל שקף חדש"><input type="checkbox" id="optScreen">🖼</label>
     </div>
-    <label class="opt" for="optScreen">
-      <input type="checkbox" id="optScreen">
-      <span><b>🖼 גם לשמור שקפים</b><small>שומר תמונה של כל שקף חדש שמופיע על המסך. הדף מסתיר את החלונות של עצמו, כך שהם לא נחשבים שקפים.</small></span>
-    </label>
   </section>
 
   <!-- Recording -->
@@ -296,20 +327,20 @@ details.day[open]>summary{border-bottom:0}
    <div class="recMain">
     <div class="state"><span class="dot"></span>מקליט</div>
     <div class="clock" id="clock">00:00:00</div>
-    <div class="meter"><i id="level"></i></div>
-    <p class="hint">הפס הירוק זז כשמדברים. <span id="slideCount"></span></p>
+    <div class="meter" data-tip="הפס זז כשיש קול"><i id="level"></i></div>
+    <p class="hint" id="slideCount"></p>
     <div class="alarm" id="alarm" role="alert" hidden></div>
-    <button class="btn star" id="starBtn" type="button">⭐ חשוב!<small>מסמן את הדקה האחרונה כחשובה (גם מקש רווח)</small></button>
-    <div class="spans">סמן את ה-<button class="btn small" type="button" data-span="30">30 שניות</button><button class="btn small" type="button" data-span="60">דקה</button><button class="btn small" type="button" data-span="300">5 דקות</button><button class="btn small" type="button" data-span="600">10 דקות</button>האחרונות</div>
-    <p class="hint" id="starInfo">אפשר גם ללחוץ על מקש <b>רווח</b>. הרגעים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.</p>
+    <button class="btn star" id="starBtn" type="button" data-tip="מסמן את הדקה האחרונה כחשובה (גם מקש רווח)">⭐ חשוב!</button>
+    <div class="spans"><button class="btn small" type="button" data-span="30" data-tip="סמן את 30 השניות האחרונות">30 שנ׳</button><button class="btn small" type="button" data-span="60" data-tip="סמן את הדקה האחרונה">דקה</button><button class="btn small" type="button" data-span="300" data-tip="סמן את 5 הדקות האחרונות">5 דק׳</button><button class="btn small" type="button" data-span="600" data-tip="סמן את 10 הדקות האחרונות">10 דק׳</button></div>
+    <p class="hint" id="starInfo"></p>
     <div class="notebox" id="noteBox" hidden><input type="text" id="starNote" maxlength="80" placeholder="מה היה חשוב? מילה או שתיים (לא חובה)"><button class="btn small primary" id="noteSave" type="button">שמור</button></div>
-    <button class="big stop" id="stopBtn" type="button">■ סיים<small>את היום</small></button>
-    <button class="btn small" id="pipBtn" type="button" hidden>📌 כפתור "חשוב" צף מעל כל החלונות</button>
-    <p class="hint" id="recTip">אפשר לעבור לחלונות אחרים. <b>לא סוגרים את החלון הזה ולא סוגרים את מכסה המחשב.</b><br>הכול נשמר כל כמה שניות, אז גם סגירה בטעות לא מאבדת כמעט כלום.</p>
+    <button class="big stop" id="stopBtn" type="button" data-tip="עוצר ושומר את כל הקבצים">■ סיים</button>
+    <button class="ib" id="pipBtn" type="button" hidden data-tip="כפתור &quot;חשוב&quot; צף מעל כל החלונות">📌</button>
+    <p class="hint" id="recTip" data-tip="אפשר לעבור לחלונות אחרים. הכול נשמר כל כמה שניות.">🔒 לא לסגור את החלון ואת מכסה המחשב</p>
    </div>
    <div class="sidecol" id="sideCol" hidden>
    <section class="panel notes" id="notesPanel">
-    <div class="sechead"><h3>📝 סיכום חי</h3><span class="chip" id="sttState">מתחיל…</span></div>
+    <div class="sechead"><h3 data-tip="נכתב לבד מתוך מה שנאמר, רק תוכן לימודי. אפשר לערוך ולהוסיף.">📝 סיכום חי</h3><span class="chip" id="sttState">מתחיל…</span></div>
     <div class="livebar" title="מה נשמע עכשיו"><span class="livedot"></span><span id="sttLive">מחכה לדיבור…</span></div>
     <div class="tabs" role="tablist">
       <button class="tab on" type="button" data-tab="tabSum">📝 הסיכום שלי</button>
@@ -317,7 +348,7 @@ details.day[open]>summary{border-bottom:0}
     </div>
     <div class="tabbody" id="tabSum">
       <textarea id="sumText" placeholder="כאן יופיעו הנקודות החשובות. אפשר גם לכתוב בעצמך."></textarea>
-      <p class="hint" style="font-size:.8rem;margin:0">נכתב לבד – רק תוכן לימודי, בלי דיבורי סרק. אפשר לערוך ולהוסיף בכל רגע.</p>
+
     </div>
     <div class="tabbody" id="tabTr" hidden>
       <div class="trbox" id="trText"></div>
@@ -325,11 +356,11 @@ details.day[open]>summary{border-bottom:0}
     </div>
    </section>
    <aside class="slides" id="slidePanel" hidden>
-    <h3>🖼 שקפים</h3>
+    <h3 data-tip="שקף חדש נשמר לבד. לחיצה מגדילה, ✕ מוחק.">🖼 שקפים</h3>
     <div class="live" id="liveBox"><video id="liveVid" muted playsinline></video><span id="liveTag">עכשיו על המסך</span></div>
-    <button class="btn small" id="snapBtn" type="button">📸 שמור את השקף הזה עכשיו</button>
+    <button class="ib" id="snapBtn" type="button" data-tip="שמור את מה שעל המסך עכשיו כשקף">📸</button>
     <div class="warn" id="monWarn" hidden>שיתפת את <b>כל המסך</b>, אז נשמר גם מה שלא שקף. עדיף: סיים, התחל שוב, ובחלון של Chrome בחר <b>"חלון"</b> ואת החלון של זום או של המצגת.</div>
-    <p class="hint" id="slideHint">שקף חדש נשמר לבד כשהמסך מתחלף. לחיצה על שקף מגדילה אותו.</p>
+    <p class="hint" id="slideHint" hidden></p>
     <div class="strip" id="strip"></div>
    </aside>
    </div>
@@ -346,23 +377,24 @@ details.day[open]>summary{border-bottom:0}
     <div class="row"><span class="saved-check">✓</span><h2>ההקלטה של היום נשמרה</h2></div>
     <p class="hint" id="doneWhere"></p>
     <div id="doneShare" class="hist"></div>
-    <button class="btn primary wide" id="doneGo" type="button"></button>
-    <p class="hint" id="doneHow">הכפתור פותח את המחברת ואת התיקייה, <b>ומעתיק בקשת סיכום מוכנה</b>. גוררים את הקבצים של היום לתוך המחברת, ובצ'אט לוחצים <b>Ctrl+V</b> ואז Enter.</p>
-    <button class="btn" id="doneFolder" type="button">📂 פתח את התיקייה עם הקבצים</button>
-    <button class="btn primary wide" id="doneAgain" type="button">▶ התחל הקלטה חדשה</button>
-    <button class="btn" id="doneBack" type="button">חזרה למסך הראשי</button>
+    <button class="btn primary wide" id="doneGo" type="button" data-tip="פותח את המחברת ומעתיק בקשת סיכום. גוררים את הקבצים פנימה ובצ'אט Ctrl+V"></button>
+    <div class="row" style="justify-content:center">
+      <button class="ib" id="doneFolder" type="button" data-tip="פתח את התיקייה עם הקבצים">📂</button>
+      <button class="ib go" id="doneAgain" type="button" data-tip="התחל הקלטה חדשה">▶</button>
+      <button class="ib" id="doneBack" type="button" data-tip="חזרה למסך הראשי">↩</button>
+    </div>
   </section>
 
   <!-- History -->
   <section class="card" id="histCard">
-    <div class="sechead"><h2>🎧 ההקלטות שלי</h2><button class="btn small" id="openFolderBtn" type="button">📂 פתח את התיקייה</button></div>
-    <p class="hint" id="folderHint"></p>
+    <div class="sechead"><h2>🎧 ההקלטות שלי</h2><button class="ib" id="openFolderBtn" type="button" data-tip="פתח את תיקיית ההקלטות">📂</button></div>
+    <p class="hint" id="folderHint" hidden></p>
     <div class="path" id="folderPath" hidden></div>
     <div class="hist" id="hist"></div>
   </section>
 
   <!-- Notebook -->
-  <section class="card" id="aiCard">
+  <section class="card sheet" id="aiCard" hidden>
     <div class="sechead"><h2>🤖 סיכום עם AI (Gemini)</h2><span class="chip" id="aiState">לא מחובר</span></div>
     <p class="hint" id="aiHint">עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.</p>
     <details id="aiSetup"><summary style="cursor:pointer;font-weight:600">איך מחברים (2 דקות, בחינם)</summary>
@@ -377,7 +409,7 @@ details.day[open]>summary{border-bottom:0}
     <button class="btn small" id="aiRemove" type="button" hidden>נתק את המפתח</button>
   </section>
 
-  <section class="card" id="nbCard">
+  <section class="card sheet" id="nbCard" hidden>
     <div class="stephead"><span class="badge" id="nbBadge">2</span><h2>המחברת שלי ב-NotebookLM</h2></div>
     <div id="nbList" class="hist"></div>
     <button class="btn" id="nbAddToggle" type="button">＋ חבר מחברת</button>
@@ -395,16 +427,16 @@ details.day[open]>summary{border-bottom:0}
   </section>
 
   <!-- Exam prep -->
-  <section class="card" id="examCard">
+  <section class="card sheet" id="examCard" hidden>
     <h2>🎓 הכנה למבחן</h2>
-    <p class="hint">לוחצים על כותרת כדי לפתוח אותה. לוחצים "העתק", פותחים את המחברת ומדביקים בצ'אט (Ctrl+V). כדאי אחרי שכל ימי הקורס כבר במחברת. ב-NotebookLM יש גם כפתורים מוכנים של <b>כרטיסיות</b> ו<b>בוחן</b> בחלק של Studio.</p>
+    <p class="hint">מעתיקים בקשה ומדביקים בצ'אט של NotebookLM.</p>
     <div id="examList" class="hist"></div>
   </section>
 
   <!-- Action log -->
-  <section class="card" id="logCard">
-    <details>
-      <summary style="cursor:pointer;font-weight:600">יומן פעולות – מה עשית ומתי</summary>
+  <section class="card sheet" id="logCard" hidden>
+    <details open>
+      <summary style="cursor:pointer;font-weight:600">📜 יומן פעולות</summary>
       <ul id="logList" class="files" style="list-style:none;padding:0;margin-top:10px;display:grid;gap:4px;font-size:.9rem"></ul>
     </details>
   </section>
@@ -447,7 +479,7 @@ async function act(btn, fn, okMsg, badMsg){
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
 function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":""); m.textContent=t||"" }
-function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("nbCard").hidden = busy; $("histCard").hidden = busy; $("examCard").hidden = busy; if (busy) $("whatsNew").hidden = true; $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
 const dbp = new Promise((res, rej) => {
@@ -575,7 +607,7 @@ async function editSummary(f){
   const row = el("div","row");
   const aiBtn = el("button","btn","🤖 סכם את כל ההרצאה עם AI"); aiBtn.type = "button";
   aiBtn.onclick = async () => {
-    if (!gemKey()) { m.remove(); $("aiCard").scrollIntoView({behavior:"smooth"}); $("aiSetup").open = true; return say("קודם מחברים את Gemini – ההוראות כאן (2 דקות, בחינם).") }
+    if (!gemKey()) { m.remove(); openSheet("aiCard"); $("aiSetup").open = true; return say("קודם מחברים את Gemini – ההוראות כאן (2 דקות, בחינם).") }
     const transcript = tail.replace(SUM_SPLIT, "").trim();
     if (!transcript) return toast("אין תמלול להקלטה הזאת", true);
     aiBtn.classList.add("is-busy"); aiBtn.textContent = "ה-AI מסכם… (עד דקה)";
@@ -638,6 +670,7 @@ async function renderHistory(){
   const files = await collectFiles();
   if (gen !== histGen) return;
   box.textContent = "";
+  if (!dir || dirOk) syncCourse(files);
   if (dir && !dirOk) {
     const b=el("button","btn",'הצג את ההקלטות שבתיקייה'); b.type="button";
     b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b);
@@ -657,7 +690,7 @@ async function renderHistory(){
     const t = el("b", null, dayNo(k) ? `📅 יום ${dayNo(k)} בקורס` : `📅 ${shortDate(k)}`);
     const sub = el("div", "daysub", dayNo(k) ? `${dayName(k)} · ${shortDate(k)}` : `יום ${dayName(k)}`);
     const ch = el("div","chips");
-    ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), el("span","chip", `נמחק לבד בעוד ${left} ימים`));
+    ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), (() => { const c = el("span","chip", `⌛ ${left} ימים`); c.dataset.tip = `נמחק לבד בעוד ${left} ימים`; return c })());
     hd.append(t, sub, ch); sum.append(hd); card._audio = all.filter(f=>f.type==="הרצאה").map(f=>f.name);
     card.appendChild(sum); renderDayTotal(card, k);
     if (sent[k]) card.appendChild(el("span","sent","✔ נפתח במחברת: " + sent[k]));
@@ -679,7 +712,7 @@ async function renderHistory(){
       info.append(chips);
       const dur = el("div","dur", ms != null ? fmtDur(ms) : "…"); dur.append(el("small", null, "משך"));
       if (audio && approx) realDur(audio.blob).then(v => { if (v == null) { dur.firstChild.textContent = "—"; return }
-        const d2 = ls.get("durs", {}); d2[audio.name] = v; ls.set("durs", d2);
+        const d2 = ls.get("durs", {}); d2[audio.name] = v; ls.set("durs", d2); if (!dir || dirOk) syncCourse(files);
         dur.firstChild.textContent = fmtDur(v); const e = new Date(2000,0,1,hh,mm + Math.round(v/60000));
         info.firstChild.textContent = `${list[0].time} – ${pad(e.getHours())}:${pad(e.getMinutes())}`; renderDayTotal(card, k) });
       top.append(el("div","recic","🎙"), info, dur);
@@ -691,33 +724,33 @@ async function renderHistory(){
         const go = () => { if (sec) player.currentTime = sec; player.play().catch(()=>{}) };
         player.readyState >= 1 ? go() : player.addEventListener("loadedmetadata", go, {once:true});
       };
-      const play = el("button","btn small","▶ השמע"); play.type="button";
+      const play = el("button","ib","▶"); play.type="button"; play.dataset.tip = "השמע";
       if (audio) { play.onclick = () => playAt(0); row.appendChild(play) }
       if (stars && audio) {
-        const box = el("div","stars"); box.append(el("b", null, "⭐ הקטעים החשובים – לחיצה מנגנת את הקטע"));
+        const box = el("div","stars"); box.append(el("b", null, "⭐ קטעים חשובים"));
         readStars(stars.blob).then(list2 => { if (!list2.length) { box.remove(); return }
           for (const st of list2) { const b = el("button","starbtn"); b.type="button"; b.append(el("span", null, `${fmt(st.from)}–${fmt(st.at)}`), document.createTextNode(st.note || st.label || "קטע חשוב"));
             b.onclick = () => playAt(st.from/1000); box.appendChild(b) } });
         rec.appendChild(box);
       }
       const dl = f => { if (f.src==="dir" && !PHONE) return null;
-        if (PHONE) { const b=el("button","btn small primary","📤 שתף ל-NotebookLM"); b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
-        const b=el("button","btn small primary","⬇ הורד"); b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
+        if (PHONE) { const b=el("button","ib go","📤"); b.dataset.tip = "שתף ל-NotebookLM"; b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
+        const b=el("button","ib","⬇"); b.dataset.tip = "הורד את הקבצים"; b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
-      if (summ) { const b = el("button","btn small primary","📝 סיכום – קרא וערוך"); b.type = "button"; b.onclick = () => editSummary(summ); row.appendChild(b) }
-      for (const [f, label] of [[slides,"🖼 פתח שקפים"]]) if (f) {
-        const b=el("button","btn small",label); b.type="button";
+      if (summ) { const b = el("button","ib go","📝"); b.dataset.tip = "הסיכום – קרא, ערוך וסכם עם AI"; b.type = "button"; b.onclick = () => editSummary(summ); row.appendChild(b) }
+      for (const [f, label] of [[slides,"🖼"]]) if (f) {
+        const b=el("button","ib",label); b.type="button"; b.dataset.tip = "פתח את השקפים";
         b.onclick=()=>{ const url=URL.createObjectURL(f.blob); blobUrls.push(url); window.open(url,"_blank") }; row.appendChild(b);
       }
-      const x = el("button","btn small del","🗑 מחק"); x.type="button"; x.title = list.map(f=>f.name).join("\n");
+      const x = el("button","ib del","🗑"); x.type="button"; x.dataset.tip = "מחק את ההקלטה";
       x.onclick = () => removeFiles(list, `ההקלטה מ-${list[0].time}`, x); row.appendChild(x);
       rec.appendChild(row); card.appendChild(rec);
     });
     const foot = el("div","dayfoot");
-    if (dir) { const go=el("button","btn small primary", nb ? `📒 פתח את "${nb.name}" + התיקייה` : "חבר מחברת כדי להעלות"); go.type="button";
+    if (dir) { const go=el("button","ib go","📒"); go.dataset.tip = nb ? `פתח את "${nb.name}" והעתק בקשת סיכום` : "חבר מחברת כדי להעלות"; go.type="button";
       go.onclick = async () => { if (nb) await copyRaw(dailyPrompt(k)); openNotebook(k) }; foot.appendChild(go) }
-    const cp=el("button","btn small","📋 העתק בקשת סיכום"); cp.type="button"; cp.onclick=()=>copyText(dailyPrompt(k), cp); foot.appendChild(cp);
-    if (nRec > 1) { const xd=el("button","btn small del","🗑 מחק את כל היום"); xd.type="button"; xd.onclick=()=>removeFiles(all, `כל ההקלטות של ${heDate(k)}`, xd); foot.appendChild(xd) }
+    const cp=el("button","ib","📋"); cp.dataset.tip = "העתק בקשת סיכום ל-NotebookLM"; cp.type="button"; cp.onclick=()=>copyText(dailyPrompt(k), cp); foot.appendChild(cp);
+    if (nRec > 1) { const xd=el("button","ib del","🗑"); xd.dataset.tip = "מחק את כל היום"; xd.type="button"; xd.onclick=()=>removeFiles(all, `כל ההקלטות של ${heDate(k)}`, xd); foot.appendChild(xd) }
     card.appendChild(foot);
     box.appendChild(card);
   }
@@ -759,7 +792,7 @@ async function openFolder(){
 }
 function openNotebook(day, noFolder){
   const nb = currentNb();
-  if (!nb) { $("nbAdd").hidden=false; $("nbCard").scrollIntoView({behavior:"smooth"}); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
+  if (!nb) { $("nbAdd").hidden=false; openSheet("nbCard"); return say("קודם צריך לחבר מחברת – זה לוקח דקה, ההוראות כאן למטה.") }
   if (day) { const s=ls.get("sent",{}); s[day]=nb.name; ls.set("sent",s) }
   window.open(nb.url, "_blank", "noopener"); if (!PHONE && !noFolder) setTimeout(openFolder, 600); toast(`✓ "${nb.name}" נפתחה בחלון של Chrome`); setTimeout(renderHistory, 1500);
 }
@@ -772,14 +805,21 @@ function addStats(day, ms, stars){
   const st = ls.get("stats", {}); const x = st[day] || {ms:0, stars:0}; x.ms += ms; x.stars += stars; st[day] = x; ls.set("stats", st);
   if (ms >= 15*60e3 || x.ms >= 15*60e3) { const d = courseDays(); if (!d.includes(day)) { d.push(day); d.sort(); ls.set("courseDays", d) } }
 }
-function dayLabel(k){ const n = dayNo(k), x = ls.get("stats", {})[k]; const parts = [];
+function dayLabel(k){ const n = dayNo(k), x = Object.assign({}, ls.get("stats", {})[k], {ms: ls.get("dayTotals", {})[k] || 0}); const parts = [];
   if (n) parts.push(`יום ${n} בקורס`); if (x && x.ms) parts.push(`${hrs(x.ms)} שעות`); if (x && x.stars) parts.push(`⭐ ${x.stars}`); return parts.join(" · ") }
+function syncCourse(files){   // rebuild "day N" and the hours from the recordings that exist now
+  const d = ls.get("durs", {}), tot = {};
+  for (const f of files) if (f.type === "הרצאה") tot[f.day] = (tot[f.day] || 0) + (d[f.name] ?? f.blob.size*8/64000*1000);
+  ls.set("dayTotals", tot);
+  ls.set("courseDays", Object.keys(tot).filter(k => tot[k] >= 15*60e3).sort());
+  renderCourseInfo();
+}
 function renderCourseInfo(){
   const d = courseDays(), st = ls.get("stats", {}); const el = $("courseInfo");
   if (!d.length) { el.textContent = ""; el.hidden = true; return }
-  const ms = d.reduce((a,k)=>a+((st[k]||{}).ms||0),0), stars = d.reduce((a,k)=>a+((st[k]||{}).stars||0),0);
+  const tot = ls.get("dayTotals", {}), ms = d.reduce((a,k)=>a+(tot[k]||0),0), stars = d.reduce((a,k)=>a+((st[k]||{}).stars||0),0);
   const today = dayOf(Date.now()), n = dayNo(today) || d.length + 1;
-  el.textContent = `היום: יום ${n} בקורס · עד עכשיו ${hrs(ms)} שעות הקלטה ב-${d.length} ימים · ⭐ ${stars} רגעים חשובים`;
+  el.textContent = `📅 היום: יום ${n} · ⏱ ${hrs(ms)} שעות ב-${d.length} ${d.length === 1 ? "יום" : "ימים"}` + (stars ? ` · ⭐ ${stars}` : "");
   el.hidden = !$("vIdle") || $("vIdle").hidden;
 }
 
@@ -845,12 +885,12 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30k";
-if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
-$("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
+const VERSION = "2026-11-30l";
+if (ls.get("seenVersion", "") !== VERSION) setTimeout(() => openSheet("whatsNew"), 300);
+$("newsOk").onclick = () => { ls.set("seenVersion", VERSION); closeSheets(); toast("✓ מעולה, בהצלחה בקורס!") };
 
 /* ---------- recording ---------- */
-let aiIn = null, recSrc = "mic", lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+let stopAt = 0, aiIn = null, recSrc = "mic", lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
@@ -1259,8 +1299,8 @@ async function openPip(){
   q("ok").onclick = save;
   q("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save() } });
   d.addEventListener("keydown", e => { if (e.code === "Space" && d.activeElement !== q("v")) { e.preventDefault(); q("s").click() } });
-  pipWin.addEventListener("pagehide", () => { pipWin = null; $("pipBtn").textContent = '📌 כפתור "חשוב" צף מעל כל החלונות' });
-  $("pipBtn").textContent = "📌 הכפתור הצף פתוח (סוגרים אותו ב-X שלו)";
+  pipWin.addEventListener("pagehide", () => { pipWin = null; $("pipBtn").classList.remove("on") });
+  $("pipBtn").classList.add("on");
   pipUpdate(); return true;
 }
 function pipUpdate(){
@@ -1306,7 +1346,7 @@ async function start(){
   await newPart();
   clearInterval(partTimer); partTimer = setInterval(nextPart, PART_MS);
   $("noteBox").hidden = true; try { navigator.storage.persist && navigator.storage.persist() } catch(e){}
-  starTotal = 0; $("starInfo").textContent = "הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.";
+  starTotal = 0; $("starInfo").textContent = "";
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
   setSide(!PHONE); sidePanel(false); if (screenStream && $("optScreen").checked && screenStream.getVideoTracks().length) watchSlides();
@@ -1343,6 +1383,7 @@ function beep(){ try {
   const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination);
   [0,.18,.36,.54].forEach((t,i) => g.gain.setValueAtTime(i%2 ? 0 : .12, c.currentTime+t)); o.start(); o.stop(c.currentTime+.75); setTimeout(()=>c.close(), 1500)
 } catch(e){} }
+const rangeLabel = (at, sec) => at < sec*1000 ? "מתחילת ההקלטה" : `${spanLabel(sec)} האחרונות`;
 const spanLabel = sec => sec <= 30 ? "30 השניות" : sec <= 60 ? "הדקה" : `${Math.round(sec/60)} הדקות`;
 async function star(btn, span = 60){
   if (!rec) return;
@@ -1352,9 +1393,9 @@ async function star(btn, span = 60){
     (s.stars ||= []).push({at, note:"", span}); lastStar = {sid:cur, i: s.stars.length-1}; await put("sessions", s); return true });
   if (!ok) return mark(btn, false);
   $("starNote").value = ""; $("noteBox").hidden = false;
-  appendSummary(`⭐ ${fmt(at)} (${spanLabel(span)} האחרונות) – ${(() => { const t = recentSpeech(span*1000).split(" ").filter(Boolean); return t.length ? (t.length > 60 ? "…" + t.slice(-60).join(" ") : t.join(" ")) : "סומן כחשוב" })()}`);
+  appendSummary(`⭐ ${fmt(Math.max(0,at-span*1000))}–${fmt(at)} (${rangeLabel(at, span)}) – ${(() => { const t = recentSpeech(span*1000).split(" ").filter(Boolean); return t.length ? (t.length > 60 ? "…" + t.slice(-60).join(" ") : t.join(" ")) : "סומן כחשוב" })()}`);
   starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון בדקה ${fmt(at)} של ההקלטה.`;
-  mark(btn, true, "✓ סומן"); toast(`⭐ סומנו ${spanLabel(span)} האחרונות כחשובות (${fmt(Math.max(0,at-span*1000))}–${fmt(at)})`); pipUpdate();
+  mark(btn, true, "✓ סומן"); toast(`⭐ סומן כחשוב: ${fmt(Math.max(0,at-span*1000))}–${fmt(at)}`); pipUpdate();
 }
 let sessQ = Promise.resolve();
 const serial = fn => (sessQ = sessQ.then(fn, fn));   // one change to a recording's data at a time
@@ -1376,7 +1417,7 @@ async function nextPart(){   // long days: close this file and keep recording in
 function stop(){
   if (!rec) return;
   clearInterval(partTimer); clearInterval(watchT); $("alarm").hidden = true; alarmOn = false; document.title = "הקלטת הרצאה";
-  stopping = true; $("stopBtn").classList.add("is-busy");
+  stopping = true; stopAt = Date.now(); $("stopBtn").classList.add("is-busy");
   rec.onstop = async () => {
     clearInterval(slideTimer); clearInterval(tick); cancelAnimationFrame(raf); closePip(); sidePanel(false); setSide(false);
     [micStream, screenStream].forEach(s => s && s.getTracks().forEach(t=>t.stop()));
@@ -1417,7 +1458,8 @@ async function finish(id, silent){
   let where = "downloads", count = 0;
   $("saveProgress").textContent = "קובץ הקול…";
   const chunks = await bySid("chunks",id);
-  if (Math.max(0, chunks.length-1)*SLICE_MS < 10000) {   // shorter than 10 seconds: a mistake or a test, nothing is saved
+  const realMs = silent ? Math.max(0, chunks.length-1)*SLICE_MS : Math.max(Math.max(0, chunks.length-1)*SLICE_MS, (stopAt || Date.now()) - sess.startedAt);
+  if (realMs < 10000) {   // shorter than 10 seconds: a mistake or a test, nothing is saved
     await wipe(id);
     if (!silent) { show("vIdle"); renderCourseInfo(); toast("ההקלטה קצרה מ-10 שניות, אז היא לא נשמרה") }
     return;
@@ -1427,7 +1469,7 @@ async function finish(id, silent){
   const n0 = dayNo(day), tag = n0 ? ` יום ${n0}` : "";
   const made = [];
   if (audio.size) { const n = `הרצאה ${stamp}${tag}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++;
-    const durs = ls.get("durs", {}); durs[n] = Math.max(0, chunks.length-1)*SLICE_MS; ls.set("durs", durs) }
+    const durs = ls.get("durs", {}); durs[n] = realMs; ls.set("durs", durs) }
   if (sess.stars && sess.stars.length) {
     const n = `חשוב ${stamp}${tag}.txt`;
     const txt = "\ufeff" + [
@@ -1437,7 +1479,7 @@ async function finish(id, silent){
       "בבקשה תן לחלקים האלה עדיפות בסיכום, בדגשים ובשאלות לתרגול למבחן.",
       "",
       ...sess.stars.map((t,i) => { const at = typeof t === "object" ? t.at : t, sp = (typeof t === "object" && t.span) || 60, note = typeof t === "object" && t.note ? `  –  ${t.note}` : "";
-        return `⭐ ${i+1}  –  ${fmt(at)}  (${spanLabel(sp)} האחרונות, מ-${fmt(Math.max(0, at - sp*1000))})${note}` }), ""
+        return `⭐ ${i+1}  –  ${fmt(at)}  (${rangeLabel(at, sp)}, מ-${fmt(Math.max(0, at - sp*1000))})${note}` }), ""
     ].join("\n");
     await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
@@ -1469,6 +1511,26 @@ async function finish(id, silent){
 
 /* ---------- buttons, recovery ---------- */
 $("startBtn").onclick = start;
+/* sheets: the extra cards open as windows over the page */
+function openSheet(id){ closeSheets(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
+  if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx","✕"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
+function closeSheets(){ document.querySelectorAll(".sheet").forEach(c => c.hidden = true); $("sheetBg").hidden = true; hideTip() }
+$("sheetBg").onclick = closeSheets;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets() });
+document.querySelectorAll("[data-sheet]").forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
+$("barFolder").onclick = () => openFolder();
+/* tooltips: hover (or long-press) any icon to see what it does */
+const tipEl = Object.assign(document.createElement("div"), {id: "tip"}); document.body.appendChild(tipEl);
+function hideTip(){ document.getElementById("tip")?.classList.remove("on") }
+document.addEventListener("mouseover", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]"); if (!t) return hideTip();
+  tipEl.textContent = t.dataset.tip; tipEl.classList.add("on");
+  const r = t.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = r.left + r.width/2 - w/2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+  let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+  tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+});
+document.addEventListener("scroll", hideTip, true);
 const srcVal = () => (PHONE || !CAN_SCREEN) ? "mic" : ((document.querySelector('input[name=src]:checked') || {}).value || "pc");
 { const v = ls.get("src", "pc"); const r = document.querySelector(`input[name=src][value=${v}]`); if (r) r.checked = true;
   document.querySelectorAll("input[name=src]").forEach(r => r.onchange = () => ls.set("src", r.value));
