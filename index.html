@@ -404,7 +404,7 @@ details.day>summary{padding:10px 14px}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 27</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 28</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1381,20 +1381,37 @@ async function gemModels(){   // every usable "flash" model on this key, newest 
   if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(r.status === 400 || r.status === 401 || r.status === 403 ? "badkey" : "net"); e.detail = (j.error && j.error.message) || `HTTP ${r.status}`; throw e }
   const j = await r.json();
   const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]);
-  const list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-.*flash/.test(m.name) && !/lite|image|tts|live|audio|embed|thinking|exp/.test(m.name))
-    .map(m => m.name).sort((x, y) => (ver(y) - ver(x)) || (/preview/.test(x) - /preview/.test(y)));
-  for (const n of ["models/gemini-flash-latest", "models/gemini-2.5-flash"]) if (!list.includes(n)) list.push(n);
-  return list;
+  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-.*flash/.test(m.name) && !/image|tts|live|audio|embed|thinking|exp|omni/.test(m.name)).map(m => m.name);
+  const rank = n => (/lite/.test(n) ? 1 : 0) * 100 - ver(n) + (/preview/.test(n) ? 0.5 : 0) + (/latest/.test(n) ? 0.7 : 0);
+  return ok.sort((x, y) => rank(x) - rank(y));   // full flash first (newest first), then the lighter "lite" models
+}
+async function pickModel(onStep){   // try models one by one (short time limit each) and keep the first that answers
+  const list = await gemModels(); ls.set("gemModelList", list);
+  let busy = false;
+  for (const m of list.slice(0, 10)) {
+    onStep && onStep(m.replace("models/", ""));
+    try { const t = await gemini("ענה במילה אחת: שלום", {model: m, timeout: 12000, noRetry: true}); if (t) { ls.set("gemModel", m); return m } }
+    catch(e) { if (e.message === "badkey") throw e; busy = true }
+  }
+  const e = new Error(busy ? "busy" : "net"); throw e;
 }
 async function gemModel(){
   const cached = ls.get("gemModel", ""); if (cached) return cached;
   const list = await gemModels(); ls.set("gemModelList", list); ls.set("gemModel", list[0]); return list[0];
 }
+function rotateModel(from){   // the current model is busy: move on to the next one in the list
+  const list = ls.get("gemModelList", []) || [], i = list.indexOf(from), next = list[(i + 1) % Math.max(1, list.length)];
+  if (next && next !== from) ls.set("gemModel", next);
+}
 async function gemini(prompt, opt = {}){
   const model = opt.model || await gemModel();
   const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
-  const r = await fetch(GEM + model + ":generateContent", {method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": gemKey()},
-    body: JSON.stringify({contents: [{role: "user", parts}], generationConfig: Object.assign({temperature: 0.2, maxOutputTokens: 16384}, opt.json ? {responseMimeType: "application/json"} : {})})});
+  const ac = new AbortController(), lim = setTimeout(() => ac.abort(), opt.timeout || (Array.isArray(prompt) ? 150000 : 60000));
+  let r;
+  try { r = await fetch(GEM + model + ":generateContent", {method: "POST", signal: ac.signal, headers: {"Content-Type": "application/json", "x-goog-api-key": gemKey()},
+    body: JSON.stringify({contents: [{role: "user", parts}], generationConfig: Object.assign({temperature: 0.2, maxOutputTokens: 16384}, opt.json ? {responseMimeType: "application/json"} : {})})}) }
+  catch(err) { clearTimeout(lim); const e = new Error("busy"); e.detail = err.name === "AbortError" ? "Gemini לא ענה בזמן" : "אין חיבור"; if (!opt.noRetry) rotateModel(model); throw e }
+  clearTimeout(lim);
   if (!r.ok) {
     const j = await r.json().catch(() => ({})), msg = (j.error && j.error.message) || `HTTP ${r.status}`;
     const busy = r.status === 503 || r.status === 429 || r.status === 500 || /high demand|overloaded|unavailable|try again|quota|rate/i.test(msg);
@@ -1402,7 +1419,8 @@ async function gemini(prompt, opt = {}){
     e.status = r.status;
     e.detail = msg; ls.set("gemModel", r.status === 404 || /model/i.test(msg) ? "" : model);
     const tried = opt.tried || [model], next = (ls.get("gemModelList", []) || []).find(n => !tried.includes(n));
-    if (next && tried.length < 5 && (busy || r.status === 404 || r.status === 400 && /model|not found|not supported/i.test(msg))) {   // a busy or missing model: try the next one
+    if (busy && !opt.noRetry) rotateModel(model);
+    if (!opt.noRetry && next && tried.length < 4 && (busy || r.status === 404 || r.status === 400 && /model|not found|not supported/i.test(msg))) {   // a busy or missing model: try the next one
       if (!busy) ls.set("gemModel", next);
       if (busy) await new Promise(res => setTimeout(res, 800));
       return gemini(prompt, Object.assign({}, opt, {tried: tried.concat(next), model: next}));
@@ -1442,7 +1460,7 @@ $("aiSave").onclick = e => act(e.currentTarget, async () => {
   aiMsgShow("בודק את המפתח…", false);
   const k = $("aiKey").value.replace(/\s+/g, ""); if (k.length < 20) { toast("המפתח קצר מדי – העתק את כולו מ-AI Studio", true); return false }
   const old = gemKey(); ls.set("gemKey", k); ls.set("gemModel", "");
-  try { const t = await gemini("ענה במילה אחת: שלום"); if (!t) throw new Error("empty"); renderAi(); aiMsgShow("✓ מחובר ועובד", false); return true }
+  try { const m = await pickModel(n => aiMsgShow(`בודק… (מנסה את ${n})`, false)); renderAi(); aiMsgShow(`✓ מחובר ועובד (${m.replace("models/", "")})`, false); return true }
   catch(err) {
     if (err.message === "busy") {   // the key works – Google is just busy right now; keep it
       renderAi(); aiMsgShow("✓ המפתח נשמר. כרגע Google עמוסים, אז ייתכן שהתמלול הראשון יתעכב קצת – הוא ינסה שוב לבד.", false); logAction("Gemini עמוס, המפתח נשמר"); return true }
