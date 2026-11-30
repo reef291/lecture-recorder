@@ -431,12 +431,14 @@ details.day>summary{padding:10px 14px}
 .ansrow{justify-content:space-between;gap:8px}
 .ansrow .btn{background:#eaf2ff;border-color:#9bbbe8;color:#123d7a}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
+.ib{position:relative}
+.ib.hasnew::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px #fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 33</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 34</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1145,7 +1147,7 @@ async function renderHistory(){
         const full = summ ? await summ.blob.text() : "", cut = full.indexOf(SUM_SPLIT);
         const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
         const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
-        const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד|אחר):\s*)?(.*)$/)).filter(Boolean)
+        const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד(?: \d+)?|אחר):\s*)?(.*)$/)).filter(Boolean)
           .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} });
         if (audio) mkPlayer();
         detail = el("div","detail");
@@ -1209,7 +1211,7 @@ async function renderHistory(){
         if (!lines.length) tbox.appendChild(el("div","empty hint","אין תמלול להקלטה הזאת."));
         const rows = lines.map((l, i) => {
           const r = el("div","tl" + (l.who && l.who !== "מרצה" ? " oth" : "") + (l.qa ? " " + l.qa : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm); if (l.qa) r.append(el("b", null, l.qa === "q" ? "❓ " : "💡 "));
-          if (l.who) r.append(el("em", null, l.who));
+          if (l.who) { const w = el("em", null, l.who); w.style.cssText = whoStyle(l.who); r.append(w) }
           const words = l.text.split(/\s+/).filter(Boolean).map(w => { const sp = el("span","w", w + " "); return sp });
           r.append(...words); r._w = words; r.onclick = () => { if (audio) playAt(l.at/1000) }; tbox.appendChild(r); return r;
         });
@@ -1402,9 +1404,11 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30p";
-if (ls.get("seenVersion", "") !== VERSION) setTimeout(() => { if (!rec) openSheet("whatsNew") }, 300);
-$("newsOk").onclick = () => { ls.set("seenVersion", VERSION); closeSheets(); toast("✓ מעולה, בהצלחה בקורס!") };
+const VERSION = "v" + (($("verTag").textContent.match(/\d+/) || [0])[0]);   // every new version lights the dot on the bell
+const newsBtn = document.querySelector('[data-sheet="whatsNew"]');
+if (ls.get("seenVersion", "") !== VERSION) { newsBtn.classList.add("hasnew"); newsBtn.dataset.tip = "יש עדכון – לחץ כדי לראות מה חדש" }
+newsBtn.addEventListener("click", () => { ls.set("seenVersion", VERSION); newsBtn.classList.remove("hasnew"); newsBtn.dataset.tip = "מה חדש" });
+$("newsOk").onclick = () => { ls.set("seenVersion", VERSION); closeSheets() };
 
 /* ---------- recording ---------- */
 let loopStream = null, stopAt = 0, aiIn = null, recSrc = "mic", lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
@@ -1525,7 +1529,7 @@ $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); ai
 let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
 /* Gemini listens to the recorded sound itself (computer sound, microphone or both), every 4 minutes.
    The sound is kept as 16 kHz mono PCM and sent as a WAV file; Gemini returns a transcript and points. */
-let pcTrack = null, aiBusySince = 0, liveLines = [], sttLiveOnly = false, sttCommitted = 0, sttPrev = [], sttUttStart = 0, sttCut = false, nextAiAt = 0, lastSttAt = 0, aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
+let bgFinal = null, lastSum = null, pcTrack = null, aiBusySince = 0, liveLines = [], sttLiveOnly = false, sttCommitted = 0, sttPrev = [], sttUttStart = 0, sttCut = false, nextAiAt = 0, lastSttAt = 0, aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
 function pcmStartTap(){
   pcm = []; pcmN = 0; pcmStart = Date.now();
   const rate = mixCtx.sampleRate, step = rate / 16000;
@@ -1546,8 +1550,8 @@ function wavOf(chunks, n){
   return new Blob([buf], {type: "audio/wav"});
 }
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob) });
-async function aiAudioChunk(final){
-  if (!aiAudio || aiAudioBusy || pcmN < 16000*(final ? 5 : 30)) return;
+async function aiAudioChunk(final, force){
+  if ((!aiAudio && !force) || aiAudioBusy || pcmN < 16000*(final ? 5 : 30)) return;
   aiAudioBusy = true; aiBusySince = Date.now();
   const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
   const done = sumBullets();
@@ -1560,7 +1564,8 @@ async function aiAudioChunk(final){
 כולל שאלות של תלמידים, תשובות של המרצה, דיונים בין המרצה לכיתה, הערות מהקהל ודיבור שקט או רחוק מהמיקרופון.
 תקן רק מילות מילוי (אה, כאילו) וגמגומים. אל תסכם ואל תקצר את התמלול. שים סימן שאלה בסוף כל שאלה.
 לכל משפט:
-  "who": "מרצה" – הדובר המרכזי שמלמד; "תלמיד" – כל דובר אחר.
+  "who": "מרצה" – הדובר המרכזי שמלמד. כל קול אחר מקבל מספר משלו: "תלמיד 1", "תלמיד 2" וכן הלאה –
+     אותו קול תמיד באותו מספר. אם קול נשמע כמו תלמיד מההקשר הקודם (למטה), השתמש במספר שלו; קול חדש מקבל את המספר הבא.
   "kind": "שאלה" – אם זו שאלה; "תשובה" – אם זו תשובה לשאלה שנשאלה ממש לפני; אחרת "".
   "trivial": true – לדיבור שאין בו תוכן לימודי: בדיקות סאונד ומצלמה ("שומעים אותי?", "כן שומעים"), ברכות, לוגיסטיקה, הפסקות,
      הערות טכניות, ודיאלוג מתוך סרטון שמוקרן בכיתה. אחרת false. גם משפטים כאלה נכנסים לתמלול – רק מסומנים.
@@ -1569,6 +1574,10 @@ async function aiAudioChunk(final){
 
 חלק ג – עד 6 נקודות חדשות לסיכום, משפט אחד או שניים כל אחת, בלי לחזור על הנקודות הקודמות.
 סמן ב-**כוכביות כפולות** את המונח, הסעיף, הסכום או המספר החשוב בכל נקודה. אם שאל תלמיד שאלה חשובה – כתוב נקודה "שאלה: … תשובה: …".
+ההקשר הקודם – מי דיבר לאחרונה (כדי לשמור על אותם מספרים):
+${trLines.filter(l => l.who).slice(-8).map(l => l.who + ": " + l.text.slice(0, 60)).join("\n") || "(עדיין אין)"}
+התלמידים שכבר מוספרו: ${[...new Set(trLines.map(l => l.who).filter(w => /תלמיד \d/.test(w || "")))].join(", ") || "אין"}
+
 הכללים האלה הם רק לנקודות (לא לתמלול):
 ${AI_RULES_FN()}
 
@@ -1579,7 +1588,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
     let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
     let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, kind: x.kind, triv: x.trivial === true, text: x.text})
       : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
-    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: String(x.text || "").trim()})).filter(x => x.text);
+    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: String(x.text || "").trim()})).filter(x => x.text);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
       const qa = x.triv ? "" : /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who);
@@ -1627,7 +1636,11 @@ function liveTick(){   // every second: say what the transcript is doing, and un
 }
 async function stopNotes(){
   clearInterval(aiTimer); clearTimeout(aiTimer);
-  if (aiAudio) { await Promise.race([aiAudioChunk(true), new Promise(r => setTimeout(r, 45000))]); try { aiProc && aiProc.disconnect() } catch(e){} aiProc = null; aiAudio = false }
+  if (aiAudio) {   // don't make "סיים" wait: the last minute is transcribed in the background, and the summary file is updated afterwards
+    try { aiProc && aiProc.disconnect() } catch(e){} aiProc = null; aiAudio = false;
+    const pending = pcmN >= 16000*5;
+    bgFinal = pending ? (async () => { const t0 = Date.now(); while (aiAudioBusy && Date.now() - t0 < 90000) await new Promise(r => setTimeout(r, 500)); await aiAudioChunk(true, true).catch(()=>{}) })() : null;
+  }
   if (sttOn) sttStop();
 }
 async function aiChunk(final){
@@ -1713,11 +1726,16 @@ function twRender(){
 }
 function setLiveStatus(t){ liveStat = t; $("liveStatus").textContent = t; if (pipWin && !pipWin.closed) { const x = pipWin.document.getElementById("ts"); if (x) x.textContent = t } }
 function setLive(t){ liveText = t; if (!t) { twSegs = []; twQueue = []; twRender() } }
+function whoStyle(who){   // each student number gets its own color
+  const m = String(who || "").match(/(\d+)/); if (!m) return "";
+  const hues = [28, 280, 200, 340, 120, 50, 240, 0], h = hues[(+m[1] - 1) % hues.length];
+  return `background:hsl(${h} 70% 92%);color:hsl(${h} 55% 30%)`;
+}
 function addTrRow(at, text, who, noType, qa, triv){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who && who !== "מרצה" ? "oth" : who ? "lec" : "";
-  if (qa) row.classList.add(qa); if (triv) row.classList.add("triv"); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
+  if (qa) row.classList.add(qa); if (triv) row.classList.add("triv"); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; w.style.cssText = whoStyle(who); row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
   $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType && !triv) twPush(text, qa);
 }
@@ -2426,6 +2444,12 @@ async function slidesPdf(slides, stars = [], transcript = []){
   try { doc.setProperties({title: "Slides " + (slides[0] ? new Date().toISOString().slice(0, 10) : "")}) } catch(e){}
   return doc.output("blob");
 }
+function summaryBlob(st, summary, transcript){
+  const txt = "\ufeff" + [`סיכום ההרצאה – ${st}`, "(נכתב בזמן ההרצאה מתוך התמלול האוטומטי, ונערך ידנית)", "",
+    (summary || "").trim() || "(אין נקודות)", "", SUM_SPLIT,
+    ...(transcript || []).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.qa === "q" ? "❓ " : l.qa === "a" ? "💡 " : ""}${l.text}`), ""].join("\n");
+  return new Blob([txt], {type: "text/plain;charset=utf-8"});
+}
 async function finish(id, silent){
   if (!silent) show("vSave");
   const sess = (await getAll("sessions")).find(s=>s.sid===id) || {startedAt: Date.now()};
@@ -2460,12 +2484,11 @@ async function finish(id, silent){
     ].join("\n");
     await out(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
-  if ((sess.summary && sess.summary.trim()) || (sess.transcript && sess.transcript.length)) {
+  if ((sess.summary && sess.summary.trim()) || (sess.transcript && sess.transcript.length) || (!silent && bgFinal)) {
     const n = `סיכום ${stamp}${tag}.txt`;
-    const txt = "\ufeff" + [`סיכום ההרצאה – ${stamp}${tag}`, "(נכתב בזמן ההרצאה מתוך התמלול האוטומטי, ונערך ידנית)", "",
-      (sess.summary || "").trim() || "(אין נקודות)", "", SUM_SPLIT,
-      ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.qa === "q" ? "❓ " : l.qa === "a" ? "💡 " : ""}${l.text}`), ""].join("\n");
-    await out(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
+    await out(n, summaryBlob(`${stamp}${tag}`, sess.summary, sess.transcript)); made.push(n); count++;
+    if (!silent && bgFinal) { const job = bgFinal; bgFinal = null; const st2 = `${stamp}${tag}`;   // when the last transcript arrives, rewrite the summary file with it
+      job.then(async () => { try { await writeOut(n, summaryBlob(st2, sumGet(), trLines)); toast("✓ התמלול האחרון נוסף לקובץ הסיכום"); renderHistory() } catch(e){} }) }
   }
   const slides = await bySid("slides",id);
   if (slides.length) {
