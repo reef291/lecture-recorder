@@ -197,8 +197,8 @@ details.day[open]>summary{border-bottom:0}
 .livehead{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted)}
 .livehead .livedot{margin-top:0}
 .twbox{height:4.4em;overflow:hidden;font-size:.9rem;line-height:1.45;color:var(--ink);scroll-behavior:smooth}
-.tw .q,.sumdoc p.q,.trbox div.q,.tl.q{background:#e3efff;color:#123d7a;border-radius:4px}
-.tw .a,.sumdoc p.a,.trbox div.a,.tl.a{background:#e3f4ec;color:#0b4f41;border-radius:4px}
+.tw .q,.sumdoc p.q,.trbox div.q,.tl.q{background:none;color:#1a5fb4;font-weight:600}
+.tw .a,.sumdoc p.a,.trbox div.a,.tl.a{background:none;color:#0b7a4b}
 .trbox div.q,.trbox div.a,.tl.q,.tl.a{padding:2px 6px}
 .trbox div.triv{opacity:.45;font-size:.82rem}
 .sumdoc p.q,.sumdoc p.a{padding:4px 8px;margin:4px 0}
@@ -376,7 +376,7 @@ details.day>summary{padding:10px 14px}
 .tl{padding:3px 6px;border-radius:8px;cursor:pointer;color:#5d6b66;transition:background .2s}
 .tl:hover{background:#eef3f1}
 .tl .tt{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-inline-end:6px}
-.tl em{font-style:normal;font-weight:700;font-size:.72rem;border-radius:6px;padding:0 6px;margin-inline-end:6px;background:var(--go-soft);color:var(--go)}
+.tl em{font-style:normal;font-weight:700;font-size:.8rem;margin-inline-end:6px;color:#c25e00}
 .tl.oth em{background:#fff1c7;color:#7a5200}
 .tl.now{background:#e7f4ef;color:var(--ink)}
 .tl .w.said{color:var(--go)}
@@ -430,10 +430,12 @@ details.day>summary{padding:10px 14px}
 .anscard .ansx{position:absolute;top:6px;left:8px;border:0;background:none;cursor:pointer;color:var(--muted)}
 .ansrow{justify-content:space-between;gap:8px}
 .ansrow .btn{background:#e3f4ec;border-color:#8fcfb4;color:#0b4f41}
-.tw .who,#tw .who{display:inline-block;font-size:.72em;font-weight:700;line-height:1.5;border-radius:5px;padding:0 5px;margin-inline-end:5px;vertical-align:1px;background:#f0e6ff;color:#5a2d91}
-.tw .who.lec,#tw .who.lec{background:#0f6b5a;color:#fff}
-.tw .who.unk,#tw .who.unk{background:#e6e6e6;color:#777}
-.tw .hit{background:#bfe8d4;color:#073b30;font-weight:600;box-shadow:0 0 0 1.5px #2e9e72;border-radius:4px}
+.tw .who{font-weight:800;margin-inline-end:4px;color:#7b3fb0}
+.tw .who.lec{color:#c25e00} .tw .who.unk{color:#999;font-weight:600}
+.tw .hit{color:#0b7a4b;font-weight:700;text-decoration:underline 2px;text-underline-offset:3px}
+.trbox em{background:none!important;font-style:normal;font-weight:700}
+.legend{margin-inline-start:auto;display:flex;gap:9px;flex-wrap:wrap;font-size:.72rem;font-weight:700;white-space:nowrap}
+.legend .lq{color:#1a5fb4} .legend .la{color:#0b7a4b}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
 .ib{position:relative}
 .ib.hasnew::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px #fff}
@@ -493,7 +495,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 38</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 39</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -602,7 +604,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
     <div class="row ansrow"><button class="btn small" type="button" id="askBtn" data-tip="המרצה שאל אותך ולא שמעת? לחיצה מחפשת את התשובה במה שנאמר עד עכשיו">מה התשובה לשאלה האחרונה ❓</button>
       <span class="lastq" id="lastQ"></span>
       <label class="hint small ansauto"><input type="checkbox" id="autoAns"> לחפש תשובה לבד לכל שאלה</label></div>
-    <div class="livebar"><div class="livehead"><span class="livedot"></span><span id="liveStatus">מחכה לדיבור…</span></div><div class="twbox"><span class="tw" id="sttLive"></span></div></div>
+    <div class="livebar"><div class="livehead"><span class="livedot"></span><span id="liveStatus">מחכה לדיבור…</span><span class="legend" id="legend" data-tip="מקרא: באיזה צבע כתוב כל דובר, שאלה ותשובה"></span></div><div class="twbox"><span class="tw" id="sttLive"></span></div></div>
     <div class="tabs" role="tablist">
       <button class="tab on" type="button" data-tab="tabSum">הסיכום שלי</button>
       <button class="tab" type="button" data-tab="tabTr">התמלול <span id="trCount" class="cnt"></span></button>
@@ -1874,7 +1876,18 @@ function twTick(){
   while (len > 1400 && twSegs.length > 2) { len -= twSegs[0].t.length; twSegs.shift(); uttSegStart = Math.max(0, uttSegStart - 1) }   // the oldest text is far above the window
   twRender();
 }
-const whoTag = w => w === "מרצה" ? '<b class="who lec">מרצה</b>' : `<b class="who stu" style="${whoStyle(w)}">${esc(w)}</b>`;
+const whoTag = w => w === "מרצה" ? '<b class="who lec">מרצה:</b>' : `<b class="who stu" style="${whoStyle(w)}">${esc(w)}:</b>`;
+function legendHtml(){   // which color is who: lecturer, the students heard so far, question, answer
+  const st = [...new Set(twSegs.concat(trLines).map(x => x.who).filter(w => w && w !== "מרצה"))].sort().slice(0, 4);
+  return `<b style="${whoStyle("מרצה")}">מרצה</b>` + (st.length ? st.map(w => `<b style="${whoStyle(w)}">${esc(w)}</b>`).join("") : `<b style="color:#7b3fb0">תלמידים</b>`)
+    + '<b class="lq">❓ שאלה</b><b class="la">💡 תשובה</b>';
+}
+let legendLast = "";
+function renderLegend(){
+  const h = legendHtml(); const m = $("legend"); if (m && legendLast !== h) m.innerHTML = h;
+  if (pipWin && !pipWin.closed) { const p = pipWin.document.getElementById("lg"); if (p && p._h !== h) { p.innerHTML = h; p._h = h } }
+  legendLast = h;
+}
 function twHtml(){   // every change of speaker starts a new line with the speaker's name (known once Gemini has heard that part)
   let prev = null;
   return twSegs.map((x, i) => {
@@ -1896,15 +1909,16 @@ function labelLive(sents){   // Gemini says who said each sentence: give the sam
 }
 function twRender(){
   twShown = twSegs.map(x => x.t).join(" ");
-  const h = twHtml(), box = $("sttLive"); box.innerHTML = h; const bx = box.parentElement; bx.scrollTop = bx.scrollHeight;
+  renderLegend(); const h = twHtml(), box = $("sttLive"); box.innerHTML = h; const bx = box.parentElement; bx.scrollTop = bx.scrollHeight;
   if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) { t.innerHTML = h; t._h = h; const p = t.parentElement; p.scrollTop = p.scrollHeight } }
 }
 function setLiveStatus(t){ liveStat = t; $("liveStatus").textContent = t; if (pipWin && !pipWin.closed) { const x = pipWin.document.getElementById("ts"); if (x) x.textContent = t } }
 function setLive(t){ liveText = t; if (!t) { twSegs = []; twQueue = []; twRender() } }
-function whoStyle(who){   // each student number gets its own color
-  const m = String(who || "").match(/(\d+)/); if (!m) return "";
-  const hues = [28, 280, 200, 340, 120, 50, 240, 0], h = hues[(+m[1] - 1) % hues.length];
-  return `background:hsl(${h} 70% 92%);color:hsl(${h} 55% 30%)`;
+function whoStyle(who){   // the lecturer and each student number get their own text color
+  if (who === "מרצה") return "color:#c25e00";
+  const m = String(who || "").match(/(\d+)/); if (!m) return who ? "color:#7b3fb0" : "";
+  const hues = [285, 330, 0, 255, 310, 350, 270, 300], h = hues[(+m[1] - 1) % hues.length];
+  return `color:hsl(${h} 62% 40%)`;
 }
 function picked(){ return [...document.querySelectorAll("#hist .pick:checked")] }
 function updateMergeBar(){
@@ -2412,10 +2426,13 @@ async function openPip(){
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
     #tbox{position:relative;flex:1 1 auto;min-height:38px;display:flex}
     #t{flex:1;background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;overflow:hidden;scroll-behavior:smooth}
-    #tw .q{background:#e3efff;color:#123d7a;border-radius:3px} #tw .a{background:#e3f4ec;color:#0b4f41;border-radius:3px}
-    #tw .hit{background:#bfe8d4;color:#073b30;font-weight:600;box-shadow:0 0 0 1.5px #2e9e72}
-    #tw .who{display:inline-block;font-size:10px;font-weight:700;line-height:1.5;border-radius:5px;padding:0 5px;margin-inline-end:4px;vertical-align:1px;background:#f0e6ff;color:#5a2d91}
-    #tw .who.lec{background:#0f6b5a;color:#fff} #tw .who.unk{background:#e6e6e6;color:#777}
+    #tw .q{color:#1a5fb4;font-weight:600} #tw .a{color:#0b7a4b}
+    #tw .hit{color:#0b7a4b;font-weight:700;text-decoration:underline 2px;text-underline-offset:2px}
+    #tw .who{font-weight:800;margin-inline-end:3px;color:#7b3fb0}
+    #tw .who.lec{color:#c25e00} #tw .who.unk{color:#999;font-weight:600}
+    #lg{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:10.5px;font-weight:700;line-height:1.3}
+    #lg .lq{color:#1a5fb4} #lg .la{color:#0b7a4b}
+    @media (max-height:240px){ #lg{display:none!important} }
     #tw::after{content:"";display:inline-block;width:2px;height:1em;background:#0d6b58;margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
     @keyframes blink{50%{opacity:0}}
     #pa{display:none;position:absolute;inset:6px 6px auto 6px;z-index:5;background:#fff;border:2px solid #1a5fb4;border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:70%;overflow:auto}
@@ -2428,7 +2445,7 @@ async function openPip(){
     @media (max-height:170px){ #ts{display:none!important} }
     #lqa{display:none;flex:none;background:#fff;border:1px solid #cfe3d8;border-radius:8px;padding:4px 7px;font-size:12px;line-height:1.4;cursor:pointer}
     #lqa .ql{color:#123d7a;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    #lqa .la{color:#0b4f41;background:#e3f4ec;border-radius:4px;padding:1px 4px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    #lqa .ql{color:#1a5fb4!important} #lqa .la{color:#0b7a4b;font-weight:600;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     #lqa .la.wait{background:none;color:#777;font-size:11px;padding:0}
     #lqa small{font-size:10px;color:#888;font-weight:700;display:block}
     @media (max-height:260px){ #lqa .la{-webkit-line-clamp:2} }
@@ -2439,6 +2456,7 @@ async function openPip(){
     #sp button:active{transform:scale(.95)} #sp button.ok{background:#1d7a3e;border-color:#1d7a3e;color:#fff}`;
   d.head.appendChild(st);
   d.body.innerHTML = `<div class="top"><span><span class="dot"></span><b id="c">00:00:00</b></span><span id="k"></span></div>
+    <div id="lg" title="מקרא: באיזה צבע כתוב כל דובר"></div>
     <div class="bad" id="a"></div>
     <div id="pa"></div>
     <div id="tbox"><div id="t"><span id="tw"></span></div>
@@ -2463,7 +2481,7 @@ async function openPip(){
   pipWin.addEventListener("resize", () => { try { ls.set("pipSize", {width: pipWin.innerWidth, height: pipWin.innerHeight}) } catch(e){} });
   pipWin.addEventListener("pagehide", () => { pipWin = null; $("pipBtn").classList.remove("on") });
   $("pipBtn").classList.add("on");
-  pipUpdate(); pipQA(); return true;
+  pipUpdate(); pipQA(); legendLast = ""; renderLegend(); return true;
 }
 function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
