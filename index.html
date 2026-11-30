@@ -261,12 +261,27 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .fchip.warn{background:#fff6e2;border-color:#f0b73a;color:#7a5200}
 .btn.danger{background:var(--rec);border-color:var(--rec);color:#fff}
 .stars b svg.i{fill:#f2b705;stroke:#8a6a00}
+/* ===== flat & calm ===== */
+.big.start,.big.stop{background:var(--go);box-shadow:0 0 0 8px rgba(13,107,88,.08);transition:box-shadow .25s,background .2s}
+.big.stop{background:var(--rec);box-shadow:0 0 0 8px rgba(208,57,45,.08)}
+.big.start:hover{background:#0c6150;box-shadow:0 0 0 12px rgba(13,107,88,.1);transform:none}
+.big.stop:hover{background:#b9332a;box-shadow:0 0 0 12px rgba(208,57,45,.1);transform:none}
+.big{width:170px;height:170px;font-weight:700}
+.btn.primary{background:var(--go);border-color:var(--go);box-shadow:none}
+.btn.primary:hover{background:#0c6150}
+.btn:hover{box-shadow:none}
+.btn.star{background:#ffe17a;border-color:#f1c84a;box-shadow:none}
+.btn.star:hover{background:#ffd95a}
+.logo{background:var(--go);box-shadow:none}
+.card{box-shadow:0 1px 2px rgba(16,36,31,.04),0 4px 14px rgba(16,36,31,.05)}
+.daytot{font-weight:500;opacity:.9;font-size:.95rem}
+.trow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 13</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 14</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -275,6 +290,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
       <button class="ib" type="button" data-sheet="aiCard" data-tip="סיכום עם AI (Gemini)"><i data-i="ai"></i></button>
       <button class="ib" type="button" data-sheet="examCard" data-tip="הכנה למבחן"><i data-i="exam"></i></button>
       <button class="ib" type="button" id="barFolder" data-tip="פתח את תיקיית ההקלטות"><i data-i="folder"></i></button>
+      <button class="ib" type="button" data-sheet="trashCard" data-tip="פח – הקלטות שנמחקו (אפשר להחזיר)"><i data-i="trash"></i></button>
       <button class="ib" type="button" data-sheet="logCard" data-tip="יומן פעולות"><i data-i="log"></i></button>
       <button class="ib" type="button" data-sheet="whatsNew" data-tip="מה חדש"><i data-i="news"></i></button>
     </nav>
@@ -284,6 +300,8 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
   <section class="card sheet news" id="whatsNew" hidden>
     <h2><i data-i="news"></i> מה חדש במקליט</h2>
     <ul>
+      <li><span>🗑</span><div><b>פח</b><small>מחיקה מעבירה לפח (הסמל למעלה). אפשר להחזיר במשך 14 ימים.</small></div></li>
+      <li><span>🖼</span><div><b>שקפים עם הסבר</b><small>בקובץ השקפים, מתחת לכל שקף כתוב מתי הוצג, ואם סימנת חשוב – מה סימנת ומה נאמר. פחות שקפים כפולים, ובלי העכבר.</small></div></li>
       <li><span>🎨</span><div><b>סמלים חדשים, שקפים חכמים יותר, ותיקייה שעובדת</b><small>שקף חדש נשמר רק כשהתוכן שעל המסך באמת התחלף. סימון או שורה שנוספה על אותו שקף רק מעדכנים אותו. ליד "ההקלטות שלי" רואים באיזו תיקייה נשמר ואם יש גישה. מחיקה מבקשת אישור בתוך הדף.</small></div></li>
       <li><span>🧭</span><div><b>דף פשוט עם סמלים</b><small>מניחים את העכבר על סמל והוא מסביר מה הוא עושה. המחברת, ה-AI, המבחן והיומן נפתחים מהסמלים למעלה.</small></div></li>
       <li><span>⭐</span><div><b>מסמנים כמה זמן אחורה חשוב</b><small>מתחת לכפתור "חשוב" ובחלון הצף יש: 30 שניות, דקה, 5 דקות או 10 דקות האחרונות. ברשימת ההקלטות לחיצה על קטע מנגנת אותו מההתחלה.</small></div></li>
@@ -453,6 +471,13 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
   </section>
 
   <!-- Action log -->
+  <section class="card sheet" id="trashCard" hidden>
+    <h2><i data-i="trash"></i> פח</h2>
+    <p class="hint">מה שנמחק נשאר כאן 14 ימים ואז נמחק לבד.</p>
+    <div id="trashList" class="hist"></div>
+    <button class="btn" id="trashEmpty" type="button" hidden>רוקן את הפח</button>
+  </section>
+
   <section class="card sheet" id="logCard" hidden>
     <details open>
       <summary style="cursor:pointer;font-weight:600"><i data-i="log"></i> יומן פעולות</summary>
@@ -620,10 +645,16 @@ async function pickFolderFlow(btn){
   logAction(`נבחרה התיקייה ${h.name}`);
 }
 $("pickFolder").onclick = e => pickFolderFlow(e.currentTarget);
+// Chrome forgets folder access when the window closes unless "allow on every visit" was chosen: ask on the first click
+document.addEventListener("pointerdown", async function once(e){
+  if (!dir || dirOk || e.target.closest("#openFolderBtn,#pickFolder")) return;
+  document.removeEventListener("pointerdown", once, true);
+  if (await grant()) { await moveKeptToFolder(); renderFolderChip(); renderHistory(); toast(`✓ יש גישה לתיקייה "${dir.name}"`) }
+}, true);
 function renderFolderChip(){
   const c = $("openFolderBtn"); if (!c) return;
   if (!dir) { c.className = "fchip warn"; c.innerHTML = icon("folder") + " בחר תיקייה"; c.dataset.tip = "עדיין אין תיקייה – ההקלטות שמורות בדף. לחץ כדי לבחור תיקייה"; return }
-  if (!dirOk) { c.className = "fchip warn"; c.innerHTML = icon("lock") + ` אשר גישה ל"${dir.name}"`; c.dataset.tip = "Chrome צריך אישור כדי לשמור בתיקייה. לחץ ובחר \"אפשר\""; return }
+  if (!dirOk) { c.className = "fchip warn"; c.innerHTML = icon("lock") + ` לחץ כאן לאישור "${dir.name}"`; c.dataset.tip = "Chrome שואל פעם אחת: בוחרים \"אפשר בכל ביקור\" (Allow on every visit) וזה לא יישאל שוב"; return }
   c.className = "fchip ok"; c.innerHTML = icon("folder") + ` ${dir.name} ` + icon("check"); c.dataset.tip = `הקבצים נשמרים בתיקייה "${dir.name}". לחץ כדי לפתוח אותה`;
 }
 async function folderChipClick(e){
@@ -657,19 +688,57 @@ async function readStars(blob){
 const SUM_SPLIT = "==== תמלול מלא (אוטומטי, יכול להכיל טעויות) ====";
 const sizeTxt = b => b<1048576 ? Math.max(1,Math.round(b/1024))+"KB" : (b/1048576).toFixed(0)+"MB";
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e }
+async function toFolderTrash(name, h){   // move a file into the "פח" folder inside the recordings folder
+  const t = await dir.getDirectoryHandle("פח", {create: true});
+  try { if (h.move) { await h.move(t); return } } catch(e){}
+  const f = await h.getFile(), nh = await t.getFileHandle(name, {create: true}), w = await nh.createWritable(); await w.write(f); await w.close();
+  await dir.removeEntry(name);
+}
+async function listTrash(){
+  const out = [];
+  for (const f of await getAll("files").catch(()=>[])) if (f.trash) out.push({src:"app", name:f.name, size:f.blob.size, when:f.trash,
+    restore: () => req("files","readwrite",st=>st.put(Object.assign({}, f, {trash: undefined}))), gone: () => req("files","readwrite",st=>st.delete(f.name))});
+  if (dir && dirOk) { let t = null; try { t = await dir.getDirectoryHandle("פח") } catch(e){}
+    if (t) for await (const [name, h] of t.entries()) { if (h.kind !== "file") continue; const f = await h.getFile();
+      out.push({src:"dir", name, size:f.size, when:f.lastModified,
+        restore: async () => { try { if (h.move) { await h.move(dir); return } } catch(e){} const nh = await dir.getFileHandle(name, {create:true}), w = await nh.createWritable(); await w.write(f); await w.close(); await t.removeEntry(name) },
+        gone: () => t.removeEntry(name)}) } }
+  return out.sort((a,b) => b.when - a.when);
+}
+async function renderTrash(){
+  const box = $("trashList"); box.textContent = "";
+  const items = await listTrash();
+  $("trashEmpty").hidden = !items.length;
+  if (!items.length) { box.appendChild(el("div","empty","הפח ריק.")); return }
+  const groups = {}; for (const it of items) { const m = it.name.match(NAME_RE); const k = m ? m[2]+" "+m[3]+":"+m[4] : it.name; (groups[k] ||= []).push(it) }
+  for (const [k, list] of Object.entries(groups)) {
+    const row = el("div","trow"), info = el("div","recinfo");
+    const left = Math.max(0, KEEP_DAYS - Math.floor((Date.now() - Math.max(...list.map(x=>x.when)))/864e5));
+    info.append(el("b", null, `הרצאה מ-${k.replace(/^(\d{4})-(\d\d)-(\d\d)/, "$3.$2")}`), el("span","meta", `${list.length} קבצים · ${sizeTxt(list.reduce((a,x)=>a+x.size,0))} · נמחק סופית בעוד ${left} ימים`));
+    const back = el("button","ib go"); back.type = "button"; back.innerHTML = icon("back"); back.dataset.tip = "החזר להקלטות";
+    back.onclick = async () => { for (const x of list) { try { await x.restore() } catch(e){} } toast("✓ הוחזר להקלטות"); renderTrash(); renderHistory() };
+    const del = el("button","ib del"); del.type = "button"; del.innerHTML = icon("trash"); del.dataset.tip = "מחק לצמיתות";
+    del.onclick = async () => { if (!(await ask("למחוק לצמיתות?", "אי אפשר יהיה לשחזר את הקבצים האלה.", "מחק לצמיתות"))) return; for (const x of list) { try { await x.gone() } catch(e){} } renderTrash() };
+    row.append(info, back, del); box.appendChild(row);
+  }
+}
+async function purgeTrash(){   // emptied by itself after 14 days
+  const limit = Date.now() - KEEP_DAYS*864e5;
+  for (const x of await listTrash().catch(()=>[])) if (x.when < limit) { try { await x.gone() } catch(e){} }
+}
 async function collectFiles(){
   const out = [];
   for (const f of await getAll("files").catch(()=>[])) {
-    const m = f.name.match(NAME_RE); if (!m) continue;
+    const m = f.name.match(NAME_RE); if (!m || f.trash) continue;
     out.push({src:"app", name:f.name, type:m[1], day:m[2], time:m[3]+":"+m[4], key:m[2]+" "+m[3]+m[4]+(m[5]||""), blob:f.blob, at:f.at,
-      del:()=>req("files","readwrite",st=>st.delete(f.name))});
+      del:()=>req("files","readwrite",st=>st.put(Object.assign({}, f, {trash: Date.now()})))});
   }
   if (dir && dirOk) {
     for await (const [name, h] of dir.entries()) {
       const m = h.kind==="file" && name.match(NAME_RE); if (!m) continue;
       const file = await h.getFile();
       out.push({src:"dir", name, type:m[1], day:m[2], time:m[3]+":"+m[4], key:m[2]+" "+m[3]+m[4]+(m[5]||""), blob:file, at:file.lastModified,
-        del:()=>dir.removeEntry(name)});
+        del:()=>toFolderTrash(name, h)});
     }
   }
   return out;
@@ -740,16 +809,17 @@ function ask(title, text, okLabel){
   });
 }
 async function removeFiles(list, what, btn){
-  const where = list.some(f=>f.src==="dir") ? "הקבצים יימחקו מהתיקייה במחשב ולא יעברו לסל המחזור." : "הקבצים יימחקו מהדף.";
-  if (!(await ask(`למחוק ${what}?`, `${where} אי אפשר לשחזר. אם עוד לא העלית ל-NotebookLM, כדאי להעלות קודם.`, "מחק"))) return;
+  if (!(await ask(`להעביר לפח את ${what}?`, `אפשר להחזיר מהפח (הסמל של הפח למעלה) במשך ${KEEP_DAYS} ימים.`, "העבר לפח"))) return;
   let bad = 0;
   let why = "";
   for (const f of list) { try { await f.del() } catch(e){ if (e && e.name === "NotFoundError") continue; bad++; why = e && e.name || "" } }
-  if (bad) toast(`${bad} קבצים לא נמחקו${why === "NoModificationAllowedError" || why === "InvalidModificationError" ? " – הקובץ פתוח בתוכנה אחרת" : why === "NotAllowedError" ? " – אין גישה לתיקייה" : ""}`, true); else toast("✓ נמחק");
+  if (bad) toast(`${bad} קבצים לא נמחקו${why === "NoModificationAllowedError" || why === "InvalidModificationError" ? " – הקובץ פתוח בתוכנה אחרת" : why === "NotAllowedError" ? " – אין גישה לתיקייה" : ""}`, true); else toast("✓ הועבר לפח – אפשר להחזיר מהפח למעלה");
   renderHistory();
 }
 function renderDayTotal(card){
   const d = ls.get("durs", {}), names = card._audio || [], known = names.filter(n => d[n] != null);
+  const tot = names.reduce((a, n) => a + (d[n] ?? 0), 0), ht = card.querySelector(".daytot");
+  if (ht) ht.textContent = known.length ? ` · ${fmtDur(tot)} הקלטה` : "";
   const c = card.querySelector(".dtot"); if (!c) return;
   c.innerHTML = icon("clock") + " " + (known.length ? `${fmtDur(known.reduce((a,n)=>a+d[n],0))}${known.length < names.length ? "…" : ""}` : "…");
 }
@@ -778,7 +848,7 @@ async function renderHistory(){
     const sum = el("summary"), hd = el("div","dayhead2");
     const nRec = Object.keys(recs).length;
     const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
-    const t = el("b"); t.innerHTML = icon("calendar") + " " + (dayNo(k) ? `יום ${dayNo(k)} בקורס` : shortDate(k));
+    const t = el("b"); t.innerHTML = icon("calendar") + " " + (dayNo(k) ? `יום ${dayNo(k)} בקורס` : shortDate(k)) + '<span class="daytot"></span>';
     const sub = el("div", "daysub", dayNo(k) ? `${dayName(k)} · ${shortDate(k)}` : `יום ${dayName(k)}`);
     const ch = el("div","chips");
     ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), (() => { const c = el("span","chip"); c.innerHTML = icon("timer") + ` ${left} ימים`; c.dataset.tip = `נמחק לבד בעוד ${left} ימים`; return c })());
@@ -793,8 +863,9 @@ async function renderHistory(){
       const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top");
       let ms = audio ? durs[audio.name] : null, approx = false;
       if (audio && ms == null) { ms = null; approx = true }   // older recordings: measured from the file below
-      const [hh, mm] = list[0].time.split(":").map(Number);
-      const end = ms != null ? new Date(2000,0,1,hh,mm + Math.round(ms/60000)) : null;
+      const [hh, mm] = list[0].time.split(":").map(Number), mt = audio && ls.get("meta", {})[audio.name];
+      if (mt) { ms = mt.end - mt.start; approx = false }
+      const end = mt ? new Date(mt.end) : ms != null ? new Date(2000,0,1,hh,mm + Math.round(ms/60000)) : null;
       const info = el("div","recinfo");
       info.append(el("b", null, end ? `${list[0].time} – ${pad(end.getHours())}:${pad(end.getMinutes())}` : `התחיל ב-${list[0].time}`));
       const chips = el("div","chips");
@@ -971,12 +1042,12 @@ function renderExam(){
 /* ---------- warnings before starting: power and space ---------- */
 async function checkSpace(){
   try { const e = await navigator.storage.estimate(); const free = (e.quota - e.usage)/1048576;
-    $("warnSpace").hidden = free > 1500; $("warnSpace").textContent = `💾 נשאר מעט מקום (${Math.round(free)}MB). יום של הקלטה צריך בערך 350MB – כדאי לפנות מקום במחשב.` } catch(e){}
+    $("warnSpace").hidden = true; void free; $("warnSpace").textContent = `💾 נשאר מעט מקום (${Math.round(free)}MB). יום של הקלטה צריך בערך 350MB – כדאי לפנות מקום במחשב.` } catch(e){}
 }
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30m";
+const VERSION = "2026-11-30n";
 if (ls.get("seenVersion", "") !== VERSION) setTimeout(() => { if (!rec) openSheet("whatsNew") }, 300);
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); closeSheets(); toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -1005,7 +1076,7 @@ const gemKey = () => ls.get("gemKey", "");
 async function gemModel(){
   const cached = ls.get("gemModel", ""); if (cached) return cached;
   const r = await fetch(GEM + "models?pageSize=200", {headers: {"x-goog-api-key": gemKey()}});
-  if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? "badkey" : "net");
+  if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(r.status === 400 || r.status === 401 || r.status === 403 ? "badkey" : "net"); e.detail = (j.error && j.error.message) || `HTTP ${r.status}`; throw e }
   const j = await r.json();
   const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash$/.test(m.name.replace("models/","")));
   const ver = m => parseFloat(m.name.match(/gemini-([\d.]+)/)[1]);
@@ -1018,10 +1089,13 @@ async function gemini(prompt, opt = {}){
   const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
   const r = await fetch(GEM + model + ":generateContent", {method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": gemKey()},
     body: JSON.stringify({contents: [{role: "user", parts}], generationConfig: Object.assign({temperature: 0.2, maxOutputTokens: 16384}, opt.json ? {responseMimeType: "application/json"} : {})})});
-  if (r.status === 404) { ls.set("gemModel", ""); throw new Error("model") }
-  if (r.status === 429) throw new Error("rate");
-  if (r.status === 400 || r.status === 403) throw new Error("badkey");
-  if (!r.ok) throw new Error("net");
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({})), msg = (j.error && j.error.message) || `HTTP ${r.status}`;
+    const e = new Error(r.status === 404 ? "model" : r.status === 429 ? "rate" : (r.status === 400 || r.status === 401 || r.status === 403) && /key|API_KEY|permission|unauth/i.test(msg) ? "badkey" : "net");
+    e.detail = msg; ls.set("gemModel", r.status === 404 || /model/i.test(msg) ? "" : model);
+    if (!opt.retried && (r.status === 404 || /not found|not supported/i.test(msg))) { ls.set("gemModel", "models/gemini-2.5-flash"); return gemini(prompt, Object.assign({}, opt, {retried: true})) }
+    throw e;
+  }
   const j = await r.json();
   return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
 }
@@ -1038,10 +1112,10 @@ function renderAi(){
                               : "עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.";
 }
 $("aiSave").onclick = e => act(e.currentTarget, async () => {
-  const k = $("aiKey").value.trim(); if (!/^AIza[\w-]{20,}$/.test(k)) { toast("זה לא נראה כמו מפתח – הוא מתחיל ב-AIza", true); return false }
+  const k = $("aiKey").value.replace(/\s+/g, ""); if (k.length < 20) { toast("המפתח קצר מדי – העתק את כולו מ-AI Studio", true); return false }
   const old = gemKey(); ls.set("gemKey", k); ls.set("gemModel", "");
   try { const t = await gemini("ענה במילה אחת: שלום"); if (!t) throw new Error("empty"); renderAi(); return true }
-  catch(err) { ls.set("gemKey", old); toast(err.message === "badkey" ? "המפתח לא עובד – בדוק שהעתקת את כולו" : "לא הצלחתי להתחבר ל-Gemini, נסה שוב", true); return false }
+  catch(err) { ls.set("gemKey", old); ls.set("gemModel", ""); say(`Gemini לא התחבר: ${err.detail || err.message}`, true); logAction("Gemini: " + (err.detail || err.message), true); return false }
 }, "✓ Gemini מחובר", "החיבור נכשל");
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); renderAi(); toast("המפתח נמחק מהמחשב") };
 
@@ -1308,11 +1382,11 @@ async function grabSlide(){
 async function saveSlide(sig){
   snapBusy = true;
   try {
-    const {w, h, blob} = await grabSlide(), at = Date.now()-startedAt;
+    const {w, h, blob} = await grabSlide(), at = Date.now()-partStart;
     const key = await add("slides",{sid, at, w, h, blob});
     savedSigs.push({g: sig, ink: inkMask(sig)}); slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
     addThumb(blob, at, key, sig);
-    lastSaved = {key, sid, at, idx: savedSigs.length - 1, thumb: $("strip").firstElementChild};
+    lastSaved = {key, sid, at, idx: savedSigs.length - 1, thumb: $("strip").firstElementChild, savedAt: Date.now()};
     return true;
   } finally { snapBusy = false }
 }
@@ -1324,6 +1398,7 @@ async function refreshLastSlide(sig){   // same slide, something was added or ma
     await req("slides","readwrite",st=>st.put({sid, at: lastSaved.at, w, h, blob}, lastSaved.key));
     savedSigs[lastSaved.idx] = {g: sig, ink: inkMask(sig)};
     const img = lastSaved.thumb && lastSaved.thumb.querySelector("img");
+    if (lastSaved.thumb) lastSaved.thumb.querySelector("small").textContent = `שקף ${savedSigs.length > lastSaved.idx ? lastSaved.idx + 1 : ""} · ${fmt(Date.now()-partStart)}`;
     if (img) { const url = URL.createObjectURL(blob); thumbUrls.push(url); img.src = url; lastSaved.thumb.classList.remove("new"); void lastSaved.thumb.offsetWidth; lastSaved.thumb.classList.add("new") }
     return true;
   } finally { snapBusy = false }
@@ -1349,7 +1424,7 @@ async function captureSlide(force){
     return un ? ch / un : 0 };
   const diffs = savedSigs.map(diff);
   const closest = diffs.length ? Math.min(...diffs) : 1;
-  if (closest < 0.40) {                                             // the same slide (maybe with a mark, a pointer or one more line)
+  if (closest < 0.50) {                                             // the same slide (maybe with a mark, a pointer or one more line)
     const li = lastSaved ? lastSaved.idx : -1;
     if (li >= 0 && diffs[li] === closest && closest >= 0.03 && !snapBusy) await refreshLastSlide(sig);   // keep its newest, fullest version
     return false;
@@ -1362,6 +1437,8 @@ async function captureSlide(force){
     $("slideHint").textContent = "⏸ המסך משתנה כל הזמן, אז השמירה האוטומטית בהפסקה ל-3 דקות כדי לא להציף. שקף חשוב? לחץ 📸.";
     toast("⏸ יותר מדי שינויים במסך – השמירה האוטומטית של שקפים בהפסקה ל-3 דקות", true); return false;
   }
+  // the lecturer flips quickly (under 20 seconds on a slide): keep only where they stopped
+  if (lastSaved && lastSaved.sid === sid && !lastSaved.marked && Date.now() - lastSaved.savedAt < 20000) { await refreshLastSlide(sig); lastSaved.savedAt = Date.now(); return false }
   autoTimes.push(Date.now());
   return saveSlide(sig);
 }
@@ -1442,7 +1519,7 @@ async function start(){
   screenStream = null; const src = srcVal(); let pcAudio = false; recSrc = src;
   if (src !== "mic" || $("optScreen").checked) {
     try {
-      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1, displaySurface:"monitor"},
+      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1, displaySurface:"monitor", cursor:"never"},
         audio: src !== "mic" ? {echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:false} : false,
         systemAudio: src !== "mic" ? "include" : "exclude", selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"});
       const at = screenStream.getAudioTracks();
@@ -1512,6 +1589,7 @@ async function star(btn, span = 60){
   const ok = await serial(async () => { const s = (await getAll("sessions")).find(x => x.sid===cur); if (!s) return false;
     (s.stars ||= []).push({at, note:"", span}); lastStar = {sid:cur, i: s.stars.length-1}; await put("sessions", s); return true });
   if (!ok) return mark(btn, false);
+  if (lastSaved) lastSaved.marked = true;   // a marked slide is never swapped for the next one
   $("starNote").value = ""; $("noteBox").hidden = false;
   appendSummary(`⭐ ${fmt(Math.max(0,at-span*1000))}–${fmt(at)} (${rangeLabel(at, span)}) – ${(() => { const t = recentSpeech(span*1000).split(" ").filter(Boolean); return t.length ? (t.length > 60 ? "…" + t.slice(-60).join(" ") : t.join(" ")) : "סומן כחשוב" })()}`);
   starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון בדקה ${fmt(at)} של ההקלטה.`;
@@ -1564,13 +1642,40 @@ async function cleanFolder(){
     try { const f = await h.getFile(); if (f.lastModified < limit) await dir.removeEntry(name) } catch(e){}
   }
 }
-async function slidesPdf(slides){
+function starContext(st, transcript){   // what was said in the marked range, from the transcript
+  const at = typeof st === "object" ? st.at : st, sp = ((typeof st === "object" && st.span) || 60) * 1000;
+  const words = transcript.filter(l => l.at >= at - sp - 5000 && l.at <= at + 5000).map(l => l.text).join(" ").split(" ").filter(Boolean);
+  return words.length > 45 ? "…" + words.slice(-45).join(" ") : words.join(" ");
+}
+function wrapLines(ctx, text, maxW){ const out = []; let line = "";
+  for (const w of text.split(" ")) { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w } else line = t }
+  if (line) out.push(line); return out }
+async function slidesPdf(slides, stars = [], transcript = []){
+  // every page: the slide, and under it when it was shown and (if marked) what was marked and said – drawn as a picture so Hebrew shows right
   const { jsPDF } = window.jspdf; let doc;
-  for (let i=0;i<slides.length;i++){ const s=slides[i];
-    const url = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(s.blob) });
-    const o = s.w>=s.h ? "l" : "p";
-    if (!doc) doc = new jsPDF({orientation:o, unit:"px", format:[s.w, s.h+40]}); else doc.addPage([s.w, s.h+40], o);
-    doc.addImage(url,"JPEG",0,40,s.w,s.h); doc.setFontSize(22); doc.text("#"+(i+1)+"   "+fmt(s.at), 16, 28);
+  for (let i=0;i<slides.length;i++){
+    const s = slides[i], next = slides[i+1] ? slides[i+1].at : Infinity;
+    const img = await createImageBitmap(s.blob);
+    const marks = stars.filter(t => { const a = typeof t === "object" ? t.at : t; return a >= s.at && a < next });
+    const W = s.w, fs = Math.max(16, Math.round(W/60)), pad = Math.round(fs*0.9);
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    g.font = `${fs}px "Segoe UI", Arial`;
+    const lines = [`שקף ${i+1}  ·  הוצג ב-${fmt(s.at)} בהקלטה`];
+    for (const t of marks) {
+      const a = typeof t === "object" ? t.at : t, sp = ((typeof t === "object" && t.span) || 60) * 1000;
+      lines.push(`⭐ חשוב: ⁦${fmt(Math.max(0, a - sp))} – ${fmt(a)}⁩` + (typeof t === "object" && t.note ? `  –  ${t.note}` : ""));
+      const ctx = starContext(t, transcript); if (ctx) lines.push(...wrapLines(g, "נאמר: " + ctx, W - pad*2));
+    }
+    const capH = pad*2 + lines.length * fs * 1.45;
+    c.width = W; c.height = s.h + capH;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height); g.drawImage(img, 0, 0, W, s.h);
+    g.fillStyle = marks.length ? "#fff8e1" : "#f4f6f5"; g.fillRect(0, s.h, W, capH);
+    g.fillStyle = marks.length ? "#f2b705" : "#0d6b58"; g.fillRect(0, s.h, W, Math.max(3, fs/6));
+    g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "top";
+    lines.forEach((l, k) => { g.font = `${k === 0 || l.startsWith("⭐") ? "bold " : ""}${fs}px "Segoe UI", Arial`; g.fillStyle = k === 0 ? "#10241f" : l.startsWith("⭐") ? "#7a5200" : "#333"; g.fillText(l, W - pad, s.h + pad + k*fs*1.45) });
+    const url = c.toDataURL("image/jpeg", 0.8), o = W >= c.height ? "l" : "p";
+    if (!doc) doc = new jsPDF({orientation:o, unit:"px", format:[W, c.height]}); else doc.addPage([W, c.height], o);
+    doc.addImage(url, "JPEG", 0, 0, W, c.height);
   }
   return doc.output("blob");
 }
@@ -1592,7 +1697,8 @@ async function finish(id, silent){
   const n0 = dayNo(day), tag = n0 ? ` יום ${n0}` : "";
   const made = [];
   if (audio.size) { const n = `הרצאה ${stamp}${tag}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++;
-    const durs = ls.get("durs", {}); durs[n] = realMs; ls.set("durs", durs) }
+    const durs = ls.get("durs", {}); durs[n] = realMs; ls.set("durs", durs);
+    const meta = ls.get("meta", {}); meta[n] = {start: sess.startedAt, end: silent ? Date.now() : (stopAt || Date.now())}; ls.set("meta", meta) }
   if (sess.stars && sess.stars.length) {
     const n = `חשוב ${stamp}${tag}.txt`;
     const txt = "\ufeff" + [
@@ -1602,7 +1708,8 @@ async function finish(id, silent){
       "בבקשה תן לחלקים האלה עדיפות בסיכום, בדגשים ובשאלות לתרגול למבחן.",
       "",
       ...sess.stars.map((t,i) => { const at = typeof t === "object" ? t.at : t, sp = (typeof t === "object" && t.span) || 60, note = typeof t === "object" && t.note ? `  –  ${t.note}` : "";
-        return `⭐ ${i+1}  –  ${fmt(at)}  (${rangeLabel(at, sp)}, מ-${fmt(Math.max(0, at - sp*1000))})${note}` }), ""
+        const said = starContext(t, sess.transcript || []);
+        return `⭐ ${i+1}  –  ${fmt(at)}  (${rangeLabel(at, sp)}, מ-${fmt(Math.max(0, at - sp*1000))})${note}` + (said ? `\n     נאמר: ${said}` : "") }), ""
     ].join("\n");
     await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
@@ -1616,7 +1723,7 @@ async function finish(id, silent){
   const slides = await bySid("slides",id);
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
-    if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await writeOut(n, await slidesPdf(slides)); made.push(n); count++ }
+    if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await writeOut(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
     else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await writeOut(n, s.blob); made.push(n); count++ }
   }
   await wipe(id); await cleanFolder(); await cleanKept();
@@ -1636,13 +1743,15 @@ async function finish(id, silent){
 paintIcons(); renderFolderChip();
 $("startBtn").onclick = start;
 /* sheets: the extra cards open as windows over the page */
-function openSheet(id){ closeSheets(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
+function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
   if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx"); x.innerHTML = icon("close"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(c => c.hidden = true); $("sheetBg").hidden = true; hideTip() }
 $("sheetBg").onclick = closeSheets;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets() });
 document.querySelectorAll("[data-sheet]").forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 $("barFolder").onclick = () => openFolder();
+$("trashEmpty").onclick = async () => { if (!(await ask("לרוקן את הפח?", "כל מה שבפח יימחק לצמיתות.", "רוקן"))) return; for (const x of await listTrash()) { try { await x.gone() } catch(e){} } renderTrash() };
+purgeTrash();
 /* tooltips: hover (or long-press) any icon to see what it does */
 const tipEl = Object.assign(document.createElement("div"), {id: "tip"}); document.body.appendChild(tipEl);
 function hideTip(){ document.getElementById("tip")?.classList.remove("on") }
