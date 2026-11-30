@@ -280,12 +280,32 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .aimsg.bad{background:#fde7e5;color:#a40000}
 .thumb.clip .cliph{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#10241f;color:#fff;font-size:.8rem}
 .thumb.clip svg.i{width:26px;height:26px}
+/* ===== live summary document ===== */
+.doctools{display:flex;gap:4px}
+.dt{width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font:600 .9rem "Heebo",Arial;color:var(--ink)}
+.dt:hover{background:var(--go-soft)}
+.sumdoc{height:46vh;min-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-size:.95rem;line-height:1.6;outline:none;text-align:start}
+.sumdoc:focus{border-color:var(--go);box-shadow:0 0 0 3px #d9efe7}
+.sumdoc:empty::before{content:attr(data-ph);color:var(--muted)}
+.sumdoc h4{margin:14px 0 6px;font-size:1rem;font-weight:800;color:var(--go);border-bottom:1px solid var(--line);padding-bottom:4px}
+.sumdoc h4:first-child{margin-top:0}
+.sumdoc p{margin:3px 0}
+.sumdoc p.pt{position:relative;padding-inline-start:16px}
+.sumdoc p.pt::before{content:"";position:absolute;inset-inline-start:3px;top:.68em;width:6px;height:6px;border-radius:50%;background:var(--go)}
+.sumdoc p.st{background:#fff8e1;border-inline-start:3px solid #f2b705;padding:4px 8px;border-radius:6px;margin:6px 0}
+.sumdoc p.nt{color:#7a5200;padding-inline-start:20px;font-size:.9rem}
+.sumdoc b{color:#0b3d33}
+.sumdoc .fresh{animation:fresh 2.5s ease}
+@keyframes fresh{0%{background:#e3f4ec}100%{background:transparent}}
+.trbox div em{font-style:normal;font-weight:700;font-size:.75rem;border-radius:6px;padding:0 6px;margin-inline-end:6px;background:var(--go-soft);color:var(--go)}
+.trbox div.oth{color:#6b5a2a}
+.trbox div.oth em{background:#fff1c7;color:#7a5200}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 15</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 16</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -304,6 +324,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
   <section class="card sheet news" id="whatsNew" hidden>
     <h2><i data-i="news"></i> מה חדש במקליט</h2>
     <ul>
+      <li><span>📝</span><div><b>סיכום מסודר ותמלול עם דוברים</b><small>הסיכום החי נראה כמו מסמך: כותרת לכל נושא, נקודות ומילים מודגשות, ואפשר לערוך. בתמלול (עם Gemini) כתוב ליד כל משפט אם אמר אותו המרצה או "אחר".</small></div></li>
       <li><span>🎬</span><div><b>סרטון נשמר כסרטון</b><small>כשמתנגן סרטון במצגת, הוא נשמר כקובץ וידאו אחד – ולא עשרות שקפים.</small></div></li>
       <li><span>⏎</span><div><b>Enter שומר</b><small>בשדה של המפתח ושל המחברת. אם Gemini לא מתחבר, הסיבה כתובה בתוך החלון שלו.</small></div></li>
       <li><span>🗑</span><div><b>פח</b><small>מחיקה מעבירה לפח (הסמל למעלה). אפשר להחזיר במשך 14 ימים.</small></div></li>
@@ -391,7 +412,12 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
       <button class="tab" type="button" data-tab="tabTr">התמלול <span id="trCount" class="cnt"></span></button>
     </div>
     <div class="tabbody" id="tabSum">
-      <textarea id="sumText" placeholder="כאן יופיעו הנקודות החשובות. אפשר גם לכתוב בעצמך."></textarea>
+      <div class="doctools">
+        <button type="button" class="dt" data-cmd="h" data-tip="כותרת"><b>כ</b></button>
+        <button type="button" class="dt" data-cmd="b" data-tip="מודגש (Ctrl+B)"><b>B</b></button>
+        <button type="button" class="dt" data-cmd="p" data-tip="נקודה">•</button>
+      </div>
+      <div id="sumDoc" class="sumdoc" contenteditable="true" spellcheck="false" data-ph="כאן ייכתב הסיכום – כותרות לפי נושא ונקודות קצרות. אפשר לערוך ולהוסיף בכל רגע."></div>
 
     </div>
     <div class="tabbody" id="tabTr" hidden>
@@ -1060,7 +1086,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30o";
+const VERSION = "2026-11-30p";
 if (ls.get("seenVersion", "") !== VERSION) setTimeout(() => { if (!rec) openSheet("whatsNew") }, 300);
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); closeSheets(); toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -1166,26 +1192,31 @@ async function aiAudioChunk(final){
   if (!aiAudio || aiAudioBusy || pcmN < 16000*(final ? 5 : 60)) return;
   aiAudioBusy = true;
   const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
-  const done = $("sumText").value.split("\n").filter(l => l.startsWith("• ")).slice(-15).join("\n");
+  const done = sumBullets();
   try {
     setStt("🤖 Gemini מתמלל…", false);
     const data = await b64(wavOf(chunks, n));
     const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `${AI_RULES}
 
 זה קטע אודיו מהרצאה שעדיין נמשכת (עברית).
-1. תמלל אותו בעברית, בלי גמגומים ובלי מילות מילוי. חלק למשפטים, כל משפט בשורה.
-2. כתוב עד 6 נקודות חדשות לסיכום (משפט אחד או שניים כל אחת), רק תוכן לימודי, בלי לחזור על הנקודות הקודמות. אם אין תוכן לימודי – רשימה ריקה.
-החזר JSON בלבד: {"transcript": "...", "points": ["...", "..."]}
+1. תמלל אותו בעברית, בלי גמגומים ובלי מילות מילוי, משפט אחרי משפט.
+   לכל משפט סמן מי אמר אותו: "מרצה" – הדובר המרכזי שמלמד ומדבר רוב הזמן; "אחר" – כל קול אחר (שאלה מהקהל, משתתף, הערה מהצד).
+2. תן כותרת קצרה (2–5 מילים) לנושא של הקטע.
+3. כתוב עד 6 נקודות חדשות לסיכום, משפט אחד או שניים כל אחת, רק תוכן לימודי, בלי לחזור על הנקודות הקודמות.
+   סמן ב-**כוכביות כפולות** את המונח, הסעיף, הסכום או המספר החשוב בכל נקודה. אם אין תוכן לימודי – רשימה ריקה.
+החזר JSON בלבד: {"transcript": [{"who": "מרצה", "text": "..."}], "topic": "...", "points": ["...", "..."]}
 
 נקודות קודמות:
 ${done || "(עדיין אין)"}`}], {json: true});
     let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
-    const sents = String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => x.trim()).filter(Boolean);
+    let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, text: x.text})
+      : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
+    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : x.who ? "אחר" : "", text: String(x.text || "").trim()})).filter(x => x.text);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
-    sents.forEach((txt, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
-      trLines.push({at, text: txt}); addTrRow(at, txt) });
-    const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").replace(/\*\*/g, "").trim()).filter(p => p.length > 3);
-    if (pts.length) { const d = new Date(); appendSummary(`${$("sumText").value ? "\n" : ""}🤖 ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
+    sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
+      trLines.push({at, text: x.text, who: x.who}); addTrRow(at, x.text, x.who) });
+    const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
+    if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt("🤖 Gemini · מתמלל כל 4 דקות", false); saveNotesSoon();
   } catch(err) {
     if (n + pcmN < 16000*60*8) { pcm = chunks.concat(pcm); pcmN += n; pcmStart = t0 }   // keep the sound and try again next time
@@ -1209,7 +1240,7 @@ async function aiChunk(final){
   const lines = trLines.slice(aiFrom); const words = lines.reduce((a,l)=>a+l.text.split(" ").length, 0);
   if (!lines.length || (!final && words < 120)) return;
   aiBusy = true; const upto = trLines.length;
-  const done = $("sumText").value.split("\n").filter(l => l.startsWith("• ")).slice(-15).join("\n");
+  const done = sumBullets();
   const prompt = `${AI_RULES}
 
 זה קטע חדש מהרצאה שעדיין נמשכת. כתוב עד 6 נקודות חדשות לסיכום, כל נקודה בשורה שמתחילה ב-"• ", משפט אחד או שניים.
@@ -1224,7 +1255,7 @@ ${lines.map(l => l.text).join("\n")}`;
     const out = await gemini(prompt);
     aiFrom = upto;
     const pts = out.split("\n").map(l => l.trim()).filter(l => /^[•\-*]\s*/.test(l)).map(l => "• " + l.replace(/^[•\-*]\s*/, "").replace(/\*\*/g, ""));
-    if (pts.length) { const d = new Date(); appendSummary(`${$("sumText").value ? "\n" : ""}🤖 ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
+    if (pts.length) { const d = new Date(); appendSummary(`## נקודות · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt("● מתמלל · 🤖 AI");
   } catch(err) {
     if (err.message === "badkey") { aiLive = false; setStt("● מתמלל (המפתח של AI לא עובד)", true) }
@@ -1264,11 +1295,12 @@ function similar(a, b){ const A = new Set(a.split(" ")), B = new Set(b.split(" "
 let liveText = "";
 let liveBuf = [];
 function tailWords(t, n){ t = (t || "").trim(); if (t.length <= n) return t; let x = t.slice(-n); const i = x.indexOf(" "); if (i >= 0) x = x.slice(i + 1); return "…" + x }
-function setLive(t){ liveText = t; $("sttLive").textContent = t ? tailWords(t, 150) : "מחכה לדיבור…"; pipUpdate() }
-function addTrRow(at, text){
+function setLive(t){ liveText = t; $("sttLive").textContent = t ? tailWords(t, 95) : "מחכה לדיבור…"; pipUpdate() }
+function addTrRow(at, text, who){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
-  const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.append(tm, document.createTextNode(text)); box.appendChild(row);
+  const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who === "אחר" ? "oth" : who ? "lec" : "";
+  row.append(tm); if (who) { const w = document.createElement("em"); w.textContent = who; row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
   $("trCount").textContent = `(${trLines.length})`; liveBuf.push(text); liveBuf = liveBuf.slice(-6); setLive(liveBuf.join(" "));
 }
@@ -1281,16 +1313,54 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   if (t.dataset.tab === "tabTr") { const b = $("trText"); b.scrollTop = b.scrollHeight; $("trJump").hidden = true }
 });
 function setStt(t, bad){ const c = $("sttState"); c.textContent = t; c.className = "chip" + (bad ? "" : " go") }
-function appendSummary(line){
-  const ta = $("sumText"), a = ta.selectionStart, b = ta.selectionEnd, focused = document.activeElement === ta;
-  const atEnd = ta.scrollTop + ta.clientHeight >= ta.scrollHeight - 30;
-  ta.value += (ta.value && !ta.value.endsWith("\n") ? "\n" : "") + line;
-  if (focused) ta.setSelectionRange(a, b);
-  if (atEnd) ta.scrollTop = ta.scrollHeight;
+/* ---------- the live summary document: shown formatted, kept as simple text (## heading, • point, **bold**) ---------- */
+const mdInline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]) }
+function lineEl(line){
+  const l = line.replace(/\s+$/, "");
+  if (!l.trim()) return null;
+  let e;
+  if (/^##\s*/.test(l)) { e = document.createElement("h4"); e.innerHTML = mdInline(l.replace(/^##\s*/, "")) }
+  else if (/^\s*↳/.test(l)) { e = document.createElement("p"); e.className = "nt"; e.innerHTML = mdInline(l.replace(/^\s*↳\s*/, "")) }
+  else if (/^⭐/.test(l)) { e = document.createElement("p"); e.className = "st"; e.innerHTML = mdInline(l.replace(/^⭐\s*/, "")) }
+  else if (/^[•\-*]\s/.test(l)) { e = document.createElement("p"); e.className = "pt"; e.innerHTML = mdInline(l.replace(/^[•\-*]\s*/, "")) }
+  else { e = document.createElement("p"); e.innerHTML = mdInline(l) }
+  return e;
+}
+function inlineMd(node){ let out = ""; for (const c of node.childNodes) { if (c.nodeType === 3) out += c.textContent; else if (/^(B|STRONG)$/.test(c.nodeName)) out += "**" + c.textContent + "**"; else if (c.nodeName === "BR") out += " "; else out += inlineMd(c) } return out.replace(/\s+/g, " ").trim() }
+function sumGet(){
+  const out = [];
+  for (const e of $("sumDoc").children) {
+    const t = inlineMd(e); if (!t) continue;
+    if (/^H\d$/.test(e.nodeName)) out.push("", "## " + t.replace(/\*\*/g, ""));
+    else if (e.classList.contains("pt")) out.push("• " + t);
+    else if (e.classList.contains("st")) out.push("⭐ " + t);
+    else if (e.classList.contains("nt")) out.push("   ↳ " + t);
+    else out.push(t);
+  }
+  return out.join("\n").replace(/^\n+/, "");
+}
+function sumSet(text){ const d = $("sumDoc"); d.innerHTML = ""; for (const l of String(text || "").split("\n")) { const e = lineEl(l); if (e) d.appendChild(e) } }
+function sumBullets(){ return sumGet().split("\n").filter(l => l.startsWith("• ")).slice(-15).join("\n") }
+function appendSummary(block){
+  const d = $("sumDoc"), atEnd = d.scrollTop + d.clientHeight >= d.scrollHeight - 30;
+  for (const l of String(block).split("\n")) { const e = lineEl(l); if (e) { e.classList.add("fresh"); d.appendChild(e); setTimeout(() => e.classList.remove("fresh"), 2500) } }
+  if (atEnd) d.scrollTop = d.scrollHeight;
   saveNotesSoon();
 }
+document.querySelectorAll(".doctools .dt").forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => {
+  const d = $("sumDoc"); d.focus();
+  if (b.dataset.cmd === "b") return document.execCommand("bold");
+  const sel = getSelection(); let n = sel.anchorNode; while (n && n.parentNode !== d) n = n.parentNode;
+  if (!n || n === d) { const p = document.createElement(b.dataset.cmd === "h" ? "h4" : "p"); if (b.dataset.cmd === "p") p.className = "pt"; p.innerHTML = "<br>"; d.appendChild(p); return }
+  const repl = document.createElement(b.dataset.cmd === "h" && n.nodeName !== "H4" ? "h4" : "p"); repl.innerHTML = n.innerHTML;
+  if (b.dataset.cmd === "p") repl.className = n.classList && n.classList.contains("pt") ? "" : "pt";
+  n.replaceWith(repl); saveNotesSoon();
+} });
+$("sumDoc").addEventListener("input", saveNotesSoon);
+$("sumDoc").addEventListener("paste", e => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text")) });
 function addPoint(text, at){
-  if (at - lastHeadAt > 15*60e3) { const d = new Date(); appendSummary(`${$("sumText").value ? "\n" : ""}🕘 ${pad(d.getHours())}:${pad(d.getMinutes())}`); lastHeadAt = at }
+  if (at - lastHeadAt > 15*60e3) { const d = new Date(); appendSummary(`## ${pad(d.getHours())}:${pad(d.getMinutes())}`); lastHeadAt = at }
   const words = text.split(" "); const short = words.length > 32 ? words.slice(0,32).join(" ") + "…" : text;
   recentBullets.push(text); if (recentBullets.length > 8) recentBullets.shift();
   appendSummary("• " + short);
@@ -1325,10 +1395,9 @@ function sttStart(){
 function sttStop(){ sttOn = false; try { stt && stt.stop() } catch(e){} setStt("הסתיים", true) }
 function saveNotesSoon(){ clearTimeout(notesT); notesT = setTimeout(() => saveNotesNow().catch(()=>{}), 4000) }
 function saveNotesNow(id){
-  clearTimeout(notesT); const cur = id || sid, summary = $("sumText").value, transcript = trLines.slice();
+  clearTimeout(notesT); const cur = id || sid, summary = sumGet(), transcript = trLines.slice();
   return serial(async () => { const s = (await getAll("sessions")).find(x => x.sid === cur); if (!s) return; s.summary = summary; s.transcript = transcript; await put("sessions", s) });
 }
-$("sumText").addEventListener("input", saveNotesSoon);
 
 let thumbUrls = [], snapBusy = false, savedSigs = [], prevSig = null, stableN = 0, stableHist = [], autoTimes = [], pauseUntil = 0;
 function sidePanel(on){
@@ -1520,22 +1589,26 @@ const PIP_OK = !PHONE && "documentPictureInPicture" in window;
 async function openPip(){
   if (!PIP_OK || !rec) return false;
   if (pipWin && !pipWin.closed) { pipWin.focus(); return true }
-  try { pipWin = await documentPictureInPicture.requestWindow({width: 300, height: 300}) } catch(e) { pipWin = null; return false }
+  try { pipWin = await documentPictureInPicture.requestWindow(ls.get("pipSize", {width: 250, height: 215})) } catch(e) { pipWin = null; return false }
   const d = pipWin.document; d.documentElement.lang = "he"; d.documentElement.dir = "rtl"; d.title = "חשוב!";
   const st = d.createElement("style"); st.textContent = `
-    body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fffbe8;display:flex;flex-direction:column;gap:6px;padding:8px;height:100vh;box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fffbe8;display:flex;flex-direction:column;gap:5px;padding:6px;height:100vh;box-sizing:border-box;overflow:hidden}
+    @media (max-height:235px){ .lbl{display:none} }
+    @media (max-height:190px){ #t{display:none!important} }
+    @media (max-height:140px){ #sp{display:none!important} .top{display:none!important} }
+    @media (max-width:210px){ #sp{grid-template-columns:repeat(2,1fr)!important} #s small{display:none} }
     .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#555}
     .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d93025;margin-inline-end:5px;animation:p 1.2s infinite}
     @keyframes p{50%{opacity:.3}}
-    #s{flex:1;border:2px solid #f2b705;background:#ffd54a;color:#4a3500;border-radius:12px;font:700 22px "Segoe UI",Arial;cursor:pointer;transition:transform .12s}
+    #s{flex:0 0 auto;min-height:40px;border:1px solid #f1c84a;background:#ffe17a;color:#4a3500;border-radius:10px;font:700 18px "Segoe UI",Arial;cursor:pointer;transition:transform .12s}
     #s:active{transform:scale(.95)} #s.ok{background:#1d7a3e;border-color:#1d7a3e;color:#fff}
     #n{display:none;gap:4px} #n input{flex:1;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;min-width:0}
     #n button{font:inherit;font-size:13px;border:0;background:#0b6e4f;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
-    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.4;color:#333;height:52px;overflow:hidden;display:flex;align-items:flex-end}
+    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.35;color:#333;flex:1 1 auto;min-height:34px;overflow:hidden;display:flex;align-items:flex-end}
     .lbl{font-size:12px;color:#6b5300;font-weight:600}
     #sp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-    #sp button{border:1px solid #f2b705;background:#fff3c4;color:#4a3500;border-radius:8px;font:600 12px "Segoe UI",Arial;padding:6px 2px;cursor:pointer}
+    #sp button{border:1px solid #f1c84a;background:#fff6d6;color:#4a3500;border-radius:7px;font:600 11px "Segoe UI",Arial;padding:4px 1px;cursor:pointer}
     #sp button:active{transform:scale(.95)} #sp button.ok{background:#1d7a3e;border-color:#1d7a3e;color:#fff}`;
   d.head.appendChild(st);
   d.body.innerHTML = `<div class="top"><span><span class="dot"></span><b id="c">00:00:00</b></span><span id="k"></span></div>
@@ -1554,6 +1627,7 @@ async function openPip(){
   q("ok").onclick = save;
   q("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save() } });
   d.addEventListener("keydown", e => { if (e.code === "Space" && d.activeElement !== q("v")) { e.preventDefault(); q("s").click() } });
+  pipWin.addEventListener("resize", () => { try { ls.set("pipSize", {width: pipWin.innerWidth, height: pipWin.innerHeight}) } catch(e){} });
   pipWin.addEventListener("pagehide", () => { pipWin = null; $("pipBtn").classList.remove("on") });
   $("pipBtn").classList.add("on");
   pipUpdate(); return true;
@@ -1604,7 +1678,9 @@ async function start(){
       say("לא נבחר מסך לשיתוף, אז מקליטים רק מהמיקרופון.");
     }
   }
-  if (src !== "pc" || !pcAudio) try { await connectMic() } catch(e){ mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) }
+  if (src !== "pc" || !pcAudio) try { await connectMic() } catch(e){
+    if (pcAudio) { toast("אין מיקרופון – מקליטים רק את קול המחשב") } else {
+    mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) } }
   startedAt = Date.now(); stopping = false; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
   recStream = PHONE && !screenStream ? micStream : mixDest.stream;
   await newPart();
@@ -1614,7 +1690,7 @@ async function start(){
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
   setSide(!PHONE); sidePanel(false); if (screenStream && $("optScreen").checked && screenStream.getVideoTracks().length) watchSlides();
-  $("sumText").value = ""; startNotes();
+  sumSet(""); startNotes();
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
   clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
@@ -1784,7 +1860,7 @@ async function finish(id, silent){
     const n = `סיכום ${stamp}${tag}.txt`;
     const txt = "\ufeff" + [`סיכום ההרצאה – ${stamp}${tag}`, "(נכתב בזמן ההרצאה מתוך התמלול האוטומטי, ונערך ידנית)", "",
       (sess.summary || "").trim() || "(אין נקודות)", "", SUM_SPLIT,
-      ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.text}`), ""].join("\n");
+      ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`), ""].join("\n");
     await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
   const slides = await bySid("slides",id);
