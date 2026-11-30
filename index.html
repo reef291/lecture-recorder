@@ -177,12 +177,17 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
 .dur small{display:block;font-size:.72rem;font-weight:500;color:var(--muted);text-align:center}
 .dayfoot{padding:12px 16px;background:#fbfaf7;border-top:1px solid var(--line)}
 .hist{gap:12px}
+.stars{display:flex;flex-direction:column;gap:6px;background:#fffaf0;border:1px solid #f3e3b8;border-radius:12px;padding:10px 12px}
+.stars b{font-size:.9rem;color:#6b5300}
+.starbtn{display:flex;gap:10px;align-items:baseline;border:0;background:none;padding:3px 2px;font:inherit;text-align:start;cursor:pointer;border-radius:8px;color:var(--ink)}
+.starbtn:hover{background:#fdf0cf}
+.starbtn span{font-variant-numeric:tabular-nums;font-weight:700;color:#8a6a00;min-width:70px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 6</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 7</p>
   <header class="brand">
     <div class="logo">🎙</div>
     <div><h1>הקלטת הרצאה</h1>
@@ -192,7 +197,7 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
   <section class="card news" id="whatsNew" hidden>
     <h2>✨ מה חדש במקליט</h2>
     <ul>
-      <li><span>✨</span><div><b>עיצוב חדש, וזמן לכל הקלטה</b><small>ב"ההקלטות שלי" ההקלטה האחרונה למעלה, ולכל הקלטה רואים כמה זמן היא נמשכה ומתי התחילה ונגמרה.</small></div></li>
+      <li><span>✨</span><div><b>עיצוב חדש, משך אמיתי לכל הקלטה, ורגעים חשובים עם זמן</b><small>ב"ההקלטות שלי" ההקלטה האחרונה למעלה, עם משך ושעות. מתחת לכל הקלטה רואים באיזו דקה סימנת "חשוב", ולחיצה מנגנת משם (מדקה לפני).</small></div></li>
       <li><span>🧹</span><div><b>פחות שקפים כפולים</b><small>שקף נשמר רק אם יותר מ-4% מהמסך השתנה ונשאר כך כמה שניות. אם המסך משתנה כל הזמן, השמירה האוטומטית עוצרת ל-3 דקות. כשמשתפים, בוחרים "חלון" ואת זום או המצגת.</small></div></li>
       <li><span>🖼</span><div><b>רואים את השקפים בזמן אמת</b><small>כשמצלמים את המסך, בצד רואים מה מוצג עכשיו ואת השקפים שנשמרו. שקף נשמר רק אחרי שנשאר על המסך כמה שניות, ולא נשמר פעמיים. וידאו של אנשים בזום לא נשמר. ✕ מוחק שקף מיותר, ויש כפתור "שמור את השקף הזה עכשיו".</small></div></li>
       <li><span>📌</span><div><b>כפתור "חשוב" צף</b><small>כשמתחילים להקליט נפתח חלון קטן שנשאר מעל כל החלונות (גם מעל זום ו-PowerPoint). סוגרים אותו ב-X, ואפשר לפתוח שוב מהמסך הראשי.</small></div></li>
@@ -427,7 +432,21 @@ $("pickFolder").onclick = e => act(e.currentTarget, async () => {
 /* ---------- history: one card per day, one block per recording ---------- */
 let blobUrls = [], openDays = null;
 const NAME_RE = /^(הרצאה|שקפים|חשוב) (\d{4}-\d\d-\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/;
-const fmtDur = ms => { const m = Math.round(ms/60000); return m < 60 ? `${m} דק׳` : `${Math.floor(m/60)}:${pad(m%60)} שע׳` };
+const fmtDur = ms => { if (ms < 60000) return `${Math.max(1,Math.round(ms/1000))} שנ׳`; const m = Math.round(ms/60000); return m < 60 ? `${m} דק׳` : `${Math.floor(m/60)}:${pad(m%60)} שע׳` };
+function realDur(blob){   // reads the true length of a recording (fragmented m4a reports "Infinity" until asked to seek to the end)
+  return new Promise(res => {
+    const a = new Audio(), url = URL.createObjectURL(blob); let done = false;
+    const end = v => { if (done) return; done = true; URL.revokeObjectURL(url); a.src = ""; res(v) };
+    a.preload = "metadata";
+    a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) end(a.duration*1000); else { a.ondurationchange = () => { if (isFinite(a.duration) && a.duration > 0) end(a.duration*1000) }; a.currentTime = 1e9 } };
+    a.onerror = () => end(null); setTimeout(() => end(null), 15000); a.src = url;
+  });
+}
+async function readStars(blob){
+  const txt = await blob.text(), out = [];
+  for (const m of txt.matchAll(/⭐\s*\d+\s*–\s*(\d\d):(\d\d):(\d\d)(?:\s*–\s*(.+))?/g)) out.push({at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, note: (m[4]||"").trim()});
+  return out;
+}
 const sizeTxt = b => b<1048576 ? Math.max(1,Math.round(b/1024))+"KB" : (b/1048576).toFixed(0)+"MB";
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e }
 async function collectFiles(){
@@ -455,14 +474,23 @@ async function removeFiles(list, what, btn){
   if (bad) toast(`${bad} קבצים לא נמחקו. אולי הם פתוחים בתוכנה אחרת`, true); else toast("🗑 נמחק");
   renderHistory();
 }
+function renderDayTotal(card){
+  const d = ls.get("durs", {}), names = card._audio || [], known = names.filter(n => d[n] != null);
+  const c = card.querySelector(".dtot"); if (!c) return;
+  c.textContent = known.length ? `⏱ ${fmtDur(known.reduce((a,n)=>a+d[n],0))}${known.length < names.length ? "…" : ""}` : "⏱ …";
+}
+let histGen = 0;
 async function renderHistory(){
-  const box = $("hist"); box.textContent = "";
+  const gen = ++histGen;   // a newer call wins, so the list is never drawn twice
+  const box = $("hist");
   blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [];
+  const files = await collectFiles();
+  if (gen !== histGen) return;
+  box.textContent = "";
   if (dir && !dirOk) {
     const b=el("button","btn",'הצג את ההקלטות שבתיקייה'); b.type="button";
     b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b);
   }
-  const files = await collectFiles();
   if (!files.length) { if (!(dir && !dirOk)) box.appendChild(el("div","empty","עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.")); return }
   const days = {}; for (const f of files) ((days[f.day] ||= {})[f.key] ||= []).push(f);
   const keys = Object.keys(days).sort().reverse();
@@ -473,12 +501,12 @@ async function renderHistory(){
     const card = el("details","day"); card.open = openDays.has(k);
     card.ontoggle = () => { card.open ? openDays.add(k) : openDays.delete(k) };
     const sum = el("summary"), hd = el("div","dayhead2");
-    const nRec = Object.keys(recs).length, dms = Object.values(recs).flat().filter(f=>f.type==="הרצאה").reduce((a,f)=>a+(ls.get("durs",{})[f.name] ?? f.blob.size*8/90000*1000),0);
+    const nRec = Object.keys(recs).length;
     const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
     const t = el("b", null, heDate(k) + (dayNo(k) ? ` · יום ${dayNo(k)} בקורס` : ""));
     const ch = el("div","chips");
-    ch.append(el("span","chip go", `⏱ ${fmtDur(dms)}`), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), el("span","chip", `נמחק לבד בעוד ${left} ימים`));
-    hd.append(t, ch); sum.append(hd);
+    ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), el("span","chip", `נמחק לבד בעוד ${left} ימים`));
+    hd.append(t, ch); sum.append(hd); card._audio = all.filter(f=>f.type==="הרצאה").map(f=>f.name); renderDayTotal(card, k);
     card.appendChild(sum);
     if (sent[k]) card.appendChild(el("span","sent","✔ נפתח במחברת: " + sent[k]));
     const durs = ls.get("durs", {});
@@ -488,7 +516,7 @@ async function renderHistory(){
       const latest = k === keys[0] && idx === 0;
       const rec = el("div", "rec" + (latest ? " latest" : "")), top = el("div","top");
       let ms = audio ? durs[audio.name] : null, approx = false;
-      if (audio && ms == null) { ms = audio.blob.size*8/90000*1000; approx = true }   // older recordings: estimated from the file size
+      if (audio && ms == null) { ms = null; approx = true }   // older recordings: measured from the file below
       const [hh, mm] = list[0].time.split(":").map(Number);
       const end = ms != null ? new Date(2000,0,1,hh,mm + Math.round(ms/60000)) : null;
       const info = el("div","recinfo");
@@ -497,20 +525,34 @@ async function renderHistory(){
       if (latest) chips.append(el("span","chip new","האחרונה"));
       if (audio) chips.append(el("span","chip", sizeTxt(audio.blob.size)));
       info.append(chips);
-      const dur = el("div","dur", ms != null ? (approx ? "~" : "") + fmtDur(ms) : "—"); dur.append(el("small", null, "משך"));
+      const dur = el("div","dur", ms != null ? fmtDur(ms) : "…"); dur.append(el("small", null, "משך"));
+      if (audio && approx) realDur(audio.blob).then(v => { if (v == null) { dur.firstChild.textContent = "—"; return }
+        const d2 = ls.get("durs", {}); d2[audio.name] = v; ls.set("durs", d2);
+        dur.firstChild.textContent = fmtDur(v); const e = new Date(2000,0,1,hh,mm + Math.round(v/60000));
+        info.firstChild.textContent = `${list[0].time} – ${pad(e.getHours())}:${pad(e.getMinutes())}`; renderDayTotal(card, k) });
       top.append(el("div","recic","🎙"), info, dur);
       rec.appendChild(top);
       const row = el("div","row");
-      if (audio) {
-        const play = el("button","btn small","▶ השמע"); play.type="button";
-        play.onclick = () => { const url=URL.createObjectURL(audio.blob); blobUrls.push(url); const a=el("audio"); a.controls=true; a.src=url; play.replaceWith(a); a.play().catch(()=>{}) };
-        row.appendChild(play);
+      let player = null;
+      const playAt = sec => {
+        if (!player) { const url=URL.createObjectURL(audio.blob); blobUrls.push(url); player=el("audio"); player.controls=true; player.src=url; player.style.width="100%"; play.replaceWith(player) }
+        const go = () => { if (sec) player.currentTime = sec; player.play().catch(()=>{}) };
+        player.readyState >= 1 ? go() : player.addEventListener("loadedmetadata", go, {once:true});
+      };
+      const play = el("button","btn small","▶ השמע"); play.type="button";
+      if (audio) { play.onclick = () => playAt(0); row.appendChild(play) }
+      if (stars && audio) {
+        const box = el("div","stars"); box.append(el("b", null, "⭐ הרגעים החשובים – לחיצה מנגנת מדקה לפני"));
+        readStars(stars.blob).then(list2 => { if (!list2.length) { box.remove(); return }
+          for (const st of list2) { const b = el("button","starbtn"); b.type="button"; b.append(el("span", null, fmt(st.at)), document.createTextNode(st.note || "רגע חשוב"));
+            b.onclick = () => playAt(Math.max(0, st.at/1000 - 60)); box.appendChild(b) } });
+        rec.appendChild(box);
       }
       const dl = f => { if (f.src==="dir" && !PHONE) return null;
         if (PHONE) { const b=el("button","btn small primary","📤 שתף ל-NotebookLM"); b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
         const b=el("button","btn small primary","⬇ הורד"); b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
-      for (const [f, label] of [[stars,"⭐ פתח רגעים חשובים"], [slides,"🖼 פתח שקפים"]]) if (f) {
+      for (const [f, label] of [[slides,"🖼 פתח שקפים"]]) if (f) {
         const b=el("button","btn small",label); b.type="button";
         b.onclick=()=>{ const url=URL.createObjectURL(f.blob); blobUrls.push(url); window.open(url,"_blank") }; row.appendChild(b);
       }
@@ -644,7 +686,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30f";
+const VERSION = "2026-11-30g";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -869,8 +911,8 @@ async function star(btn){
     (s.stars ||= []).push({at, note:""}); lastStar = {sid:cur, i: s.stars.length-1}; await put("sessions", s); return true });
   if (!ok) return mark(btn, false);
   $("starNote").value = ""; $("noteBox").hidden = false;
-  starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון ב-${total}.`;
-  mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב (${total})`); pipUpdate();
+  starTotal++; $("starInfo").textContent = `⭐ סומנו ${starTotal} רגעים חשובים. האחרון בדקה ${fmt(at)} של ההקלטה.`;
+  mark(btn, true, "✓ סומן"); toast(`⭐ סומן רגע חשוב בדקה ${fmt(at)} של ההקלטה`); pipUpdate();
 }
 let sessQ = Promise.resolve();
 const serial = fn => (sessQ = sessQ.then(fn, fn));   // one change to a recording's data at a time
