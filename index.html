@@ -144,6 +144,7 @@ h2{font-size:1.12rem;font-weight:700}
 .sub{font-size:.95rem}
 .sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sechead h2{display:flex;align-items:center;gap:8px}
+#selBtn{margin-inline-start:auto}
 .btn{font-family:inherit;font-weight:600;border-radius:12px}
 .btn.primary{background:linear-gradient(180deg,#11806a,#0c6553);border-color:#0c6553;box-shadow:0 2px 8px rgba(13,107,88,.25)}
 .btn.small{border-radius:10px}
@@ -536,7 +537,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 47</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 48</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1921,8 +1922,8 @@ $("driveConnect").onclick = async e => { const b = e.currentTarget;
   try { await gToken(true); ls.set("driveOn", true); mark(b, true, "✓ מחובר"); renderDrive(); renderReady();
     const files = (histFiles || []).filter(f => f.src); for (const f of files) driveQueue(f.name); driveFlush(false) }   // back up what is already here
   catch(err) { mark(b, false); toast("ההתחברות ל-Google לא הושלמה", true) } };
-$("driveNow").onclick = () => driveFlush(true);
-$("driveOff").onclick = () => { ls.set("driveOn", false); gTok = null; renderDrive(); renderReady(); toast("הגיבוי ל-Drive הופסק. הקבצים שכבר עלו נשארים ב-Drive") };
+$("driveNow").onclick = () => { if (!ls.get("driveQueue", []).length) { toast("✓ הכול כבר מגובה ב-Drive"); return } driveFlush(true) };
+$("driveOff").onclick = () => { ls.set("driveOn", false); ls.set("gEmail", ""); gTok = null; renderDrive(); renderReady(); toast("הגיבוי ל-Drive הופסק. הקבצים שכבר עלו נשארים ב-Drive") };
 $("glossOn").onchange = e => ls.set("glossOn", e.target.checked);
 $("glossClear").onclick = () => { const all = ls.get("gloss", {}); delete all[courseK()]; ls.set("gloss", all); renderGloss(); toast("המילון נוקה") };
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); aiMsgShow("", false); renderAi(); toast("המפתח נמחק מהמחשב") };
@@ -3069,9 +3070,12 @@ async function gToken(ask){   // ask=true: the first time, Google's window asks 
   if (gTok && Date.now() < gTokExp - 60000) return gTok;
   await gLoad();
   return new Promise((res, rej) => {
-    const c = google.accounts.oauth2.initTokenClient({client_id: gClientId(), scope: "https://www.googleapis.com/auth/drive.file",
-      callback: r => { if (r.error) return rej(new Error(r.error)); gTok = r.access_token; gTokExp = Date.now() + (r.expires_in || 3600) * 1000; res(gTok) },
-      error_callback: e => rej(new Error((e && e.type) || "popup"))});
+    const hint = ls.get("gEmail", "");   // the account chosen the first time: later sign-ins pick it by themselves, without the account list
+    const c = google.accounts.oauth2.initTokenClient(Object.assign({client_id: gClientId(), scope: "https://www.googleapis.com/auth/drive.file",
+      callback: async r => { if (r.error) return rej(new Error(r.error)); gTok = r.access_token; gTokExp = Date.now() + (r.expires_in || 3600) * 1000;
+        if (!hint) { try { const a = await (await gApi("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json(); if (a.user && a.user.emailAddress) ls.set("gEmail", a.user.emailAddress) } catch(e){} }
+        res(gTok) },
+      error_callback: e => rej(new Error((e && e.type) || "popup"))}, hint ? {hint} : {}));
     c.requestAccessToken({prompt: ask ? "consent" : ""});
   });
 }
