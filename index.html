@@ -527,12 +527,14 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 .pbox.stuck .pstk{display:inline-flex;flex:none;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:26px;cursor:pointer;color:var(--muted);font:inherit;font-size:.8rem}
 .pbox.stuck .pstk:hover{border-color:var(--go);color:var(--go)}
 .pbox.stuck .pstk svg.i{width:15px;height:15px}
+.nofolder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.9rem;line-height:1.5}
+.warnline{color:#a40000;font-weight:600}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 44</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 45</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -556,7 +558,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
       <li><span>📝</span><div><b>סיכום מסודר ותמלול עם דוברים</b><small>הסיכום החי נראה כמו מסמך: כותרת לכל נושא, נקודות ומילים מודגשות, ואפשר לערוך. בתמלול (עם Gemini) כתוב ליד כל משפט אם אמר אותו המרצה או "אחר".</small></div></li>
       <li><span>🎬</span><div><b>סרטון נשמר כסרטון</b><small>כשמתנגן סרטון במצגת, הוא נשמר כקובץ וידאו אחד – ולא עשרות שקפים.</small></div></li>
       <li><span>⏎</span><div><b>Enter שומר</b><small>בשדה של המפתח ושל המחברת. אם Gemini לא מתחבר, הסיבה כתובה בתוך החלון שלו.</small></div></li>
-      <li><span>🗑</span><div><b>פח</b><small>מחיקה מעבירה לפח (הסמל למעלה). אפשר להחזיר במשך 14 ימים.</small></div></li>
+      <li><span>🗑</span><div><b>פח</b><small>מחיקה מעבירה לפח (הסמל למעלה). אפשר להחזיר במשך שבוע.</small></div></li>
       <li><span>🖼</span><div><b>שקפים עם הסבר</b><small>בקובץ השקפים, מתחת לכל שקף כתוב מתי הוצג, ואם סימנת חשוב – מה סימנת ומה נאמר. פחות שקפים כפולים, ובלי העכבר.</small></div></li>
       <li><span>🎨</span><div><b>סמלים חדשים, שקפים חכמים יותר, ותיקייה שעובדת</b><small>שקף חדש נשמר רק כשהתוכן שעל המסך באמת התחלף. סימון או שורה שנוספה על אותו שקף רק מעדכנים אותו. ליד "ההקלטות שלי" רואים באיזו תיקייה נשמר ואם יש גישה. מחיקה מבקשת אישור בתוך הדף.</small></div></li>
       <li><span>🧭</span><div><b>דף פשוט עם סמלים</b><small>מניחים את העכבר על סמל והוא מסביר מה הוא עושה. המחברת, ה-AI, המבחן והיומן נפתחים מהסמלים למעלה.</small></div></li>
@@ -577,7 +579,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
       <li><span>🖼</span><div><b>רואים את השקפים בזמן אמת</b><small>כשמצלמים את המסך, בצד רואים מה מוצג עכשיו ואת השקפים שנשמרו. שקף נשמר רק אחרי שנשאר על המסך כמה שניות, ולא נשמר פעמיים. וידאו של אנשים בזום לא נשמר. ✕ מוחק שקף מיותר, ויש כפתור "שמור את השקף הזה עכשיו".</small></div></li>
       <li><span>📌</span><div><b>כפתור "חשוב" צף</b><small>כשמתחילים להקליט נפתח חלון קטן שנשאר מעל כל החלונות (גם מעל זום ו-PowerPoint). סוגרים אותו ב-X, ואפשר לפתוח שוב מהמסך הראשי.</small></div></li>
       <li><span>🗂</span><div><b>רשימת הקלטות מסודרת, עם מחיקה</b><small>כל יום נפתח ונסגר בלחיצה, וכל הקלטה מופיעה פעם אחת עם הכפתורים שלה. "🗑 מחק" מוחק הקלטה (או יום שלם) אחרי אישור.</small></div></li>
-      <li><span>📆</span><div><b>ההקלטות נשמרות שבועיים</b><small>במקום 3 ימים. אחרי 14 ימים הן נמחקות לבד, או קודם עם "🗑 מחק".</small></div></li>
+      <li><span>📆</span><div><b>ההקלטות נשמרות שבוע</b><small>אחרי 7 ימים הן נמחקות לבד, או קודם עם "🗑 מחק".</small></div></li>
       <li><span>⭐</span><div><b>כפתור "חשוב!" בזמן ההקלטה</b><small>לוחצים (או מקש <b>רווח</b>) כשנאמר משהו חשוב. אפשר להוסיף מילה או שתיים. נשמר קובץ "חשוב" שעולה ל-NotebookLM עם ההקלטה.</small></div></li>
       <li><span>📋</span><div><b>בקשת סיכום מוכנה</b><small>הכפתור שפותח את המחברת גם מעתיק בקשת סיכום ליום. ב-NotebookLM רק מדביקים בצ'אט (Ctrl+V).</small></div></li>
       <li><span>🎓</span><div><b>הכנה למבחן</b><small>למטה יש בקשות מוכנות: מבחן תרגול, כרטיסיות, סיכום כל הקורס ומה הכי סביר שיישאל.</small></div></li>
@@ -696,6 +698,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <!-- History -->
   <section class="card" id="histCard">
     <div class="sechead"><h2><i data-i="headphones"></i> ההקלטות שלי</h2><button class="btn small" id="selBtn" type="button" data-tip="בחירת כמה הקלטות כדי למזג אותן להקלטה אחת">בחר</button><button class="fchip" id="openFolderBtn" type="button"></button></div>
+    <div class="alert bad nofolder" id="noFolderWarn" hidden></div>
     <p class="hint" id="folderHint" hidden></p>
     <div class="path" id="folderPath" hidden></div>
     <div class="hsearch"><input type="search" id="hSearch" placeholder="חיפוש בכל ההרצאות – מילה או מונח" autocomplete="off"><div id="hResults" hidden></div></div>
@@ -787,7 +790,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <!-- Action log -->
   <section class="card sheet" id="trashCard" hidden>
     <h2><i data-i="trash"></i> פח</h2>
-    <p class="lead">הקלטות שמחקת נשארות כאן 14 ימים. אפשר להחזיר אותן ברשימה, ואחרי 14 ימים הן נמחקות לבד.</p>
+    <p class="lead">הקלטות שמחקת נשארות כאן שבוע. אפשר להחזיר אותן ברשימה, ואחרי שבוע הן נמחקות לבד.</p>
     <div id="trashList" class="hist"></div>
     <button class="btn" id="trashEmpty" type="button" hidden>רוקן את הפח</button>
   </section>
@@ -803,7 +806,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </div>
 
 <script>
-const KBPS = 48000, SLICE_MS = 5000, KEEP_DAYS = 14, PART_MS = 3*3600e3;   // a new file every 3 hours (NotebookLM takes up to 200MB per file)
+const KBPS = 48000, SLICE_MS = 5000, KEEP_DAYS = 7, PART_MS = 3*3600e3;   // a new file every 3 hours (NotebookLM takes up to 200MB per file)
 const ICONS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/><path d="M9.5 10v0M12 8.5v3M14.5 9.3v1.4"/>',
@@ -1213,6 +1216,19 @@ function stickWatch(pb, player){
   player.addEventListener("play", () => { if (stuckBox && stuckBox !== pb) { stuckBox._player && stuckBox._player.pause(); unstick(stuckBox) }
     const r = rec.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) stick(pb) });
 }
+function renderNoFolder(files){   // recordings that live only in the browser: say how many and when they will be deleted, with a button to fix it
+  const w = $("noFolderWarn"); if (!w) return;
+  const inApp = files.filter(f => f.src === "app" && f.type === "הרצאה");
+  if (PHONE || !window.showDirectoryPicker || (dir && dirOk) || !inApp.length) { w.hidden = true; return }
+  const left = Math.max(0, Math.min(...inApp.map(f => KEEP_DAYS - Math.floor((Date.now() - f.at) / 864e5))));
+  w.hidden = false;
+  w.innerHTML = `<b>⚠ ${inApp.length === 1 ? "הקלטה אחת שמורה" : inApp.length + " הקלטות שמורות"} רק בתוך הדפדפן.</b> ניקוי של נתוני הגלישה ימחק ${inApp.length === 1 ? "אותה" : "אותן"}, ו${inApp.length === 1 ? "היא" : "הראשונה"} ${left <= 1 ? "תימחק כבר מחר" : `תימחק בעוד ${left} ימים`}. בחר תיקייה, וכל ההקלטות יעברו אליה לבד. `;
+  const b = el("button", "btn small primary"); b.type = "button"; b.innerHTML = icon("folder") + (dir ? " אשר גישה לתיקייה" : " בחר תיקייה");
+  b.onclick = async () => { if (dir) await grant(); else await pickFolderFlow(b); renderFolderChip(); renderReady(); renderHistory() };
+  w.appendChild(b);
+  const today = dayOf(Date.now());
+  if (ls.get("noFolderToast", "") !== today) { ls.set("noFolderToast", today); setTimeout(() => toast(`⚠ ${inApp.length === 1 ? "הקלטה אחת שמורה" : inApp.length + " הקלטות שמורות"} רק בדפדפן – כדאי לבחור תיקייה`, true), 1200) }
+}
 let histFiles = [], searchT = null; const textCache = new Map();
 async function fileText(f){ const key = f.name + ":" + (f.blob.size || 0); if (!textCache.has(key)) textCache.set(key, await f.blob.text().catch(() => "")); return textCache.get(key) }
 async function runSearch(){
@@ -1284,7 +1300,7 @@ async function renderHistory(){
     b.onclick = async () => { if (await grant()) renderHistory() }; box.appendChild(b);
   }
   if (!files.length) { if (!(dir && !dirOk)) box.appendChild(el("div","empty","עוד אין הקלטות. לחץ התחל כדי להקליט את הראשונה.")); return }
-  histFiles = files;
+  histFiles = files; renderNoFolder(files);
   const days = {}; for (const f of files) ((days[f.day] ||= {})[f.key] ||= []).push(f);
   const keys = Object.keys(days).sort().reverse();
   if (!openDays) openDays = new Set([keys[0]]);
@@ -2874,8 +2890,21 @@ async function findLoopback(){
   try { const ds = await navigator.mediaDevices.enumerateDevices();
     return ds.find(d => d.kind === "audioinput" && /stereo mix|מיקס סטריאו|what u hear|wave out|loopback|cable output|voicemeeter|blackhole/i.test(d.label)) || null } catch(e){ return null }
 }
-async function start(){
+/* no folder yet: before recording, ask where to save, so nobody is left with recordings only inside the browser */
+function askFolderFirst(){
+  const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "460px";
+  c.innerHTML = `<h2>${icon("folder")} איפה לשמור את ההקלטות?</h2>
+    <p class="hint">עוד לא נבחרה תיקייה. בלי תיקייה ההקלטות נשמרות רק בתוך הדפדפן: ניקוי של נתוני הגלישה מוחק אותן, והן נמחקות לבד אחרי שבוע.</p>
+    <p class="hint">מומלץ ליצור בשולחן העבודה תיקייה, למשל "הקלטות קורס", ולבחור אותה. בחלון של Chrome לוחצים "עריכת קבצים" ו"לאפשר בכל ביקור".</p>`;
+  const row = el("div","row"), pick = el("button","btn primary"), skip = el("button","btn","הפעם בלי תיקייה"); pick.type = skip.type = "button";
+  pick.innerHTML = icon("folder") + " בחר תיקייה";
+  pick.onclick = async () => { await pickFolderFlow(pick); if (dir && dirOk) { m.remove(); renderFolderChip(); renderReady(); toast("✓ התיקייה נבחרה. עכשיו לוחצים התחל") } };
+  skip.onclick = () => { m.remove(); ls.set("folderAsked", dayOf(Date.now())); start(true) };
+  row.append(pick, skip); c.append(row); m.appendChild(c); document.body.appendChild(m);
+}
+async function start(noAsk){
   say("");
+  if (noAsk !== true && !dir && window.showDirectoryPicker && !PHONE && ls.get("folderAsked", "") !== dayOf(Date.now())) return askFolderFirst();
   if (!MIME) return say("הדפדפן הזה לא יודע להקליט. פתח את הדף ב-Chrome.", true);
   if (dir) { await grant(); renderFolderChip(); if (!dirOk) toast(`אין גישה לתיקייה "${dir.name}" – ההקלטה תישמר בדף`, true) }
   mixCtx = new AudioContext(); mixDest = mixCtx.createMediaStreamDestination();
@@ -3033,7 +3062,7 @@ async function cleanFolder(){
   if (!dir || !dirOk) return;
   const limit = Date.now() - KEEP_DAYS*864e5;
   for await (const [name, h] of dir.entries()) {
-    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב|סיכום|סרטון) \d{4}-\d\d-\d\d/.test(name)) continue;
+    if (h.kind!=="file" || !/^(הרצאה|שקפים|חשוב|סיכום|סרטון|שאלות) \d{4}-\d\d-\d\d/.test(name)) continue;
     try { const f = await h.getFile(); if (f.lastModified < limit) await dir.removeEntry(name) } catch(e){}
   }
 }
@@ -3160,7 +3189,8 @@ ${said.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n
   const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
   for (const n of made) if (madeB[n]) fileRow({name: n, blob: madeB[n]}, ds, true);   // show what was saved, also when it went to the folder
   lastMade = made.slice();
-  $("doneWhere").textContent = where==="app" ? (PHONE ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : "ההקלטה שמורה כאן בדף. לוחצים 'הורד' כדי לקבל את הקובץ, ואז גוררים אותו ל-NotebookLM.") : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
+  $("doneWhere").classList.toggle("warnline", where === "app" && !PHONE);
+  $("doneWhere").textContent = where==="app" && !PHONE && window.showDirectoryPicker ? `⚠ ההקלטה נשמרה רק בתוך הדפדפן, ותימחק אחרי ${KEEP_DAYS} ימים או בניקוי נתוני הגלישה. בחר תיקייה (הסמל של התיקייה למעלה), והיא תעבור אליה לבד.` : where==="app" ? (PHONE ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : "ההקלטה שמורה כאן בדף. לוחצים 'הורד' כדי לקבל את הקובץ, ואז גוררים אותו ל-NotebookLM.") : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
   const nb = currentNb();
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
   $("doneGo").onclick = async () => { if (nb) { await copyRaw(dailyPrompt(day)); } openNotebook(day) };
@@ -3178,7 +3208,7 @@ async function onlineVersion(){ try { const t = await (await fetch("./?v=" + Dat
 // after a refresh caused by an update: say what was just saved and light it up
 { const j = ls.get("afterUpdate", null); if (j) { ls.set("afterUpdate", null); setTimeout(async () => { say(`✓ ההקלטה נשמרה – ${j.count} קבצים${j.where === "folder" && dir ? ` בתיקייה "${dir.name}"` : ""}. הם מופיעים ב"ההקלטות שלי".`); openDays = null; await renderHistory(); flashNewest(); $("histCard").scrollIntoView({behavior: "smooth"}) }, 600) } }
 if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
-$("startBtn").onclick = start;
+$("startBtn").onclick = () => start();
 /* before starting: one line that shows if everything is ready (green), worth a look (yellow) or off (grey); a click fixes it */
 async function renderReady(){
   const box = $("ready"); if (!box || $("vIdle").hidden) return;
