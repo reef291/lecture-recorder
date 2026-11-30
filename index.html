@@ -308,12 +308,21 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .aiwhy{background:#f4f8f6;border:1px solid #d8eae2;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:.9rem}
 .aiwhy div{display:flex;gap:6px;align-items:flex-start}
 .aiwhy svg.i{margin-top:3px}
+.guide{display:flex;flex-direction:column;gap:8px;background:#f7f9f8;border:1px solid var(--line);border-radius:12px;padding:12px}
+.gstep{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
+.gstep small{color:var(--muted)}
+.gnum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem}
+.gfake{display:flex;gap:4px;margin-inline-start:34px;font-size:.8rem}
+.gfake span{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;color:var(--muted)}
+.gfake span.on{border-color:#1a73e8;color:#1a73e8;font-weight:700;box-shadow:inset 0 -2px 0 #1a73e8}
+.gfake.gtick{align-items:center;gap:6px;color:#1a73e8;font-weight:600}
+.gfake.gtick svg.i{background:#1a73e8;color:#fff;border-radius:4px;padding:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 17</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 18</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1166,9 +1175,9 @@ function aiState(t, good){ const c = $("aiState"); c.textContent = t; c.classNam
 function renderSrcNote(){   // what this choice records and transcribes, in one or two short lines
   const n = $("srcNote"); if (!n) return;
   const src = srcVal(), k = !!gemKey();
-  const rec = src === "pc" ? "מקליט רק את קול המחשב (זום/הרצאה), גם עם אוזניות ובלי מיקרופון. דיבור בחדר לא נקלט."
+  const rec = src === "pc" ? "מקליט רק את קול המחשב (זום/הרצאה), גם עם אוזניות ובלי מיקרופון. בשיתוף בוחרים \"כל המסך\"."
             : src === "mic" ? "מקליט מהמיקרופון – מתאים להרצאה בכיתה."
-            : "מקליט גם את קול המחשב וגם את המיקרופון.";
+            : "מקליט גם את קול המחשב וגם את המיקרופון. בשיתוף בוחרים \"כל המסך\".";
   let tr, ok;
   if (k) { tr = "תמלול וסיכום: Gemini – כל 4 דקות, עם \"מרצה\"/\"אחר\"."; ok = true }
   else if (src === "mic") { tr = "תמלול וסיכום: חינמי של Chrome (מהמיקרופון). עם Gemini זה מדויק יותר ועם דוברים."; ok = true }
@@ -1669,6 +1678,31 @@ function pipUpdate(){
 }
 function closePip(){ try { pipWin && pipWin.close() } catch(e){} pipWin = null }
 $("pipBtn").onclick = async e => { if (!(await openPip())) { mark(e.currentTarget, false); toast("החלון הצף לא נפתח. נסה שוב", true) } };
+function shareGuide(){
+  if (ls.get("shareGuideOff", false)) return Promise.resolve(true);
+  return new Promise(res => {
+    const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "460px";
+    c.innerHTML = `<h2>${icon("monitor")} עכשיו Chrome ישאל מה לשתף</h2>
+      <div class="guide">
+        <div class="gstep"><span class="gnum">1</span><div>למעלה בוחרים בלשונית <b>"כל המסך"</b> <small>(Entire screen)</small></div></div>
+        <div class="gfake"><span>כרטיסייה</span><span>חלון</span><span class="on">כל המסך</span></div>
+        <div class="gstep"><span class="gnum">2</span><div>לוחצים על התמונה של המסך</div></div>
+        <div class="gstep"><span class="gnum">3</span><div>למטה מסמנים <b>"שתף גם את האודיו של המערכת"</b> <small>(Also share system audio)</small></div></div>
+        <div class="gfake gtick">${icon("check")} שתף גם את האודיו של המערכת</div>
+        <div class="gstep"><span class="gnum">4</span><div>לוחצים <b>"שיתוף"</b></div></div>
+      </div>
+      <p class="hint" style="margin:0">"חלון" לא מעביר קול – זו מגבלה של Chrome. התמונה נשארת במחשב שלך.</p>`;
+    const row = el("div","row"); row.style.justifyContent = "space-between";
+    const go = el("button","btn primary"); go.type = "button"; go.textContent = "הבנתי, פתח את השיתוף";
+    const no = el("button","btn"); no.type = "button"; no.textContent = "ביטול";
+    const lab = el("label","hint"); lab.style.cssText = "display:flex;gap:6px;align-items:center;cursor:pointer;font-size:.85rem";
+    const cb = document.createElement("input"); cb.type = "checkbox"; lab.append(cb, document.createTextNode("לא להציג שוב"));
+    const done = v => { if (v && cb.checked) ls.set("shareGuideOff", true); m.remove(); res(v) };
+    go.onclick = () => done(true); no.onclick = () => done(false);
+    const btns = el("div","row"); btns.append(go, no); row.append(btns, lab);
+    c.append(row); m.appendChild(c); document.body.appendChild(m); go.focus();
+  });
+}
 async function findLoopback(){
   try { const ds = await navigator.mediaDevices.enumerateDevices();
     return ds.find(d => d.kind === "audioinput" && /stereo mix|מיקס סטריאו|what u hear|wave out|loopback|cable output|voicemeeter|blackhole/i.test(d.label)) || null } catch(e){ return null }
@@ -1685,6 +1719,7 @@ async function start(){
   if (loop) { try { const ls2 = await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact: loop.deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
     loopStream = ls2; const s2 = mixCtx.createMediaStreamSource(ls2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
   if ((src !== "mic" && !pcAudio) || $("optScreen").checked) {
+    if (src !== "mic" && !pcAudio && !(await shareGuide())) { try{ mixCtx.close() }catch(e){} return }
     try {
       const cc = window.CaptureController ? new CaptureController() : null;
       screenStream = await navigator.mediaDevices.getDisplayMedia(Object.assign({video:{frameRate:1, displaySurface:"monitor", cursor:"never"},
