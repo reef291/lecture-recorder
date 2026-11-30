@@ -177,6 +177,16 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
 .dur small{display:block;font-size:.72rem;font-weight:500;color:var(--muted);text-align:center}
 .dayfoot{padding:12px 16px;background:#fbfaf7;border-top:1px solid var(--line)}
 .hist{gap:12px}
+.srcpick{display:flex;flex-direction:column;gap:8px;width:100%;max-width:520px;text-align:start}
+.srcpick .opt:has(input:checked){border-color:var(--go);background:var(--go-soft)}
+/* day heading: a dark banner, clearly different from the recordings under it */
+details.day>summary{background:linear-gradient(135deg,#11735f,#0a4d40);color:#fff;padding:14px 18px}
+details.day>summary b::before{color:rgba(255,255,255,.75)}
+details.day>summary .chip{background:rgba(255,255,255,.16);color:#fff}
+details.day>summary .chip.go{background:#fff;color:#0b5546}
+details.day[open]>summary{border-bottom:0}
+.dayhead2 b{font-size:1.25rem;font-weight:800}
+.daysub{font-size:.9rem;opacity:.85;margin-top:-2px}
 .sidecol{display:flex;flex-direction:column;gap:14px;min-width:0}
 .notes{border:1px solid #cfe5dc;background:linear-gradient(180deg,#f3faf7,#fff 40%)}
 .notes textarea,.sumedit{width:100%;min-height:300px;resize:vertical;font:inherit;font-size:.95rem;line-height:1.6;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
@@ -196,7 +206,7 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 9</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 10</p>
   <header class="brand">
     <div class="logo">🎙</div>
     <div><h1>הקלטת הרצאה</h1>
@@ -206,6 +216,9 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
   <section class="card news" id="whatsNew" hidden>
     <h2>✨ מה חדש במקליט</h2>
     <ul>
+      <li><span>⏱</span><div><b>הקלטה קצרה לא נשמרת</b><small>הקלטה של פחות מ-10 שניות (למשל לחיצה בטעות) נמחקת לבד.</small></div></li>
+      <li><span>💻</span><div><b>הקלטה של קול המחשב</b><small>בוחרים "קול המחשב" – מקליט את זום/ההרצאה ישר מהמחשב: עובד עם אוזניות ובלי רעשי רקע. בשיתוף בוחרים "כל המסך" ומסמנים "שתף גם את האודיו של המערכת".</small></div></li>
+      <li><span>🧹</span><div><b>הרבה פחות שקפים כפולים</b><small>הדף מסתיר את החלונות של עצמו מהצילום, אז השעון והסיכום שמשתנים כבר לא נחשבים "שקף חדש".</small></div></li>
       <li><span>🤖</span><div><b>סיכום עם AI (Gemini, בחינם)</b><small>מחברים פעם אחת מפתח חינמי של Google (יש הוראות בכרטיס "סיכום עם AI"). אז ה-AI כותב בצד נקודות מנוסחות כל 4 דקות, ובסוף כפתור אחד נותן סיכום מסודר של כל ההרצאה למבחן.</small></div></li>
       <li><span>▶</span><div><b>הקלטה חדשה מיד</b><small>אחרי "סיים" יש כפתור "התחל הקלטה חדשה" – לא צריך לרענן.</small></div></li>
       <li><span>📝</span><div><b>סיכום חי בזמן ההרצאה</b><small>בצד נכתב לבד סיכום תכליתי מתוך מה שנאמר (חוקים, סמכויות, קנסות, מספרים ו"שימו לב") בלי דיבורי סרק. כל לחיצה על "חשוב" מוסיפה את מה שנאמר באותו רגע. אפשר לערוך ולהוסיף, וזה נשמר כקובץ "סיכום" עם ההקלטה (כולל התמלול המלא).</small></div></li>
@@ -248,9 +261,15 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
   <section class="card center" id="vIdle">
     <p class="statline" id="courseInfo" hidden></p>
     <button class="big start" id="startBtn" type="button">▶ התחל<small>הקלטה</small></button>
+    <div class="srcpick" id="srcPick">
+      <b>מאיפה לקלוט את הקול?</b>
+      <label class="opt"><input type="radio" name="src" value="pc"><span><b>💻 קול המחשב</b><small>זום או הרצאה מקוונת. עובד גם עם אוזניות, בלי רעשי רקע. Chrome ישאל מה לשתף: בוחרים <b>"כל המסך"</b> ומסמנים למטה <b>"שתף גם את האודיו של המערכת"</b>.</small></span></label>
+      <label class="opt"><input type="radio" name="src" value="mic"><span><b>🎤 מיקרופון</b><small>הרצאה בכיתה.</small></span></label>
+      <label class="opt"><input type="radio" name="src" value="both"><span><b>💻 + 🎤 שניהם</b><small>קול המחשב וגם מה שנאמר ליד המחשב.</small></span></label>
+    </div>
     <label class="opt" for="optScreen">
       <input type="checkbox" id="optScreen">
-      <span><b>גם לצלם את המסך</b><small>שומר תמונה של כל שקף חדש על המסך, וקולט גם את הקול של המחשב (למשל זום). Chrome ישאל מה לשתף: בוחרים <b>"חלון"</b> ואת החלון של זום או של המצגת (לא את כל המסך).</small></span>
+      <span><b>🖼 גם לשמור שקפים</b><small>שומר תמונה של כל שקף חדש שמופיע על המסך. הדף מסתיר את החלונות של עצמו, כך שהם לא נחשבים שקפים.</small></span>
     </label>
   </section>
 
@@ -373,6 +392,8 @@ const CAN_SCREEN = !!(navigator.mediaDevices && navigator.mediaDevices.getDispla
 const pad = n => String(n).padStart(2,"0");
 const fmt = ms => { const s=Math.floor(ms/1000); return pad(Math.floor(s/3600))+":"+pad(Math.floor(s/60)%60)+":"+pad(s%60) };
 const dayOf = t => { const d=new Date(t); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()) };
+const dayName = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("he-IL",{weekday:"long"}).replace(/^יום\s*/,"") };
+const shortDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("he-IL",{day:"numeric",month:"long"}) };
 const heDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}) };
 const ls = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} } };
 /* feedback helpers: every button shows working → ✓ done / ✗ failed, plus a toast message */
@@ -601,11 +622,12 @@ async function renderHistory(){
     const sum = el("summary"), hd = el("div","dayhead2");
     const nRec = Object.keys(recs).length;
     const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
-    const t = el("b", null, heDate(k) + (dayNo(k) ? ` · יום ${dayNo(k)} בקורס` : ""));
+    const t = el("b", null, dayNo(k) ? `📅 יום ${dayNo(k)} בקורס` : `📅 ${shortDate(k)}`);
+    const sub = el("div", "daysub", dayNo(k) ? `${dayName(k)} · ${shortDate(k)}` : `יום ${dayName(k)}`);
     const ch = el("div","chips");
     ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), el("span","chip", `נמחק לבד בעוד ${left} ימים`));
-    hd.append(t, ch); sum.append(hd); card._audio = all.filter(f=>f.type==="הרצאה").map(f=>f.name); renderDayTotal(card, k);
-    card.appendChild(sum);
+    hd.append(t, sub, ch); sum.append(hd); card._audio = all.filter(f=>f.type==="הרצאה").map(f=>f.name);
+    card.appendChild(sum); renderDayTotal(card, k);
     if (sent[k]) card.appendChild(el("span","sent","✔ נפתח במחברת: " + sent[k]));
     const durs = ls.get("durs", {});
     const recKeys = Object.keys(recs).sort().reverse();                 // newest recording first
@@ -791,18 +813,18 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30i";
+const VERSION = "2026-11-30j";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
 /* ---------- recording ---------- */
-let lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
+let aiIn = null, recSrc = "mic", lastStar = null, partStart, lastLoud, lastChunk, alarmOn=false, watchT, starTotal=0, partTimer, recStream, mixCtx, mixDest, micSrc, analyser, screenStream, micStream, rec, sid, startedAt, tick, wake, raf, stopping=false, slideTimer, lastThumb=null, slideN=0, videoEl;
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
   micStream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
   if (micSrc) try{ micSrc.disconnect() }catch(e){}
-  micSrc = mixCtx.createMediaStreamSource(micStream); micSrc.connect(mixDest); micSrc.connect(analyser);
+  micSrc = mixCtx.createMediaStreamSource(micStream); micSrc.connect(mixDest); micSrc.connect(analyser); if (aiIn) micSrc.connect(aiIn);
   micStream.getAudioTracks()[0].onended = async () => {
     if (stopping) return;
     for (let i=0;i<40 && !stopping;i++){ try { await connectMic(); if (PHONE && !screenStream && rec) { recStream = micStream; await nextPart() } return } catch(e){ await new Promise(r=>setTimeout(r,3000)) } }
@@ -828,10 +850,11 @@ async function gemModel(){
   const name = ok.length ? ok[0].name : "models/gemini-2.5-flash";
   ls.set("gemModel", name); return name;
 }
-async function gemini(prompt){
+async function gemini(prompt, opt = {}){
   const model = await gemModel();
+  const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
   const r = await fetch(GEM + model + ":generateContent", {method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": gemKey()},
-    body: JSON.stringify({contents: [{role: "user", parts: [{text: prompt}]}], generationConfig: {temperature: 0.2, maxOutputTokens: 8192}})});
+    body: JSON.stringify({contents: [{role: "user", parts}], generationConfig: Object.assign({temperature: 0.2, maxOutputTokens: 16384}, opt.json ? {responseMimeType: "application/json"} : {})})});
   if (r.status === 404) { ls.set("gemModel", ""); throw new Error("model") }
   if (r.status === 429) throw new Error("rate");
   if (r.status === 400 || r.status === 403) throw new Error("badkey");
@@ -860,6 +883,71 @@ $("aiSave").onclick = e => act(e.currentTarget, async () => {
 $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); renderAi(); toast("המפתח נמחק מהמחשב") };
 
 let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
+/* Gemini listens to the recorded sound itself (computer sound, microphone or both), every 4 minutes.
+   The sound is kept as 16 kHz mono PCM and sent as a WAV file; Gemini returns a transcript and points. */
+let aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
+function pcmStartTap(){
+  pcm = []; pcmN = 0; pcmStart = Date.now();
+  const rate = mixCtx.sampleRate, step = rate / 16000;
+  aiProc = mixCtx.createScriptProcessor(4096, 1, 1);
+  const mute = mixCtx.createGain(); mute.gain.value = 0;
+  aiIn.connect(aiProc); aiProc.connect(mute); mute.connect(mixCtx.destination);
+  aiProc.onaudioprocess = e => {
+    const x = e.inputBuffer.getChannelData(0), n = Math.floor(x.length / step), o = new Int16Array(n);
+    for (let i=0;i<n;i++){ const v = x[Math.floor(i*step)]; o[i] = Math.max(-1, Math.min(1, v)) * 32767 }
+    pcm.push(o); pcmN += n;
+  };
+}
+function wavOf(chunks, n){
+  const buf = new ArrayBuffer(44 + n*2), v = new DataView(buf); let p = 0;
+  const str = t => { for (const c of t) v.setUint8(p++, c.charCodeAt(0)) }, u32 = x => { v.setUint32(p, x, true); p += 4 }, u16 = x => { v.setUint16(p, x, true); p += 2 };
+  str("RIFF"); u32(36 + n*2); str("WAVE"); str("fmt "); u32(16); u16(1); u16(1); u32(16000); u32(32000); u16(2); u16(16); str("data"); u32(n*2);
+  const out = new Int16Array(buf, 44); let k = 0; for (const c of chunks) { out.set(c, k); k += c.length }
+  return new Blob([buf], {type: "audio/wav"});
+}
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob) });
+async function aiAudioChunk(final){
+  if (!aiAudio || aiAudioBusy || pcmN < 16000*(final ? 5 : 60)) return;
+  aiAudioBusy = true;
+  const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
+  const done = $("sumText").value.split("\n").filter(l => l.startsWith("• ")).slice(-15).join("\n");
+  try {
+    setStt("🤖 Gemini מתמלל…", false);
+    const data = await b64(wavOf(chunks, n));
+    const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `${AI_RULES}
+
+זה קטע אודיו מהרצאה שעדיין נמשכת (עברית).
+1. תמלל אותו בעברית, בלי גמגומים ובלי מילות מילוי. חלק למשפטים, כל משפט בשורה.
+2. כתוב עד 6 נקודות חדשות לסיכום (משפט אחד או שניים כל אחת), רק תוכן לימודי, בלי לחזור על הנקודות הקודמות. אם אין תוכן לימודי – רשימה ריקה.
+החזר JSON בלבד: {"transcript": "...", "points": ["...", "..."]}
+
+נקודות קודמות:
+${done || "(עדיין אין)"}`}], {json: true});
+    let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
+    const sents = String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => x.trim()).filter(Boolean);
+    const base = Math.max(0, t0 - partStart), span = t1 - t0;
+    sents.forEach((txt, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
+      trLines.push({at, text: txt}); const row = document.createElement("div"); const tm = document.createElement("span"); tm.textContent = fmt(at); row.append(tm, document.createTextNode(txt)); $("trText").appendChild(row) });
+    const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").replace(/\*\*/g, "").trim()).filter(p => p.length > 3);
+    if (pts.length) { const d = new Date(); appendSummary(`${$("sumText").value ? "\n" : ""}🤖 ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
+    setStt("🤖 Gemini · מתמלל כל 4 דקות", false); saveNotesSoon();
+  } catch(err) {
+    if (n + pcmN < 16000*60*8) { pcm = chunks.concat(pcm); pcmN += n; pcmStart = t0 }   // keep the sound and try again next time
+    setStt(err.message === "badkey" ? "🤖 המפתח של Gemini לא עובד" : err.message === "rate" ? "🤖 Gemini עמוס – ינסה שוב" : "🤖 אין חיבור – ינסה שוב", true);
+  } finally { aiAudioBusy = false }
+}
+function startNotes(){
+  trLines = []; recentBullets = []; lastHeadAt = -1e9; $("trText").textContent = ""; $("sttLive").textContent = "";
+  aiAudio = !!gemKey(); aiLive = false; clearInterval(aiTimer);
+  if (aiAudio) { pcmStartTap(); aiTimer = setInterval(() => aiAudioChunk(false), 4*60e3); setStt("🤖 Gemini · מתמלל כל 4 דקות", false) }
+  else if (recSrc !== "pc") sttStart();
+  else setStt("לתמלול של קול המחשב מחברים Gemini (בחינם)", true);
+}
+async function stopNotes(){
+  clearInterval(aiTimer);
+  if (aiAudio) { await Promise.race([aiAudioChunk(true), new Promise(r => setTimeout(r, 45000))]); try { aiProc && aiProc.disconnect() } catch(e){} aiProc = null; aiAudio = false }
+  else sttStop();
+}
 async function aiChunk(final){
   if (!aiLive || aiBusy) return;
   const lines = trLines.slice(aiFrom); const words = lines.reduce((a,l)=>a+l.text.split(" ").length, 0);
@@ -994,9 +1082,21 @@ function addThumb(blob, at, key, sig){
    Small moving areas (a video tile in the corner, the mouse) are tolerated, because the screen is compared
    in 16x9 blocks and only the share of blocks that changed counts. */
 const SW = 128, SH = 72, BW = SW/4, BH = SH/4, NB = BW*BH;
+let maskOwn = false;
+const ownArea = () => (window.outerWidth * window.outerHeight) / (screen.width * screen.height);
+function ownRects(){   // where this page and its floating window sit on the shared screen, as fractions of the screen
+  const W = screen.width, H = screen.height, L = screen.availLeft || 0, T = screen.availTop || 0, out = [];
+  const add = w => { try { if (!w || w.closed) return; out.push({x:(w.screenX-L)/W, y:(w.screenY-T)/H, w:w.outerWidth/W, h:w.outerHeight/H}) } catch(e){} };
+  // a small recorder window beside the slides is blacked out; a big one is probably behind Zoom, so it is left alone
+  if (document.visibilityState === "visible" && ownArea() < .45) add(window);
+  add(pipWin);
+  return out;
+}
 function sigOf(){
   const g = sigOf.g ||= (() => { const c = document.createElement("canvas"); c.width=SW; c.height=SH; return c.getContext("2d",{willReadFrequently:true}) })();
-  g.drawImage(videoEl,0,0,SW,SH); const px = g.getImageData(0,0,SW,SH).data, out = new Uint8Array(SW*SH);
+  g.drawImage(videoEl,0,0,SW,SH);
+  if (maskOwn) { g.fillStyle = "#000"; for (const r of ownRects()) g.fillRect(r.x*SW, r.y*SH, r.w*SW, r.h*SH) }
+  const px = g.getImageData(0,0,SW,SH).data, out = new Uint8Array(SW*SH);
   for (let i=0;i<out.length;i++) out[i] = (px[i*4]*3 + px[i*4+1]*6 + px[i*4+2]) / 10;
   return out;
 }
@@ -1039,15 +1139,16 @@ async function captureSlide(force){
   const same = o => {
     const d = blocks(sig, o, 6), left = [];
     for (let i=0;i<NB;i++) if (d[i] && cnt[i] < 2) left.push(i);  // ignore blocks that keep changing (video tile, mouse, clock)
-    if (left.length < NB*0.04) return true;                       // under 4% of the screen differs: same slide
+    if (left.length < NB*0.06) return true;                       // under 4% of the screen differs: same slide
     let x0=BW, x1=0, y0=BH, y1=0, moved=0;
     for (const i of left) { const x=i%BW, y=(i/BW)|0; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); if (cnt[i]) moved++ }
     return moved*2 >= left.length && (x1-x0+1) <= BW*0.3 && (y1-y0+1) <= BH*0.35;   // one small square that moves: a video tile
   };
   if (savedSigs.some(same)) return false;                         // already saved this one
   if (Date.now() < pauseUntil) return false;
+  if (maskOwn && document.visibilityState === "visible" && document.hasFocus() && ownArea() >= .45) return false;   // you are working in the big recorder window: the slides are behind it
   autoTimes = autoTimes.filter(t => Date.now()-t < 120e3);
-  if (autoTimes.length >= 6) {
+  if (autoTimes.length >= 5) {
     pauseUntil = Date.now() + 180e3; savedSigs.push(sig);
     $("slideHint").textContent = "⏸ המסך משתנה כל הזמן, אז השמירה האוטומטית בהפסקה ל-3 דקות כדי לא להציף. שקף חשוב? לחץ 📸.";
     toast("⏸ יותר מדי שינויים במסך – השמירה האוטומטית של שקפים בהפסקה ל-3 דקות", true); return false;
@@ -1061,7 +1162,7 @@ function watchSlides(){
   savedSigs = []; prevSig = null; stableN = 0; stableHist = []; autoTimes = []; pauseUntil = 0;
   sidePanel(true); $("snapBtn").hidden = false;
   const surf = (screenStream.getVideoTracks()[0].getSettings() || {}).displaySurface;
-  $("monWarn").hidden = surf !== "monitor"; $("liveBox").hidden = surf === "monitor"; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
+  maskOwn = surf === "monitor"; $("monWarn").hidden = true; $("liveBox").hidden = surf === "monitor"; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
   slideTimer = setInterval(() => captureSlide(false), 2000);
   screenStream.getVideoTracks()[0].onended = () => { clearInterval(slideTimer); $("snapBtn").hidden = true; $("liveTag").textContent = "שיתוף המסך הופסק";
     $("slideHint").textContent = `שיתוף המסך הופסק. ${slideN} שקפים נשמרו, והקול ממשיך להיות מוקלט.`;
@@ -1117,14 +1218,29 @@ async function start(){
   if (dir) await grant();
   mixCtx = new AudioContext(); mixDest = mixCtx.createMediaStreamDestination();
   analyser = mixCtx.createAnalyser(); analyser.fftSize = 512;
-  screenStream = null;
-  if ($("optScreen").checked) {
+  aiIn = mixCtx.createGain();
+  screenStream = null; const src = srcVal(); let pcAudio = false; recSrc = src;
+  if (src !== "mic" || $("optScreen").checked) {
     try {
-      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1, displaySurface:"window"}, audio:true, systemAudio:"include", selfBrowserSurface:"exclude", surfaceSwitching:"include"});
-      if (screenStream.getAudioTracks().length) { const s = mixCtx.createMediaStreamSource(new MediaStream(screenStream.getAudioTracks())); s.connect(mixDest); s.connect(analyser) }
-    } catch(e){ screenStream = null; say("לא נבחר מסך לשיתוף, אז מקליטים רק קול.") }
+      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1, displaySurface:"monitor"},
+        audio: src !== "mic" ? {echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:false} : false,
+        systemAudio: src !== "mic" ? "include" : "exclude", selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"});
+      const at = screenStream.getAudioTracks();
+      if (at.length) {
+        pcAudio = true; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
+        at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
+      } else if (src !== "mic") {
+        if (src === "pc") { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null; try{ mixCtx.close() }catch(e){} mark($("startBtn"), false);
+          return say('לא נקלט קול מהמחשב, אז ההקלטה לא התחילה. לוחצים שוב "התחל", בוחרים "כל המסך" (לא חלון ולא כרטיסייה) ומסמנים למטה "שתף גם את האודיו של המערכת".', true) }
+        say('לא סומן "שתף גם את האודיו של המערכת", אז מקליטים רק מהמיקרופון.');
+      }
+    } catch(e){
+      screenStream = null;
+      if (src === "pc") { try{ mixCtx.close() }catch(e2){} mark($("startBtn"), false); return say('לא נבחר מסך לשיתוף, אז ההקלטה לא התחילה. לוחצים שוב "התחל" ובוחרים "כל המסך".', true) }
+      say("לא נבחר מסך לשיתוף, אז מקליטים רק מהמיקרופון.");
+    }
   }
-  try { await connectMic() } catch(e){ mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) }
+  if (src !== "pc" || !pcAudio) try { await connectMic() } catch(e){ mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) }
   startedAt = Date.now(); stopping = false; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
   recStream = PHONE && !screenStream ? micStream : mixDest.stream;
   await newPart();
@@ -1133,8 +1249,8 @@ async function start(){
   starTotal = 0; $("starInfo").textContent = "הרגעים המסומנים נשמרים בקובץ נפרד שעולה ל-NotebookLM יחד עם ההקלטה.";
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
-  setSide(!PHONE); sidePanel(false); if (screenStream) watchSlides();
-  $("sumText").value = ""; sttStart(); aiStart();
+  setSide(!PHONE); sidePanel(false); if (screenStream && $("optScreen").checked && screenStream.getVideoTracks().length) watchSlides();
+  $("sumText").value = ""; startNotes();
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
   clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
@@ -1192,7 +1308,7 @@ async function saveNote(){
 async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
   if (!rec || stopping) return;
   const old = rec, oldId = sid;
-  await aiChunk(true).catch(()=>{}); await saveNotesNow(oldId).catch(()=>{});
+  await aiAudioChunk(true).catch(()=>{}); await saveNotesNow(oldId).catch(()=>{});
   old.onstop = () => setTimeout(() => finish(oldId, true).then(() => { toast("✓ חלק מההקלטה נשמר, ממשיכים להקליט"); renderHistory() }).catch(()=>{}), 300);
   await newPart(); old.stop(); trLines = []; aiFrom = 0; $("trText").textContent = ""; saveNotesSoon();
 }
@@ -1207,7 +1323,7 @@ function stop(){
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
     finish(sid).catch(() => { show("vIdle"); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
   };
-  sttStop(); aiStop().catch(()=>{}).then(() => saveNotesNow()).catch(()=>{}).then(() => rec.stop());
+  stopNotes().catch(()=>{}).then(() => saveNotesNow()).catch(()=>{}).then(() => rec.stop());
 }
 
 /* ---------- saving ---------- */
@@ -1240,6 +1356,11 @@ async function finish(id, silent){
   let where = "downloads", count = 0;
   $("saveProgress").textContent = "קובץ הקול…";
   const chunks = await bySid("chunks",id);
+  if (Math.max(0, chunks.length-1)*SLICE_MS < 10000) {   // shorter than 10 seconds: a mistake or a test, nothing is saved
+    await wipe(id);
+    if (!silent) { show("vIdle"); renderCourseInfo(); toast("ההקלטה קצרה מ-10 שניות, אז היא לא נשמרה") }
+    return;
+  }
   const audio = new Blob(chunks.map(c=>c.blob), {type: MIME||"audio/webm"});
   addStats(day, Math.max(0, chunks.length-1)*SLICE_MS, (sess.stars||[]).length);
   const n0 = dayNo(day), tag = n0 ? ` יום ${n0}` : "";
@@ -1286,6 +1407,11 @@ async function finish(id, silent){
 
 /* ---------- buttons, recovery ---------- */
 $("startBtn").onclick = start;
+const srcVal = () => (PHONE || !CAN_SCREEN) ? "mic" : ((document.querySelector('input[name=src]:checked') || {}).value || "pc");
+{ const v = ls.get("src", "pc"); const r = document.querySelector(`input[name=src][value=${v}]`); if (r) r.checked = true;
+  document.querySelectorAll("input[name=src]").forEach(r => r.onchange = () => ls.set("src", r.value));
+  $("optScreen").checked = ls.get("optScreen", false); $("optScreen").onchange = () => ls.set("optScreen", $("optScreen").checked);
+  if (PHONE || !CAN_SCREEN) $("srcPick").hidden = true; }
 renderAi();
 if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 let installEvt; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false });
