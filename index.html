@@ -133,6 +133,7 @@ audio{width:100%;height:36px}
 </head>
 <body>
 <div class="wrap">
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 30.11-ה</p>
   <header>
     <h1>הקלטת הרצאה</h1>
     <p class="sub" id="sub">בבוקר לוחצים התחל, בערב לוחצים סיים. הקבצים נשמרים בתיקייה, ומשם גוררים אותם ל-NotebookLM.</p>
@@ -152,6 +153,7 @@ audio{width:100%;height:36px}
       <li><span>📆</span><div><b>ההקלטות נשמרות שבועיים</b><small>במקום 3 ימים. אחרי 14 ימים הן נמחקות לבד, או קודם עם "🗑 מחק".</small></div></li>
       <li><span>📌</span><div><b>כפתור "חשוב" צף</b><small>כשמתחילים להקליט נפתח חלון קטן שנשאר מעל כל החלונות (גם מעל זום ו-PowerPoint). סוגרים אותו ב-X, ואפשר לפתוח שוב מהמסך הראשי.</small></div></li>
       <li><span>🖼</span><div><b>רואים את השקפים בזמן אמת</b><small>כשמצלמים את המסך, בצד רואים מה מוצג עכשיו ואת השקפים שנשמרו. שקף נשמר רק אחרי שנשאר על המסך כמה שניות, ולא נשמר פעמיים. וידאו של אנשים בזום לא נשמר. ✕ מוחק שקף מיותר, ויש כפתור "שמור את השקף הזה עכשיו".</small></div></li>
+      <li><span>🧹</span><div><b>פחות שקפים כפולים</b><small>שקף נשמר רק אם יותר מ-4% מהמסך השתנה ונשאר כך כמה שניות. אם המסך משתנה כל הזמן, השמירה האוטומטית עוצרת ל-3 דקות. כשמשתפים, בוחרים "חלון" ואת זום או המצגת.</small></div></li>
       <li><span>🛟</span><div><b>הקלטה בטוחה יותר</b><small>נשמר כל 5 שניות, קובץ חדש כל 3 שעות (כדי ש-NotebookLM יקבל אותו), ונשמר גם בלי תיקייה. כשפותחים מהאייקון בשולחן העבודה, המחשב לא נרדם.</small></div></li>
     </ul>
     <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
@@ -175,7 +177,7 @@ audio{width:100%;height:36px}
     <button class="big start" id="startBtn" type="button">▶ התחל<small>הקלטה</small></button>
     <label class="opt" for="optScreen">
       <input type="checkbox" id="optScreen">
-      <span><b>גם לצלם את המסך</b><small>שומר תמונה של כל שקף חדש על המסך, וקולט גם את הקול של המחשב (למשל זום). Chrome ישאל איזה מסך לשתף.</small></span>
+      <span><b>גם לצלם את המסך</b><small>שומר תמונה של כל שקף חדש על המסך, וקולט גם את הקול של המחשב (למשל זום). Chrome ישאל מה לשתף: בוחרים <b>"חלון"</b> ואת החלון של זום או של המצגת (לא את כל המסך).</small></span>
     </label>
   </section>
 
@@ -198,6 +200,7 @@ audio{width:100%;height:36px}
     <h3>🖼 שקפים</h3>
     <div class="live" id="liveBox"><video id="liveVid" muted playsinline></video><span id="liveTag">עכשיו על המסך</span></div>
     <button class="btn small" id="snapBtn" type="button">📸 שמור את השקף הזה עכשיו</button>
+    <div class="warn" id="monWarn" hidden>שיתפת את <b>כל המסך</b>, אז נשמר גם מה שלא שקף. עדיף: סיים, התחל שוב, ובחלון של Chrome בחר <b>"חלון"</b> ואת החלון של זום או של המצגת.</div>
     <p class="hint" id="slideHint">שקף חדש נשמר לבד כשהמסך מתחלף. לחיצה על שקף מגדילה אותו.</p>
     <div class="strip" id="strip"></div>
    </aside>
@@ -569,7 +572,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30d";
+const VERSION = "2026-11-30e";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -587,7 +590,7 @@ async function connectMic(){
   };
 }
 function meter(){ const buf=new Uint8Array(analyser.fftSize); const loop=()=>{ analyser.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); $("level").style.width=Math.min(100,m/0.6)+"%"; raf=requestAnimationFrame(loop) }; loop() }
-let thumbUrls = [], snapBusy = false, savedSigs = [], prevSig = null, stableN = 0, stableHist = [];
+let thumbUrls = [], snapBusy = false, savedSigs = [], prevSig = null, stableN = 0, stableHist = [], autoTimes = [], pauseUntil = 0;
 function sidePanel(on){
   $("slidePanel").hidden = !on; $("vRec").classList.toggle("side", on); document.body.classList.toggle("wide", on);
   if (!on) { thumbUrls.forEach(u=>URL.revokeObjectURL(u)); thumbUrls = []; $("strip").textContent = ""; $("liveVid").srcObject = null }
@@ -658,20 +661,30 @@ async function captureSlide(force){
   if (flatness(sig) < 0.35) return false;                         // looks like a camera picture, not a slide
   const same = o => {
     const d = blocks(sig, o, 6), left = [];
-    for (let i=0;i<NB;i++) if (d[i] && cnt[i] < 2) left.push(i);  // ignore blocks that keep changing (video tile, mouse)
-    if (left.length <= 3) return true;
+    for (let i=0;i<NB;i++) if (d[i] && cnt[i] < 2) left.push(i);  // ignore blocks that keep changing (video tile, mouse, clock)
+    if (left.length < NB*0.04) return true;                       // under 4% of the screen differs: same slide
     let x0=BW, x1=0, y0=BH, y1=0, moved=0;
     for (const i of left) { const x=i%BW, y=(i/BW)|0; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); if (cnt[i]) moved++ }
-    return moved*2 >= left.length && (x1-x0+1) <= BW*0.3 && (y1-y0+1) <= BH*0.35;   // only one small square differs and it moves: a slow video tile
+    return moved*2 >= left.length && (x1-x0+1) <= BW*0.3 && (y1-y0+1) <= BH*0.35;   // one small square that moves: a video tile
   };
   if (savedSigs.some(same)) return false;                         // already saved this one
+  if (Date.now() < pauseUntil) return false;
+  autoTimes = autoTimes.filter(t => Date.now()-t < 120e3);
+  if (autoTimes.length >= 6) {
+    pauseUntil = Date.now() + 180e3; savedSigs.push(sig);
+    $("slideHint").textContent = "⏸ המסך משתנה כל הזמן, אז השמירה האוטומטית בהפסקה ל-3 דקות כדי לא להציף. שקף חשוב? לחץ 📸.";
+    toast("⏸ יותר מדי שינויים במסך – השמירה האוטומטית של שקפים בהפסקה ל-3 דקות", true); return false;
+  }
+  autoTimes.push(Date.now());
   return saveSlide(sig);
 }
 function watchSlides(){
   videoEl = document.createElement("video"); videoEl.muted = true; videoEl.srcObject = screenStream; videoEl.play();
   const lv = $("liveVid"); lv.srcObject = screenStream; lv.play().catch(()=>{});
-  savedSigs = []; prevSig = null; stableN = 0; stableHist = [];
-  sidePanel(true); $("snapBtn").hidden = false; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
+  savedSigs = []; prevSig = null; stableN = 0; stableHist = []; autoTimes = []; pauseUntil = 0;
+  sidePanel(true); $("snapBtn").hidden = false;
+  const surf = (screenStream.getVideoTracks()[0].getSettings() || {}).displaySurface;
+  $("monWarn").hidden = surf !== "monitor"; $("liveBox").hidden = surf === "monitor"; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
   slideTimer = setInterval(() => captureSlide(false), 2000);
   screenStream.getVideoTracks()[0].onended = () => { clearInterval(slideTimer); $("snapBtn").hidden = true; $("liveTag").textContent = "שיתוף המסך הופסק";
     $("slideHint").textContent = `שיתוף המסך הופסק. ${slideN} שקפים נשמרו, והקול ממשיך להיות מוקלט.`;
@@ -730,7 +743,7 @@ async function start(){
   screenStream = null;
   if ($("optScreen").checked) {
     try {
-      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1}, audio:true, systemAudio:"include"});
+      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1, displaySurface:"window"}, audio:true, systemAudio:"include", selfBrowserSurface:"exclude", surfaceSwitching:"include"});
       if (screenStream.getAudioTracks().length) { const s = mixCtx.createMediaStreamSource(new MediaStream(screenStream.getAudioTracks())); s.connect(mixDest); s.connect(analyser) }
     } catch(e){ screenStream = null; say("לא נבחר מסך לשיתוף, אז מקליטים רק קול.") }
   }
