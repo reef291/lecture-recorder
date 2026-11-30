@@ -536,7 +536,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 46</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 47</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -3059,7 +3059,7 @@ function openNamed(blob, name){
 }
 /* ---------- backup to Google Drive (optional): every saved file is also uploaded to the user's own Drive ----------
    Signing in uses Google's own window; the app only gets access to the files it creates (drive.file). */
-const GOOGLE_CLIENT_ID = "";
+const GOOGLE_CLIENT_ID = "341333751109-9fvtt0gu6nf1cg2a9f3ufti5q8dhe07g.apps.googleusercontent.com";
 const gClientId = () => ls.get("gClientId", "") || GOOGLE_CLIENT_ID;
 const driveOn = () => !!(gClientId() && ls.get("driveOn", false));
 let gTok = null, gTokExp = 0, driveBusy = false;
