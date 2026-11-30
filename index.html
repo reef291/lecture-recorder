@@ -192,7 +192,12 @@ details.day[open]>summary{border-bottom:0}
 .sidecol .slides{position:static}
 .notes{border-color:#cfe5dc;background:linear-gradient(180deg,#f3faf7,#fff 120px)}
 .livebar{display:flex;gap:8px;align-items:flex-start;background:#f1efe9;border-radius:10px;padding:7px 10px;font-size:.85rem;color:#3d4c47;min-height:36px}
-.livebar #sttLive{overflow:hidden;max-height:3em}
+.livebar{flex-direction:column;align-items:stretch;gap:3px}
+.livehead{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted)}
+.livehead .livedot{margin-top:0}
+.twbox{height:4.4em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:.9rem;line-height:1.45;color:var(--ink)}
+.tw::after{content:"";display:inline-block;width:2px;height:1em;background:var(--go);margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
 .livedot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rec);margin-top:6px;animation:p 1.2s infinite}
 .tabs{display:flex;gap:4px;background:#f1efe9;border-radius:12px;padding:4px}
 .tab{flex:1;border:0;background:none;border-radius:9px;padding:7px 8px;font:inherit;font-weight:600;font-size:.9rem;color:var(--muted);cursor:pointer}
@@ -393,7 +398,7 @@ details.day>summary{padding:10px 14px}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 23</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 24</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -496,7 +501,7 @@ details.day>summary{padding:10px 14px}
    <div class="sidecol" id="sideCol" hidden>
    <section class="panel notes" id="notesPanel">
     <div class="sechead"><h3 data-tip="נכתב לבד מתוך מה שנאמר, רק תוכן לימודי. אפשר לערוך ולהוסיף."><i data-i="doc"></i> סיכום חי</h3><span class="chip" id="sttState">מתחיל…</span></div>
-    <div class="livebar" title="מה נשמע עכשיו"><span class="livedot"></span><span id="sttLive">מחכה לדיבור…</span></div>
+    <div class="livebar"><div class="livehead"><span class="livedot"></span><span id="liveStatus">מחכה לדיבור…</span></div><div class="twbox"><span class="tw" id="sttLive"></span></div></div>
     <div class="tabs" role="tablist">
       <button class="tab on" type="button" data-tab="tabSum">הסיכום שלי</button>
       <button class="tab" type="button" data-tab="tabTr">התמלול <span id="trCount" class="cnt"></span></button>
@@ -1433,7 +1438,7 @@ $("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); re
 let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
 /* Gemini listens to the recorded sound itself (computer sound, microphone or both), every 4 minutes.
    The sound is kept as 16 kHz mono PCM and sent as a WAV file; Gemini returns a transcript and points. */
-let aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
+let nextAiAt = 0, lastSttAt = 0, aiAudio = false, aiProc = null, pcm = [], pcmN = 0, pcmStart = 0, aiAudioBusy = false;
 function pcmStartTap(){
   pcm = []; pcmN = 0; pcmStart = Date.now();
   const rate = mixCtx.sampleRate, step = rate / 16000;
@@ -1455,7 +1460,7 @@ function wavOf(chunks, n){
 }
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob) });
 async function aiAudioChunk(final){
-  if (!aiAudio || aiAudioBusy || pcmN < 16000*(final ? 5 : 60)) return;
+  if (!aiAudio || aiAudioBusy || pcmN < 16000*(final ? 5 : 50)) return;
   aiAudioBusy = true;
   const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
   const done = sumBullets();
@@ -1492,12 +1497,24 @@ ${done || "(עדיין אין)"}`}], {json: true});
 function startNotes(){
   trLines = []; recentBullets = []; lastHeadAt = -1e9; clearTr();
   aiAudio = !!gemKey(); aiLive = false; clearInterval(aiTimer);
-  if (aiAudio) { pcmStartTap(); aiTimer = setInterval(() => aiAudioChunk(false), 4*60e3); setStt("🤖 Gemini · מתמלל כל 4 דקות", false) }
+  if (aiAudio) { pcmStartTap(); nextAiAt = Date.now() + 60e3; clearTimeout(aiTimer);
+    const loop = async () => { await aiAudioChunk(false).catch(()=>{}); nextAiAt = Date.now() + 120e3; aiTimer = setTimeout(loop, 120e3) };
+    aiTimer = setTimeout(loop, 60e3); setStt("🤖 Gemini · מתמלל כל 2 דקות", false) }
   else if (recSrc !== "pc") sttStart();
   else setStt("לתמלול של קול המחשב מחברים Gemini (בחינם)", true);
 }
+function liveTick(){   // every second: say what the transcript is doing, and unstick Chrome's speech recognition
+  const loud = Date.now() - lastLoud < 4000;
+  if (aiAudio) {
+    if (aiAudioBusy) setLiveStatus("Gemini כותב את התמלול…");
+    else { const left = Math.max(0, Math.round((nextAiAt - Date.now())/1000)); setLiveStatus(`${loud ? "מקשיב" : "שקט"} · התמלול הבא בעוד ${Math.floor(left/60)}:${pad(left%60)}`) }
+  } else if (sttOn) {
+    if (Date.now() - lastSttAt > 20000 && loud && stt) { lastSttAt = Date.now(); try { stt.abort() } catch(e){} setLiveStatus("מחדש את התמלול…") }   // sound but no words for 20 s: restart it
+    else if (Date.now() - lastSttAt > 3000) setLiveStatus(loud ? "מקשיב…" : "שקט – מחכה לדיבור");
+  } else if (recSrc === "pc") setLiveStatus("לתמלול של קול המחשב מחברים Gemini");
+}
 async function stopNotes(){
-  clearInterval(aiTimer);
+  clearInterval(aiTimer); clearTimeout(aiTimer);
   if (aiAudio) { await Promise.race([aiAudioChunk(true), new Promise(r => setTimeout(r, 45000))]); try { aiProc && aiProc.disconnect() } catch(e){} aiProc = null; aiAudio = false }
   else sttStop();
 }
@@ -1561,14 +1578,28 @@ function similar(a, b){ const A = new Set(a.split(" ")), B = new Set(b.split(" "
 let liveText = "";
 let liveBuf = [];
 function tailWords(t, n){ t = (t || "").trim(); if (t.length <= n) return t; let x = t.slice(-n); const i = x.indexOf(" "); if (i >= 0) x = x.slice(i + 1); return "…" + x }
-function setLive(t){ liveText = t; $("sttLive").textContent = t ? tailWords(t, 95) : "מחכה לדיבור…"; pipUpdate() }
+let twShown = "", twQueue = "", twTimer = null, liveStat = "";
+function twPush(text){ text = String(text || "").trim(); if (!text) return; twQueue += ((twShown || twQueue) ? " " : "") + text; if (!twTimer) twTimer = setInterval(twTick, 35) }
+function twTick(){
+  if (!twQueue) { clearInterval(twTimer); twTimer = null; return }
+  const n = Math.max(1, Math.ceil(twQueue.length / 70));   // a long backlog types a bit faster, so it never falls far behind
+  twShown += twQueue.slice(0, n); twQueue = twQueue.slice(n);
+  if (twShown.length > 1600) { const cut = twShown.indexOf(" ", twShown.length - 800); twShown = twShown.slice(cut + 1) }   // older text is far above the window
+  twRender();
+}
+function twRender(){
+  $("sttLive").textContent = twShown;
+  if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) t.textContent = twShown }
+}
+function setLiveStatus(t){ liveStat = t; $("liveStatus").textContent = t; if (pipWin && !pipWin.closed) { const x = pipWin.document.getElementById("ts"); if (x) x.textContent = t } }
+function setLive(t){ liveText = t; if (!t) { twShown = ""; twQueue = ""; twRender() } }
 function addTrRow(at, text, who){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who === "אחר" ? "oth" : who ? "lec" : "";
   row.append(tm); if (who) { const w = document.createElement("em"); w.textContent = who; row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
-  $("trCount").textContent = `(${trLines.length})`; liveBuf.push(text); liveBuf = liveBuf.slice(-6); setLive(liveBuf.join(" "));
+  $("trCount").textContent = `(${trLines.length})`; liveText = text; twPush(text);
 }
 function clearTr(){ liveBuf = []; $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
 $("trText").addEventListener("scroll", () => { const b = $("trText"); if (b.scrollTop + b.clientHeight >= b.scrollHeight - 30) $("trJump").hidden = true });
@@ -1647,8 +1678,8 @@ function sttStart(){
   const go = () => {
     if (!sttOn) return;
     stt = new SR(); stt.lang = "he-IL"; stt.continuous = true; stt.interimResults = true;
-    stt.onstart = () => { setStt("● מתמלל"); fails = 0 };
-    stt.onresult = e => { let interim = ""; for (let i=e.resultIndex;i<e.results.length;i++){ const r = e.results[i]; if (r.isFinal) onSegment(r[0].transcript); else interim += r[0].transcript } if (interim) setLive(liveBuf.slice(-4).join(" ") + " " + interim) };
+    stt.onstart = () => { setStt("● מתמלל"); fails = 0; lastSttAt = Date.now() };
+    stt.onresult = e => { let interim = ""; for (let i=e.resultIndex;i<e.results.length;i++){ const r = e.results[i]; if (r.isFinal) onSegment(r[0].transcript); else interim += r[0].transcript } lastSttAt = Date.now(); if (interim) setLiveStatus("שומע ומתמלל…") };
     stt.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { sttOn = false; setStt("אין הרשאה לתמלול", true) }
       else if (e.error === "network") { fails++; setStt("אין אינטרנט – מנסה שוב", true) }
@@ -1872,7 +1903,11 @@ async function openPip(){
     #n{display:none;gap:4px} #n input{flex:1;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;min-width:0}
     #n button{font:inherit;font-size:13px;border:0;background:#0b6e4f;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
-    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.35;color:#333;flex:1 1 auto;min-height:34px;overflow:hidden;display:flex;align-items:flex-end}
+    #t{background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;flex:1 1 auto;min-height:36px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+    #tw::after{content:"";display:inline-block;width:2px;height:1em;background:#0d6b58;margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+    @keyframes blink{50%{opacity:0}}
+    #ts{font-size:10.5px;color:#7a6a3a;min-height:13px}
+    @media (max-height:190px){ #ts{display:none!important} }
     .lbl{font-size:12px;color:#6b5300;font-weight:600}
     #sp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
     #sp button{border:1px solid #f1c84a;background:#fff6d6;color:#4a3500;border-radius:7px;font:600 11px "Segoe UI",Arial;padding:4px 1px;cursor:pointer}
@@ -1880,7 +1915,8 @@ async function openPip(){
   d.head.appendChild(st);
   d.body.innerHTML = `<div class="top"><span><span class="dot"></span><b id="c">00:00:00</b></span><span id="k"></span></div>
     <div class="bad" id="a"></div>
-    <div id="t">מחכה לדיבור…</div>
+    <div id="t"><span id="tw"></span></div>
+    <div id="ts"></div>
     <div class="lbl">סמן כחשוב את ה-… האחרונות:</div>
     <div id="sp"><button data-s="30">30 שנ׳</button><button data-s="60">דקה</button><button data-s="300">5 דק׳</button><button data-s="600">10 דק׳</button></div>
     <button id="s" type="button">⭐ חשוב! <small style="font-size:12px;font-weight:500">(הדקה האחרונה)</small></button>
@@ -1903,7 +1939,8 @@ function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
   const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
   const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
-  const t = d.getElementById("t"); if (t) t.textContent = liveText ? tailWords(liveText, 115) : (aiAudio ? "Gemini מתמלל כל 4 דקות – השורה תתעדכן" : "מחכה לדיבור…");
+  const tw = d.getElementById("tw"); if (tw && tw.textContent !== twShown) tw.textContent = twShown;
+  const ts = d.getElementById("ts"); if (ts) ts.textContent = liveStat;
   const a = d.getElementById("a"); if (a) { const on = !$("alarm").hidden; a.style.display = on ? "block" : "none"; a.textContent = on ? "⚠ בעיה בהקלטה – בדוק את החלון הראשי" : "" }
 }
 function closePip(){ try { pipWin && pipWin.close() } catch(e){} pipWin = null }
@@ -1986,7 +2023,7 @@ async function start(){
   sumSet(""); startNotes();
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
-  clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
+  clearInterval(tick); tick = setInterval(()=>{ liveTick(); const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
 }
 async function newPart(){
   const id = "s"+Date.now(); sid = id; partStart = Date.now(); lastChunk = Date.now();
