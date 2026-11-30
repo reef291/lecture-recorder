@@ -320,12 +320,46 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .updbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--go-soft);border:1px solid #bfe3d6;color:var(--go);border-radius:12px;padding:9px 13px;font-weight:600;font-size:.92rem}
 .rec.justsaved{animation:justsaved 6s ease}
 @keyframes justsaved{0%,60%{background:#e3f4ec;box-shadow:inset 4px 0 0 var(--go)}100%{background:transparent;box-shadow:none}}
+.coursechip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font:600 .88rem "Heebo","Segoe UI",Arial;color:var(--ink);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.coursechip.empty{color:var(--muted);border-style:dashed}
+.coursechip:hover{border-color:#bfe3d6;background:var(--go-soft)}
+/* compact rows */
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px 14px}
+.rec .top{grid-column:1;grid-row:1;gap:10px;align-items:center}
+.rec .row{grid-column:2;grid-row:1;flex-wrap:nowrap;gap:4px}
+.rec .stars,.rec .pbox{grid-column:1/-1}
+.rec .ib{width:34px;height:34px;border-radius:10px}
+.rec .ib svg.i{width:17px;height:17px}
+.recic{width:34px;height:34px;border-radius:10px}
+.recic svg.i{width:18px!important;height:18px!important}
+.recinfo{gap:1px}
+.recinfo b{font-size:.95rem}
+.recinfo .chips .chip{font-size:.72rem;padding:0 8px}
+.dur{font-size:1rem;font-weight:700;min-width:58px;text-align:center}
+.dur small{display:none}
+.stars{padding:6px 10px;gap:2px}
+.stars b{font-size:.82rem}
+.starbtn{padding:4px 6px;font-size:.88rem;position:relative;border:1px solid transparent}
+.starbtn span{min-width:118px}
+.starbtn.on{border-color:#f1c84a;background:linear-gradient(to left,#ffe39a var(--p,0%),#fff8e1 var(--p,0%));font-weight:600}
+.pbox{display:flex;flex-direction:column;gap:4px;background:#f6f8f7;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.pbox.seg{background:#fff8e1;border-color:#f1c84a}
+.plab{font-size:.82rem;font-weight:700;color:var(--go);display:flex;gap:6px;align-items:center}
+.pbox.seg .plab{color:#7a5200}
+.plab .pt2{direction:ltr;font-variant-numeric:tabular-nums}
+.pbox audio{width:100%;height:32px}
+details.day>summary{padding:10px 14px}
+.dayhead2 b{font-size:1.08rem}
+.dayfoot{padding:8px 14px}
+.dayfoot .ib{width:34px;height:34px}
+.alert.ok{background:var(--go-soft);border-color:#bfe3d6;color:var(--go);font-weight:600}
+@media (max-width:520px){.rec{grid-template-columns:1fr}.rec .row{grid-column:1;grid-row:2}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 19</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 21</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -382,8 +416,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
     <button class="btn primary" id="newsOk" type="button">הבנתי, תודה</button>
   </section>
 
-  <div class="alert bad" id="envWarn" hidden>הדף פתוח בתוך הדפדפן של אפליקציה אחרת (למשל Claude), שחוסם מיקרופון, תיקיות וחלון צף. כדי להקליט – פותחים מהאייקון <b>"הקלטת הרצאה"</b> בשולחן העבודה.</div>
-  <div class="updbar" id="updBar" hidden></div>
+  <div class="alert bad" id="envWarn" hidden>הדף פתוח בתוך הדפדפן של אפליקציה אחרת (למשל Claude), שחוסם מיקרופון, תיקיות וחלון צף. כדי להקליט – פותחים את הקישור ב-<b>Chrome</b> (או ב-Edge) רגיל.</div>
   <div class="alert" id="msg" hidden></div>
   <div class="warn" id="warnPower" hidden>🔌 המחשב לא מחובר לחשמל. יום שלם של הקלטה ירוקן את הסוללה – כדאי לחבר.</div>
   <div class="warn" id="warnSpace" hidden></div>
@@ -397,6 +430,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 
   <!-- Idle -->
   <section class="card center" id="vIdle">
+    <button type="button" class="coursechip" id="courseChip"></button>
     <p class="statline" id="courseInfo" hidden></p>
     <button class="big start" id="startBtn" type="button"><i data-i="rec"></i>התחל</button>
     <div class="pills" id="srcPick">
@@ -520,7 +554,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
         <li>חוזרים לכאן ומדביקים בשדה למטה (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
       </ol>
       <input type="url" id="nbUrl" placeholder="הדבק כאן: https://notebook.google.com/notebook/...">
-      <input type="text" id="nbName" placeholder="שם קצר למחברת, למשל: קורס פיקוח">
+      <input type="text" id="nbName" placeholder="שם קצר למחברת, למשל: הקורס שלי">
       <button class="btn primary" id="nbSave" type="button">שמור מחברת</button>
     </div>
   </section>
@@ -619,7 +653,7 @@ async function act(btn, fn, okMsg, badMsg){
   try { const r = await fn(); if (r===false) throw 0; mark(btn, true, "✓ " + (okMsg||"בוצע")); if (okMsg) toast("✓ " + okMsg); return r }
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
-function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":""); m.textContent=t||"" }
+function say(t, bad){ const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":(t||"").startsWith("✓")?" ok":""); m.textContent=t||"" }
 function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
@@ -820,7 +854,7 @@ async function editSummary(f){
     if (!transcript) return toast("אין תמלול להקלטה הזאת", true);
     aiBtn.classList.add("is-busy"); aiBtn.textContent = "ה-AI מסכם… (עד דקה)";
     try {
-      const out = await gemini(`${AI_RULES}
+      const out = await gemini(`${AI_RULES_FN()}
 
 לפניך התמלול המלא של הרצאה, והנקודות שכבר נרשמו בזמן ההרצאה (כולל רגעים שסומנו ⭐ כחשובים והערות שלי – תן להם עדיפות).
 כתוב סיכום מסודר למבחן, בטקסט פשוט (בלי ** ובלי #), במבנה הזה:
@@ -944,19 +978,33 @@ async function renderHistory(){
       const ric = el("div","recic"); ric.innerHTML = icon("mic"); top.append(ric, info, dur);
       rec.appendChild(top);
       const row = el("div","row");
-      let player = null;
-      const playAt = sec => {
-        if (!player) { const url=URL.createObjectURL(audio.blob); blobUrls.push(url); player=el("audio"); player.controls=true; player.src=url; player.style.width="100%"; play.replaceWith(player) }
-        const go = () => { if (sec) player.currentTime = sec; player.play().catch(()=>{}) };
+      let player = null, pbox = null, plab = null, seg = null, segBtn = null;
+      const endSeg = done => { if (segBtn) { segBtn.classList.remove("on"); segBtn.style.removeProperty("--p") } segBtn = null; seg = null; pbox && pbox.classList.remove("seg");
+        if (done && plab) plab.innerHTML = icon("check") + " הקטע החשוב הסתיים · ▶ כדי להמשיך" };
+      const playAt = (sec, s2 = null, btn = null) => {
+        if (!player) {
+          const url = URL.createObjectURL(audio.blob); blobUrls.push(url);
+          pbox = el("div","pbox"); plab = el("div","plab"); player = el("audio"); player.controls = true; player.src = url;
+          pbox.append(plab, player); rec.appendChild(pbox);
+          player.addEventListener("timeupdate", () => { if (!seg) return; const t = player.currentTime*1000, p = Math.min(1, Math.max(0, (t - seg.from) / (seg.to - seg.from)));
+            segBtn && segBtn.style.setProperty("--p", (p*100).toFixed(1) + "%"); if (t >= seg.to) { player.pause(); endSeg(true) } });
+          player.addEventListener("seeking", () => { if (seg) { const t = player.currentTime*1000; if (t < seg.from - 1500 || t > seg.to + 1500) endSeg(false) } });
+        }
+        endSeg(false);
+        if (s2) { seg = s2; segBtn = btn; btn.classList.add("on"); pbox.classList.add("seg");
+          plab.innerHTML = `${icon("star")} מנגן את הקטע החשוב <span class="pt2">${fmt(s2.from)}–${fmt(s2.to)}</span>${s2.note ? " · " + esc(s2.note) : ""}` }
+        else plab.innerHTML = `${icon("play")} כל ההקלטה`;
+        const go = () => { player.currentTime = sec || 0; player.play().catch(()=>{}) };
         player.readyState >= 1 ? go() : player.addEventListener("loadedmetadata", go, {once:true});
       };
-      const play = el("button","ib"); play.innerHTML = icon("play"); play.type="button"; play.dataset.tip = "השמע";
+      const play = el("button","ib"); play.innerHTML = icon("play"); play.type="button"; play.dataset.tip = "השמע את כל ההקלטה";
       if (audio) { play.onclick = () => playAt(0); row.appendChild(play) }
       if (stars && audio) {
         const box = el("div","stars"); const sbh = el("b"); sbh.innerHTML = icon("star") + " קטעים חשובים"; box.append(sbh);
         readStars(stars.blob).then(list2 => { if (!list2.length) { box.remove(); return }
           for (const st of list2) { const b = el("button","starbtn"); b.type="button"; b.append(el("span", null, `${fmt(st.from)}–${fmt(st.at)}`), document.createTextNode(st.note || st.label || "קטע חשוב"));
-            b.onclick = () => playAt(st.from/1000); box.appendChild(b) } });
+            b.dataset.tip = "לחיצה מנגנת בדיוק את הקטע הזה ועוצרת בסופו";
+            b.onclick = () => playAt(st.from/1000, {from: st.from, to: st.at + 4000, note: st.note}, b); box.appendChild(b) } });
         rec.appendChild(box);
       }
       const dl = f => { if (f.src==="dir" && !PHONE) return null;
@@ -1018,7 +1066,10 @@ async function openFolder(){
     $("setupFolder").hidden = false; $("setupFolder").scrollIntoView({behavior:"smooth"}); $("setupFolder").classList.add("flash");
     return say("עדיין אין תיקייה, אז ההקלטות שמורות כאן בדף. לחץ \"בחר תיקייה לשמירה\" – וכל ההקלטות יעברו אליה.");
   }
-  location.href = "lecturefolder:open"; toast(`✓ פותח את התיקייה "${dir.name}"`);
+  if (ls.get("folderHelper", false)) { location.href = "lecturefolder:open"; toast(`✓ פותח את התיקייה "${dir.name}"`); return }
+  const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "420px";
+  c.innerHTML = `<h2>${icon("folder")} התיקייה "${esc(dir.name)}"</h2><p class="hint">הקבצים נשמרים בתיקייה "${esc(dir.name)}" – במקום שבחרת כשהגדרת אותה. פותחים אותה בסייר הקבצים של Windows (או ב-Finder במק).</p>`;
+  const ok = el("button","btn primary","הבנתי"); ok.type = "button"; ok.onclick = () => m.remove(); c.append(ok); m.appendChild(c); document.body.appendChild(m);
 }
 function openNotebook(day, noFolder){
   const nb = currentNb();
@@ -1044,6 +1095,20 @@ function syncCourse(files){   // rebuild "day N" and the hours from the recordin
   ls.set("courseDays", Object.keys(tot).filter(k => tot[k] >= 15*60e3).sort());
   renderCourseInfo();
 }
+function renderCourseChip(){
+  const c = $("courseChip"); if (!c) return; const n = courseName();
+  c.innerHTML = icon("exam") + (n ? ` ${esc(n)}` : " על מה הקורס? (לא חובה)"); c.classList.toggle("empty", !n);
+  c.dataset.tip = "שם הקורס – כדי שהסיכומים והשאלות יתאימו לנושא. לחיצה כדי לשנות";
+}
+function editCourse(){
+  const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "420px";
+  c.innerHTML = `<h2>${icon("exam")} על מה הקורס?</h2><p class="hint">למשל: פיקוח עירוני, חשבונאות, עזרה ראשונה. ה-AI והבקשות ל-NotebookLM יתאימו את עצמם לנושא.</p>`;
+  const inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 60; inp.value = courseName(); inp.placeholder = "שם הקורס";
+  const row = el("div","row"), ok = el("button","btn primary","שמור"), no = el("button","btn","ביטול"); ok.type = no.type = "button";
+  const done = v => { if (v) { ls.set("course", inp.value.trim()); renderCourseChip(); renderExam(); toast("✓ נשמר") } m.remove() };
+  ok.onclick = () => done(true); no.onclick = () => done(false); inp.onkeydown = e => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false) };
+  row.append(ok, no); c.append(inp, row); m.appendChild(c); document.body.appendChild(m); inp.focus();
+}
 function renderCourseInfo(){
   const d = courseDays(), st = ls.get("stats", {}); const el = $("courseInfo");
   if (!d.length) { el.textContent = ""; el.hidden = true; return }
@@ -1054,14 +1119,16 @@ function renderCourseInfo(){
 }
 
 /* ---------- ready-made NotebookLM requests ---------- */
+const courseName = () => (ls.get("course", "") || "").trim();
+const courseK = () => courseName() ? `קורס "${courseName()}"` : "הקורס";
 function dailyPrompt(day){
   const n = dayNo(day), name = (n ? `יום ${n} בקורס, ` : "") + heDate(day);
   return [
-    `אני בקורס פיקוח עירוני, ובסוף יש מבחן. סכם לי את ההקלטה של ${name}.`,
+    `אני לומד ב${courseK()}, ובסוף יש מבחן. סכם לי את ההקלטה של ${name}.`,
     `אם יש קובץ "חשוב" מאותו יום – תן עדיפות לרגעים שמסומנים בו.`,
     ``,
     `1. סיכום מסודר לפי נושאים, בנקודות קצרות וברורות.`,
-    `2. טבלה של כל החוקים, הסעיפים, התקנות, הסמכויות של הפקח והמספרים (קנסות, מועדים, סכומים) שהוזכרו.`,
+    `2. טבלה של המושגים, החוקים והכללים, הנהלים והמספרים (סכומים, מועדים) שהוזכרו.`,
     `3. מושגים והגדרות חשובים.`,
     `4. מה המרצה הדגיש, חזר עליו או אמר שיהיה במבחן.`,
     `5. 10 שאלות תרגול למבחן, ואחריהן התשובות.`,
@@ -1069,13 +1136,13 @@ function dailyPrompt(day){
     `דלג על דיבורי סרק, הפסקות, בדיחות והפרעות. ליד כל נקודה כתוב את הזמן בהקלטה.`
   ].join("\n");
 }
-const EXAM = [
+const EXAM_FN = () => [
   ["📝 מבחן תרגול", "25 שאלות אמריקאיות על כל הקורס, עם תשובות והסבר בסוף.",
-   "צור לי מבחן תרגול של 25 שאלות אמריקאיות (4 תשובות לכל שאלה) על כל החומר של קורס הפיקוח העירוני שבמקורות. תן משקל גדול לחוקים, לסמכויות הפקח, למספרים ולמה שהמרצים הדגישו או סימנו כחשוב. את התשובות הנכונות וההסבר הקצר לכל אחת שים רק בסוף."],
+   `צור לי מבחן תרגול של 25 שאלות אמריקאיות (4 תשובות לכל שאלה) על כל החומר של ${courseK()} שבמקורות. תן משקל גדול למושגים, לחוקים ולכללים, למספרים ולמה שהמרצים הדגישו או סימנו כחשוב. את התשובות הנכונות וההסבר הקצר לכל אחת שים רק בסוף.`],
   ["🃏 כרטיסיות שינון", "40 כרטיסיות של שאלה ותשובה קצרה.",
-   "צור 40 כרטיסיות שינון בפורמט 'שאלה – תשובה קצרה' על החומר של הקורס: הגדרות, חוקים וסעיפים, סמכויות הפקח, נהלים ומספרים (קנסות, מועדים). כרטיס אחד לכל עובדה."],
+   "צור 40 כרטיסיות שינון בפורמט 'שאלה – תשובה קצרה' על החומר של הקורס: הגדרות, חוקים וכללים, נהלים ומספרים (סכומים, מועדים). כרטיס אחד לכל עובדה."],
   ["📚 סיכום כל הקורס", "דף סיכום מרוכז של כל הימים, לפי נושאים.",
-   "כתוב סיכום מרוכז של כל קורס הפיקוח העירוני, מכל המקורות, מחולק לנושאים ולא לפי ימים. בסוף הוסף טבלה מרכזת של החוקים והסמכויות, ורשימה של כל המספרים שצריך לזכור. עד 4 עמודים."],
+   `כתוב סיכום מרוכז של כל ${courseK()}, מכל המקורות, מחולק לנושאים ולא לפי ימים. בסוף הוסף טבלה מרכזת של המושגים והכללים, ורשימה של כל המספרים שצריך לזכור. עד 4 עמודים.`],
   ["🎯 מה הכי סביר שיישאל", "15 הנושאים שהכי סביר שיופיעו במבחן, ולמה.",
    "על סמך מה שהמרצים הדגישו, חזרו עליו, סימנו כחשוב או אמרו במפורש שיהיה במבחן – מה 15 הנושאים שהכי סביר שיופיעו במבחן? לכל נושא: למה אתה חושב כך, ומה בדיוק צריך לדעת עליו."],
   ["🗣 תבחן אותי", "שאלות אחת-אחת, והוא בודק את התשובות שלך.",
@@ -1092,7 +1159,7 @@ async function copyText(text, btn){
 }
 function renderExam(){
   const box = $("examList"); box.textContent = "";
-  for (const [title, desc, text] of EXAM){
+  for (const [title, desc, text] of EXAM_FN()){
     const el = document.createElement("details"); el.className = "prompt";
     el.ontoggle = () => { if (el.open) box.querySelectorAll("details.prompt[open]").forEach(o => { if (o !== el) o.open = false }) };
     const t = document.createElement("b"); t.textContent = title;
@@ -1171,8 +1238,8 @@ async function gemini(prompt, opt = {}){
   const j = await r.json();
   return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
 }
-const AI_RULES = `אתה עוזר לסטודנט בקורס פיקוח עירוני שמתכונן למבחן. התמלול אוטומטי ויש בו טעויות זיהוי – תקן מילים לפי ההקשר.
-כתוב רק תוכן לימודי: חוקים וסעיפים, סמכויות של פקח (מה מותר ומה אסור), הליכים ושלבים, קנסות וסכומים, מועדים, הגדרות, הבחנות וחריגים, ודברים שהמרצה הדגיש או אמר שיהיו במבחן.
+const AI_RULES_FN = () => `אתה עוזר לסטודנט ב${courseK()} שמתכונן למבחן. התמלול אוטומטי ויש בו טעויות זיהוי – תקן מילים לפי ההקשר.
+כתוב רק תוכן לימודי: מושגים והגדרות, חוקים, כללים וסעיפים, הליכים ושלבים, מספרים, סכומים ומועדים, הבחנות וחריגים, ודברים שהמרצה הדגיש או אמר שיהיו במבחן.
 אל תכתוב: דיבורי סרק, ברכות, לוגיסטיקה, הפסקות, בעיות טכניות, שאלות לא קשורות, סיפורים אישיים בלי מסקנה.
 כתוב בעברית, תכליתי וקצר. אל תמציא מידע שלא נאמר.`;
 function aiMsgShow(t, bad){ const m = $("aiMsg"); m.textContent = t; m.hidden = !t; m.className = "aimsg" + (bad ? " bad" : "") }
@@ -1238,7 +1305,7 @@ async function aiAudioChunk(final){
   try {
     setStt("🤖 Gemini מתמלל…", false);
     const data = await b64(wavOf(chunks, n));
-    const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `${AI_RULES}
+    const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `${AI_RULES_FN()}
 
 זה קטע אודיו מהרצאה שעדיין נמשכת (עברית).
 1. תמלל אותו בעברית, בלי גמגומים ובלי מילות מילוי, משפט אחרי משפט.
@@ -1283,7 +1350,7 @@ async function aiChunk(final){
   if (!lines.length || (!final && words < 120)) return;
   aiBusy = true; const upto = trLines.length;
   const done = sumBullets();
-  const prompt = `${AI_RULES}
+  const prompt = `${AI_RULES_FN()}
 
 זה קטע חדש מהרצאה שעדיין נמשכת. כתוב עד 6 נקודות חדשות לסיכום, כל נקודה בשורה שמתחילה ב-"• ", משפט אחד או שניים.
 אל תחזור על מה שכבר מופיע בנקודות הקודמות. אם בקטע אין תוכן לימודי, החזר רק: (אין)
@@ -1948,27 +2015,18 @@ async function finish(id, silent){
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
   $("doneGo").onclick = async () => { if (nb) { await copyRaw(dailyPrompt(day)); } openNotebook(day) };
   renderCourseInfo();
+  if (!PHONE && (await onlineVersion()) > MY_VER) { ls.set("afterUpdate", {count, where}); location.reload(); return }   // a newer version is out: take it now, between recordings
   show("vDone"); openDays = null; await renderHistory(); flashNewest(); toast(`✓ נשמרו ${count} קבצים`);
 }
 
 /* ---------- buttons, recovery ---------- */
-paintIcons(); renderFolderChip();
+// opened from the desktop icon on a computer with the folder helper installed
+if (new URLSearchParams(location.search).has("helper")) { ls.set("folderHelper", true); history.replaceState(null, "", location.pathname) }
+paintIcons(); renderFolderChip(); renderCourseChip(); $("courseChip").onclick = editCourse;
 const MY_VER = +(($("verTag").textContent.match(/\d+/) || [0])[0]);
-let newVer = 0;
-const idleNow = () => !rec && !stopping && !$("vIdle").hidden && !document.querySelector(".modal") && !document.querySelector(".sheet:not([hidden])");
-async function checkUpdate(){
-  try {
-    const t = await (await fetch("./?v=" + Date.now(), {cache: "no-store"})).text();
-    const v = +((t.match(/גרסה (\d+)/) || [0, 0])[1]);
-    if (v > MY_VER) { newVer = v;
-      const b = $("updBar"); b.hidden = false; b.innerHTML = `${icon("news")} יש גרסה חדשה (${v}). ${rec ? "היא תיטען אחרי שתסיים להקליט." : ""} <button type="button" class="linkbtn" id="updNow">עדכן עכשיו</button>`;
-      $("updNow").onclick = () => { if (rec) return toast("קודם מסיימים את ההקלטה", true); location.reload() };
-      if (idleNow() && document.visibilityState === "hidden") location.reload();
-    }
-  } catch(e){}
-}
-setInterval(checkUpdate, 5*60e3); setTimeout(checkUpdate, 20000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && newVer && idleNow()) location.reload(); if (document.visibilityState === "visible") checkUpdate() });
+async function onlineVersion(){ try { const t = await (await fetch("./?v=" + Date.now(), {cache: "no-store"})).text(); return +((t.match(/גרסה (\d+)/) || [0, 0])[1]) } catch(e){ return 0 } }
+// after a refresh caused by an update: say what was just saved and light it up
+{ const j = ls.get("afterUpdate", null); if (j) { ls.set("afterUpdate", null); setTimeout(async () => { say(`✓ ההקלטה נשמרה – ${j.count} קבצים${j.where === "folder" && dir ? ` בתיקייה "${dir.name}"` : ""}. הם מופיעים ב"ההקלטות שלי".`); openDays = null; await renderHistory(); flashNewest(); $("histCard").scrollIntoView({behavior: "smooth"}) }, 600) } }
 if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
 $("startBtn").onclick = start;
 const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
