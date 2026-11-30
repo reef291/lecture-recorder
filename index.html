@@ -196,7 +196,7 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 8</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 9</p>
   <header class="brand">
     <div class="logo">🎙</div>
     <div><h1>הקלטת הרצאה</h1>
@@ -206,6 +206,8 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
   <section class="card news" id="whatsNew" hidden>
     <h2>✨ מה חדש במקליט</h2>
     <ul>
+      <li><span>🤖</span><div><b>סיכום עם AI (Gemini, בחינם)</b><small>מחברים פעם אחת מפתח חינמי של Google (יש הוראות בכרטיס "סיכום עם AI"). אז ה-AI כותב בצד נקודות מנוסחות כל 4 דקות, ובסוף כפתור אחד נותן סיכום מסודר של כל ההרצאה למבחן.</small></div></li>
+      <li><span>▶</span><div><b>הקלטה חדשה מיד</b><small>אחרי "סיים" יש כפתור "התחל הקלטה חדשה" – לא צריך לרענן.</small></div></li>
       <li><span>📝</span><div><b>סיכום חי בזמן ההרצאה</b><small>בצד נכתב לבד סיכום תכליתי מתוך מה שנאמר (חוקים, סמכויות, קנסות, מספרים ו"שימו לב") בלי דיבורי סרק. כל לחיצה על "חשוב" מוסיפה את מה שנאמר באותו רגע. אפשר לערוך ולהוסיף, וזה נשמר כקובץ "סיכום" עם ההקלטה (כולל התמלול המלא).</small></div></li>
       <li><span>📂</span><div><b>התיקייה עובדת</b><small>אם עוד לא בחרת תיקייה, הכפתור מבקש לבחור אחת, וכל ההקלטות שנשמרו בדף עוברות אליה לבד.</small></div></li>
       <li><span>✨</span><div><b>עיצוב חדש, משך אמיתי לכל הקלטה, ורגעים חשובים עם זמן</b><small>ב"ההקלטות שלי" ההקלטה האחרונה למעלה, עם משך ושעות. מתחת לכל הקלטה רואים באיזו דקה סימנת "חשוב", ולחיצה מנגנת משם (מדקה לפני).</small></div></li>
@@ -300,6 +302,7 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
     <button class="btn primary wide" id="doneGo" type="button"></button>
     <p class="hint" id="doneHow">הכפתור פותח את המחברת ואת התיקייה, <b>ומעתיק בקשת סיכום מוכנה</b>. גוררים את הקבצים של היום לתוך המחברת, ובצ'אט לוחצים <b>Ctrl+V</b> ואז Enter.</p>
     <button class="btn" id="doneFolder" type="button">📂 פתח את התיקייה עם הקבצים</button>
+    <button class="btn primary wide" id="doneAgain" type="button">▶ התחל הקלטה חדשה</button>
     <button class="btn" id="doneBack" type="button">חזרה למסך הראשי</button>
   </section>
 
@@ -312,6 +315,21 @@ details.day[open]>summary{border-bottom:1px solid var(--line)}
   </section>
 
   <!-- Notebook -->
+  <section class="card" id="aiCard">
+    <div class="sechead"><h2>🤖 סיכום עם AI (Gemini)</h2><span class="chip" id="aiState">לא מחובר</span></div>
+    <p class="hint" id="aiHint">עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.</p>
+    <details id="aiSetup"><summary style="cursor:pointer;font-weight:600">איך מחברים (2 דקות, בחינם)</summary>
+      <ol class="howto" style="margin-top:8px">
+        <li>לוחצים <a class="btn small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">פתח את Google AI Studio</a> ונכנסים עם חשבון Google.</li>
+        <li>לוחצים <b>Create API key</b> (אם שואלים על פרויקט – בוחרים את מה שמוצע).</li>
+        <li>מעתיקים את המפתח (מתחיל ב-<b>AIza</b>) ומדביקים כאן:</li>
+      </ol>
+      <div class="row"><input type="text" id="aiKey" placeholder="AIza..." autocomplete="off" style="flex:1;direction:ltr"><button class="btn primary" id="aiSave" type="button">שמור ובדוק</button></div>
+      <p class="hint" style="font-size:.82rem">המפתח נשמר רק במחשב הזה. בגרסה החינמית Google רשאית להשתמש בטקסט כדי לשפר את המודלים שלה.</p>
+    </details>
+    <button class="btn small" id="aiRemove" type="button" hidden>נתק את המפתח</button>
+  </section>
+
   <section class="card" id="nbCard">
     <div class="stephead"><span class="badge" id="nbBadge">2</span><h2>המחברת שלי ב-NotebookLM</h2></div>
     <div id="nbList" class="hist"></div>
@@ -502,6 +520,34 @@ async function editSummary(f){
   const m = el("div","modal"), c = el("div","card");
   const ta = el("textarea","sumedit"); ta.value = body;
   const row = el("div","row");
+  const aiBtn = el("button","btn","🤖 סכם את כל ההרצאה עם AI"); aiBtn.type = "button";
+  aiBtn.onclick = async () => {
+    if (!gemKey()) { m.remove(); $("aiCard").scrollIntoView({behavior:"smooth"}); $("aiSetup").open = true; return say("קודם מחברים את Gemini – ההוראות כאן (2 דקות, בחינם).") }
+    const transcript = tail.replace(SUM_SPLIT, "").trim();
+    if (!transcript) return toast("אין תמלול להקלטה הזאת", true);
+    aiBtn.classList.add("is-busy"); aiBtn.textContent = "ה-AI מסכם… (עד דקה)";
+    try {
+      const out = await gemini(`${AI_RULES}
+
+לפניך התמלול המלא של הרצאה, והנקודות שכבר נרשמו בזמן ההרצאה (כולל רגעים שסומנו ⭐ כחשובים והערות שלי – תן להם עדיפות).
+כתוב סיכום מסודר למבחן, בטקסט פשוט (בלי ** ובלי #), במבנה הזה:
+נושאי ההרצאה – שורה אחת לכל נושא.
+עיקרי הדברים – לפי נושאים, נקודות שמתחילות ב-"• ".
+חוקים, סמכויות וקנסות – "• " לכל אחד: מה, למי, מתי, כמה.
+מושגים והגדרות – "• מושג – הסבר".
+⭐ מה כנראה יהיה במבחן – 5 עד 10 נקודות.
+
+הנקודות שנרשמו:
+${ta.value}
+
+התמלול:
+${transcript}`);
+      if (!out) throw new Error("empty");
+      ta.value = out.replace(/\*\*/g, "").replace(/^#+\s*/gm, "") + "\n\n— הנקודות שנרשמו בזמן ההרצאה —\n" + ta.value;
+      mark(aiBtn, true, "✓ מוכן – בדוק ולחץ שמור"); toast("✓ הסיכום מוכן. עבור עליו ולחץ 💾 שמור");
+    } catch(err) { mark(aiBtn, false); toast(err.message === "badkey" ? "המפתח של Gemini לא עובד" : err.message === "rate" ? "Gemini עמוס כרגע – נסה שוב בעוד דקה" : "ה-AI לא הצליח הפעם – נסה שוב", true) }
+    finally { aiBtn.classList.remove("is-busy"); setTimeout(() => aiBtn.textContent = "🤖 סכם את כל ההרצאה עם AI", 3000) }
+  };
   const save = el("button","btn primary","💾 שמור"), copy = el("button","btn","📋 העתק"), tr = el("button","btn","התמלול המלא"), close = el("button","btn","סגור");
   [save,copy,tr,close].forEach(b => b.type = "button");
   const trBox = el("div","tr"); trBox.hidden = true; trBox.style.maxHeight = "260px"; trBox.textContent = tail.replace(SUM_SPLIT, "").trim() || "אין תמלול.";
@@ -514,7 +560,7 @@ async function editSummary(f){
   copy.onclick = () => copyText(ta.value, copy);
   tr.onclick = () => { trBox.hidden = !trBox.hidden };
   close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove() };
-  row.append(save, copy, tr, close);
+  row.append(save, aiBtn, copy, tr, close);
   c.append(el("h2", null, "📝 " + f.name.replace(/\.txt$/, "")), el("p","hint","אפשר לערוך, למחוק שורות ולהוסיף. לוחצים שמור, והקובץ מתעדכן גם בתיקייה."), ta, row, trBox);
   m.appendChild(c); document.body.appendChild(m); ta.focus();
 }
@@ -745,7 +791,7 @@ async function checkSpace(){
 if (navigator.getBattery) navigator.getBattery().then(b => { const u = () => { $("warnPower").hidden = b.charging || b.level === 1 && b.chargingTime === 0 }; b.onchargingchange = u; u() }).catch(()=>{});
 
 /* ---------- what's new: shown once after each update ---------- */
-const VERSION = "2026-11-30h";
+const VERSION = "2026-11-30i";
 if (ls.get("seenVersion", "") !== VERSION) $("whatsNew").hidden = false;
 $("newsOk").onclick = () => { ls.set("seenVersion", VERSION); $("whatsNew").hidden = true; toast("✓ מעולה, בהצלחה בקורס!") };
 
@@ -768,6 +814,82 @@ function setSide(on){ $("sideCol").hidden = !on; $("vRec").classList.toggle("sid
 /* ---------- live transcript + summary (Chrome speech-to-text, Hebrew) ----------
    Only sentences that carry course content are copied to the summary: laws, powers, sections, fines,
    numbers, definitions and "remember / exam" cues. Small talk and Zoom chatter are dropped. */
+/* ---------- Gemini (Google AI Studio key, kept only in this browser) ---------- */
+const GEM = "https://generativelanguage.googleapis.com/v1beta/";
+const gemKey = () => ls.get("gemKey", "");
+async function gemModel(){
+  const cached = ls.get("gemModel", ""); if (cached) return cached;
+  const r = await fetch(GEM + "models?pageSize=200", {headers: {"x-goog-api-key": gemKey()}});
+  if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? "badkey" : "net");
+  const j = await r.json();
+  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash$/.test(m.name.replace("models/","")));
+  const ver = m => parseFloat(m.name.match(/gemini-([\d.]+)/)[1]);
+  ok.sort((a,b) => ver(b) - ver(a));
+  const name = ok.length ? ok[0].name : "models/gemini-2.5-flash";
+  ls.set("gemModel", name); return name;
+}
+async function gemini(prompt){
+  const model = await gemModel();
+  const r = await fetch(GEM + model + ":generateContent", {method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": gemKey()},
+    body: JSON.stringify({contents: [{role: "user", parts: [{text: prompt}]}], generationConfig: {temperature: 0.2, maxOutputTokens: 8192}})});
+  if (r.status === 404) { ls.set("gemModel", ""); throw new Error("model") }
+  if (r.status === 429) throw new Error("rate");
+  if (r.status === 400 || r.status === 403) throw new Error("badkey");
+  if (!r.ok) throw new Error("net");
+  const j = await r.json();
+  return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+}
+const AI_RULES = `אתה עוזר לסטודנט בקורס פיקוח עירוני שמתכונן למבחן. התמלול אוטומטי ויש בו טעויות זיהוי – תקן מילים לפי ההקשר.
+כתוב רק תוכן לימודי: חוקים וסעיפים, סמכויות של פקח (מה מותר ומה אסור), הליכים ושלבים, קנסות וסכומים, מועדים, הגדרות, הבחנות וחריגים, ודברים שהמרצה הדגיש או אמר שיהיו במבחן.
+אל תכתוב: דיבורי סרק, ברכות, לוגיסטיקה, הפסקות, בעיות טכניות, שאלות לא קשורות, סיפורים אישיים בלי מסקנה.
+כתוב בעברית, תכליתי וקצר. אל תמציא מידע שלא נאמר.`;
+function aiState(t, good){ const c = $("aiState"); c.textContent = t; c.className = "chip" + (good ? " go" : "") }
+function renderAi(){
+  const k = gemKey();
+  aiState(k ? "מחובר ✓" : "לא מחובר", !!k);
+  $("aiRemove").hidden = !k; $("aiSetup").open = false; $("aiKey").value = "";
+  $("aiHint").textContent = k ? "בזמן ההקלטה ה-AI עובר על התמלול כל 4 דקות וכותב נקודות מנוסחות בצד. אחרי ההקלטה: ב\"📝 סיכום – קרא וערוך\" יש כפתור לסיכום מלא ומסודר של כל ההרצאה."
+                              : "עם מפתח חינמי של Google, ה-AI עובר על התמלול כל כמה דקות וכותב בצד נקודות מנוסחות וקצרות, ובסוף אפשר לקבל סיכום מסודר של כל ההרצאה.";
+}
+$("aiSave").onclick = e => act(e.currentTarget, async () => {
+  const k = $("aiKey").value.trim(); if (!/^AIza[\w-]{20,}$/.test(k)) { toast("זה לא נראה כמו מפתח – הוא מתחיל ב-AIza", true); return false }
+  const old = gemKey(); ls.set("gemKey", k); ls.set("gemModel", "");
+  try { const t = await gemini("ענה במילה אחת: שלום"); if (!t) throw new Error("empty"); renderAi(); return true }
+  catch(err) { ls.set("gemKey", old); toast(err.message === "badkey" ? "המפתח לא עובד – בדוק שהעתקת את כולו" : "לא הצלחתי להתחבר ל-Gemini, נסה שוב", true); return false }
+}, "✓ Gemini מחובר", "החיבור נכשל");
+$("aiRemove").onclick = () => { ls.set("gemKey", ""); ls.set("gemModel", ""); renderAi(); toast("המפתח נמחק מהמחשב") };
+
+let aiFrom = 0, aiTimer = null, aiBusy = false, aiLive = false;
+async function aiChunk(final){
+  if (!aiLive || aiBusy) return;
+  const lines = trLines.slice(aiFrom); const words = lines.reduce((a,l)=>a+l.text.split(" ").length, 0);
+  if (!lines.length || (!final && words < 120)) return;
+  aiBusy = true; const upto = trLines.length;
+  const done = $("sumText").value.split("\n").filter(l => l.startsWith("• ")).slice(-15).join("\n");
+  const prompt = `${AI_RULES}
+
+זה קטע חדש מהרצאה שעדיין נמשכת. כתוב עד 6 נקודות חדשות לסיכום, כל נקודה בשורה שמתחילה ב-"• ", משפט אחד או שניים.
+אל תחזור על מה שכבר מופיע בנקודות הקודמות. אם בקטע אין תוכן לימודי, החזר רק: (אין)
+
+נקודות קודמות:
+${done || "(עדיין אין)"}
+
+הקטע החדש:
+${lines.map(l => l.text).join("\n")}`;
+  try {
+    const out = await gemini(prompt);
+    aiFrom = upto;
+    const pts = out.split("\n").map(l => l.trim()).filter(l => /^[•\-*]\s*/.test(l)).map(l => "• " + l.replace(/^[•\-*]\s*/, "").replace(/\*\*/g, ""));
+    if (pts.length) { const d = new Date(); appendSummary(`${$("sumText").value ? "\n" : ""}🤖 ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
+    setStt("● מתמלל · 🤖 AI");
+  } catch(err) {
+    if (err.message === "badkey") { aiLive = false; setStt("● מתמלל (המפתח של AI לא עובד)", true) }
+    else setStt("● מתמלל · AI ינסה שוב", true);
+  } finally { aiBusy = false }
+}
+function aiStart(){ aiFrom = 0; aiLive = !!gemKey(); clearInterval(aiTimer); if (aiLive) aiTimer = setInterval(() => aiChunk(false), 4*60e3) }
+async function aiStop(){ clearInterval(aiTimer); if (aiLive) { await Promise.race([aiChunk(true), new Promise(r => setTimeout(r, 25000))]) } aiLive = false }
+
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let stt = null, sttOn = false, trLines = [], lastHeadAt = -1e9, recentBullets = [], notesT = null;
 const FILL_ANY = new Set(["אה","אהה","אהם","אמ","אממ","כאילו","בעצם","יעני","וואלה","בקיצור","כזה","כזאת"]);
@@ -815,7 +937,7 @@ function onSegment(raw){
   const at = Date.now() - partStart;
   trLines.push({at, text});
   const row = document.createElement("div"); const tm = document.createElement("span"); tm.textContent = fmt(at); row.append(tm, document.createTextNode(text)); $("trText").appendChild(row);
-  if (segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);
+  if (!aiLive && segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) addPoint(text, at);
   saveNotesSoon();
 }
 function recentSpeech(ms){ const now = Date.now() - partStart; return trLines.filter(l => now - l.at <= ms && !NOISE.some(n => l.text.includes(n)) && l.text.split(" ").length >= 3).map(l => l.text).join(" ") }
@@ -1012,7 +1134,7 @@ async function start(){
   lastLoud = Date.now(); alarmOn = false; $("alarm").hidden = true;
   clearInterval(watchT); watchT = setInterval(watch, 2000);
   setSide(!PHONE); sidePanel(false); if (screenStream) watchSlides();
-  $("sumText").value = ""; sttStart();
+  $("sumText").value = ""; sttStart(); aiStart();
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
   clearInterval(tick); tick = setInterval(()=>{ const t = fmt(Date.now()-startedAt); $("clock").textContent = t; document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
@@ -1070,9 +1192,9 @@ async function saveNote(){
 async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
   if (!rec || stopping) return;
   const old = rec, oldId = sid;
-  await saveNotesNow(oldId).catch(()=>{});
+  await aiChunk(true).catch(()=>{}); await saveNotesNow(oldId).catch(()=>{});
   old.onstop = () => setTimeout(() => finish(oldId, true).then(() => { toast("✓ חלק מההקלטה נשמר, ממשיכים להקליט"); renderHistory() }).catch(()=>{}), 300);
-  await newPart(); old.stop(); trLines = []; $("trText").textContent = ""; saveNotesSoon();
+  await newPart(); old.stop(); trLines = []; aiFrom = 0; $("trText").textContent = ""; saveNotesSoon();
 }
 function stop(){
   if (!rec) return;
@@ -1085,7 +1207,7 @@ function stop(){
     rec = null; $("stopBtn").classList.remove("is-busy"); await new Promise(r=>setTimeout(r,300));
     finish(sid).catch(() => { show("vIdle"); toast("השמירה נכשלה – ההקלטה עדיין שמורה בדף. פתח אותו שוב ולחץ 'שמור אותה עכשיו'", true) });
   };
-  sttStop(); saveNotesNow().catch(()=>{}).then(() => rec.stop());
+  sttStop(); aiStop().catch(()=>{}).then(() => saveNotesNow()).catch(()=>{}).then(() => rec.stop());
 }
 
 /* ---------- saving ---------- */
@@ -1164,6 +1286,7 @@ async function finish(id, silent){
 
 /* ---------- buttons, recovery ---------- */
 $("startBtn").onclick = start;
+renderAi();
 if ("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 let installEvt; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false });
 $("installBtn").onclick = async e => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome==="accepted"){ $("installBtn").hidden=true; toast("✓ הותקן – יש עכשיו אייקון בשולחן העבודה ובתפריט התחל") } };
@@ -1183,6 +1306,7 @@ if (PHONE) $("recTip").innerHTML = "<b>משאירים את הדף פתוח וה�
 $("openFolderBtn").onclick = openFolder;
 $("doneFolder").onclick = openFolder;
 $("doneBack").onclick = () => { show("vIdle"); renderHistory(); renderCourseInfo() };
+$("doneAgain").onclick = () => { show("vIdle"); renderCourseInfo(); start() };
 window.addEventListener("beforeunload", e => { if (rec){ e.preventDefault(); e.returnValue="" } });
 (async () => {
   const hp = new URLSearchParams(location.hash.slice(1));   // personal link: #nb=<notebook url>&name=<name>
