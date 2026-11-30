@@ -317,12 +317,15 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .gfake span.on{border-color:#1a73e8;color:#1a73e8;font-weight:700;box-shadow:inset 0 -2px 0 #1a73e8}
 .gfake.gtick{align-items:center;gap:6px;color:#1a73e8;font-weight:600}
 .gfake.gtick svg.i{background:#1a73e8;color:#fff;border-radius:4px;padding:1px}
+.updbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--go-soft);border:1px solid #bfe3d6;color:var(--go);border-radius:12px;padding:9px 13px;font-weight:600;font-size:.92rem}
+.rec.justsaved{animation:justsaved 6s ease}
+@keyframes justsaved{0%,60%{background:#e3f4ec;box-shadow:inset 4px 0 0 var(--go)}100%{background:transparent;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 18</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 19</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -380,6 +383,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
   </section>
 
   <div class="alert bad" id="envWarn" hidden>הדף פתוח בתוך הדפדפן של אפליקציה אחרת (למשל Claude), שחוסם מיקרופון, תיקיות וחלון צף. כדי להקליט – פותחים מהאייקון <b>"הקלטת הרצאה"</b> בשולחן העבודה.</div>
+  <div class="updbar" id="updBar" hidden></div>
   <div class="alert" id="msg" hidden></div>
   <div class="warn" id="warnPower" hidden>🔌 המחשב לא מחובר לחשמל. יום שלם של הקלטה ירוקן את הסוללה – כדאי לחבר.</div>
   <div class="warn" id="warnSpace" hidden></div>
@@ -653,7 +657,7 @@ async function shareFiles(list, btn){
     catch(e){ if (e.name!=="AbortError") { mark(btn,false); toast("השיתוף לא עבד, נסה 'הורד'", true) } }
   } else { for (const f of files) saveDownload(f, f.name); mark(btn,true,"✓ ירד"); toast("✓ הקבצים ירדו לתיקיית ההורדות") }
 }
-let doneUrls = [];
+let doneUrls = [], lastMade = [];
 function fileRow(f, box, done){
   const url=URL.createObjectURL(f.blob); (done ? doneUrls : blobUrls).push(url);
   if (f.name.startsWith("הרצאה")) { const a=document.createElement("audio"); a.controls=true; a.preload="none"; a.src=url; box.appendChild(a) }
@@ -883,6 +887,7 @@ function renderDayTotal(card){
   c.innerHTML = icon("clock") + " " + (known.length ? `${fmtDur(known.reduce((a,n)=>a+d[n],0))}${known.length < names.length ? "…" : ""}` : "…");
 }
 let histGen = 0;
+function flashNewest(){ const r = document.querySelector("#hist .rec.latest"); if (r) { r.classList.add("justsaved"); setTimeout(() => r.classList.remove("justsaved"), 6000) } }
 async function renderHistory(){
   const gen = ++histGen;   // a newer call wins, so the list is never drawn twice
   const box = $("hist");
@@ -1889,20 +1894,20 @@ async function finish(id, silent){
   if (!silent) show("vSave");
   const sess = (await getAll("sessions")).find(s=>s.sid===id) || {startedAt: Date.now()};
   const st = new Date(sess.startedAt), day = dayOf(sess.startedAt), stamp = `${day} ${pad(st.getHours())}-${pad(st.getMinutes())}-${pad(st.getSeconds())}`;
-  let where = "downloads", count = 0;
+  let where = "downloads", count = 0; const madeB = {}; const out = (n, bl) => { madeB[n] = bl; return writeOut(n, bl) };
   $("saveProgress").textContent = "קובץ הקול…";
   const chunks = await bySid("chunks",id);
   const realMs = silent ? Math.max(0, chunks.length-1)*SLICE_MS : Math.max(Math.max(0, chunks.length-1)*SLICE_MS, (stopAt || Date.now()) - sess.startedAt);
   if (realMs < 10000) {   // shorter than 10 seconds: a mistake or a test, nothing is saved
     await wipe(id);
-    if (!silent) { show("vIdle"); renderCourseInfo(); toast("ההקלטה קצרה מ-10 שניות, אז היא לא נשמרה") }
+    if (!silent) { show("vIdle"); renderCourseInfo(); say("ההקלטה הייתה קצרה מ-10 שניות, אז היא לא נשמרה (כנראה לחיצה בטעות)."); toast("ההקלטה קצרה מ-10 שניות – לא נשמרה") }
     return;
   }
   const audio = new Blob(chunks.map(c=>c.blob), {type: MIME||"audio/webm"});
   addStats(day, Math.max(0, chunks.length-1)*SLICE_MS, (sess.stars||[]).length);
   const n0 = dayNo(day), tag = n0 ? ` יום ${n0}` : "";
   const made = [];
-  if (audio.size) { const n = `הרצאה ${stamp}${tag}.${EXT}`; where = await writeOut(n, audio); made.push(n); count++;
+  if (audio.size) { const n = `הרצאה ${stamp}${tag}.${EXT}`; where = await out(n, audio); made.push(n); count++;
     const durs = ls.get("durs", {}); durs[n] = realMs; ls.set("durs", durs);
     const meta = ls.get("meta", {}); meta[n] = {start: sess.startedAt, end: silent ? Date.now() : (stopAt || Date.now())}; ls.set("meta", meta) }
   if (sess.stars && sess.stars.length) {
@@ -1917,36 +1922,53 @@ async function finish(id, silent){
         const said = starContext(t, sess.transcript || []);
         return `⭐ ${i+1}  –  ${fmt(at)}  (${rangeLabel(at, sp)}, מ-${fmt(Math.max(0, at - sp*1000))})${note}` + (said ? `\n     נאמר: ${said}` : "") }), ""
     ].join("\n");
-    await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
+    await out(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
   if ((sess.summary && sess.summary.trim()) || (sess.transcript && sess.transcript.length)) {
     const n = `סיכום ${stamp}${tag}.txt`;
     const txt = "\ufeff" + [`סיכום ההרצאה – ${stamp}${tag}`, "(נכתב בזמן ההרצאה מתוך התמלול האוטומטי, ונערך ידנית)", "",
       (sess.summary || "").trim() || "(אין נקודות)", "", SUM_SPLIT,
       ...(sess.transcript || []).map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`), ""].join("\n");
-    await writeOut(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
+    await out(n, new Blob([txt], {type:"text/plain;charset=utf-8"})); made.push(n); count++;
   }
   const slides = await bySid("slides",id);
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
-    if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await writeOut(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
-    else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await writeOut(n, s.blob); made.push(n); count++ }
+    if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await out(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
+    else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await out(n, s.blob); made.push(n); count++ }
   }
   await wipe(id); await cleanFolder(); await cleanKept();
   if (silent) return;
   const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
-  if (where==="app") for (const f of (await getAll("files")).filter(f=>made.includes(f.name))) fileRow(f, ds, true);
+  for (const n of made) if (madeB[n]) fileRow({name: n, blob: madeB[n]}, ds, true);   // show what was saved, also when it went to the folder
+  lastMade = made.slice();
   $("doneHow").hidden = where==="app";
   $("doneWhere").textContent = where==="app" ? (PHONE ? "ההקלטה שמורה כאן באפליקציה. לוחצים 'שתף ל-NotebookLM' ובוחרים NotebookLM ברשימה." : "ההקלטה שמורה כאן בדף. לוחצים 'הורד' כדי לקבל את הקובץ, ואז גוררים אותו ל-NotebookLM.") : where==="folder" ? `${count} קבצים נשמרו בתיקייה "${dir.name}" בשולחן העבודה.` : `${count} קבצים ירדו לתיקיית הורדות.`;
   const nb = currentNb();
   $("doneGo").textContent = nb ? (PHONE ? `📒 פתח את "${nb.name}"` : `📒 פתח את "${nb.name}" ואת התיקייה`) : "📒 חבר מחברת NotebookLM";
   $("doneGo").onclick = async () => { if (nb) { await copyRaw(dailyPrompt(day)); } openNotebook(day) };
   renderCourseInfo();
-  show("vDone"); renderHistory(); toast(`✓ נשמרו ${count} קבצים`);
+  show("vDone"); openDays = null; await renderHistory(); flashNewest(); toast(`✓ נשמרו ${count} קבצים`);
 }
 
 /* ---------- buttons, recovery ---------- */
 paintIcons(); renderFolderChip();
+const MY_VER = +(($("verTag").textContent.match(/\d+/) || [0])[0]);
+let newVer = 0;
+const idleNow = () => !rec && !stopping && !$("vIdle").hidden && !document.querySelector(".modal") && !document.querySelector(".sheet:not([hidden])");
+async function checkUpdate(){
+  try {
+    const t = await (await fetch("./?v=" + Date.now(), {cache: "no-store"})).text();
+    const v = +((t.match(/גרסה (\d+)/) || [0, 0])[1]);
+    if (v > MY_VER) { newVer = v;
+      const b = $("updBar"); b.hidden = false; b.innerHTML = `${icon("news")} יש גרסה חדשה (${v}). ${rec ? "היא תיטען אחרי שתסיים להקליט." : ""} <button type="button" class="linkbtn" id="updNow">עדכן עכשיו</button>`;
+      $("updNow").onclick = () => { if (rec) return toast("קודם מסיימים את ההקלטה", true); location.reload() };
+      if (idleNow() && document.visibilityState === "hidden") location.reload();
+    }
+  } catch(e){}
+}
+setInterval(checkUpdate, 5*60e3); setTimeout(checkUpdate, 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && newVer && idleNow()) location.reload(); if (document.visibilityState === "visible") checkUpdate() });
 if (/ Claude\/| Electron\//.test(navigator.userAgent)) $("envWarn").hidden = false;
 $("startBtn").onclick = start;
 const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
