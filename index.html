@@ -430,6 +430,9 @@ details.day>summary{padding:10px 14px}
 .anscard .ansx{position:absolute;top:6px;left:8px;border:0;background:none;cursor:pointer;color:var(--muted)}
 .ansrow{justify-content:space-between;gap:8px}
 .ansrow .btn{background:#e3f4ec;border-color:#8fcfb4;color:#0b4f41}
+.tw .who,#tw .who{display:inline-block;font-size:.72em;font-weight:700;line-height:1.5;border-radius:5px;padding:0 5px;margin-inline-end:5px;vertical-align:1px;background:#f0e6ff;color:#5a2d91}
+.tw .who.lec,#tw .who.lec{background:#0f6b5a;color:#fff}
+.tw .who.unk,#tw .who.unk{background:#e6e6e6;color:#777}
 .tw .hit{background:#bfe8d4;color:#073b30;font-weight:600;box-shadow:0 0 0 1.5px #2e9e72;border-radius:4px}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
 .ib{position:relative}
@@ -490,7 +493,7 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 37</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 38</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1741,6 +1744,7 @@ ${done || "(עדיין אין)"}`}], {json: true});
     let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, kind: x.kind, triv: x.trivial === true, text: x.text})
       : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
     sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: String(x.text || "").trim()})).filter(x => x.text);
+    labelLive(sents);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
       const qa = x.triv ? "" : /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who);
@@ -1856,13 +1860,13 @@ let liveText = "";
 let liveBuf = [];
 function tailWords(t, n){ t = (t || "").trim(); if (t.length <= n) return t; let x = t.slice(-n); const i = x.indexOf(" "); if (i >= 0) x = x.slice(i + 1); return "…" + x }
 let twSegs = [], twQueue = [], twTimer = null, liveStat = "", twShown = "";
-function twPush(text, cls){ text = String(text || "").trim(); if (!text) return; twQueue.push({t: text, c: cls || "", typed: 0}); if (!twTimer) twTimer = setInterval(twTick, 35) }
+function twPush(text, cls, who){ text = String(text || "").trim(); if (!text) return; twQueue.push({t: text, c: cls || "", typed: 0, who: who || ""}); if (!twTimer) twTimer = setInterval(twTick, 35) }
 function twMark(fromSeg, cls){ for (let i = fromSeg; i < twSegs.length; i++) twSegs[i].c = cls; for (const q of twQueue) q.c = cls; twRender() }   // color a sentence that turned out to be a question or an answer
 function twTick(){
   if (!twQueue.length) { clearInterval(twTimer); twTimer = null; return }
   const left = twQueue.reduce((a, q) => a + q.t.length - q.typed, 0), n = Math.max(1, Math.ceil(left / 70));
   let q = twQueue[0];
-  if (!q.typed) twSegs.push({t: "", c: q.c, sp: twSegs.length > 0});
+  if (!q.typed) twSegs.push({t: "", c: q.c, sp: twSegs.length > 0, who: q.who || ""});
   const seg = twSegs[twSegs.length - 1]; seg.c = q.c;
   seg.t += q.t.slice(q.typed, q.typed + n); q.typed += n;
   if (q.typed >= q.t.length) twQueue.shift();
@@ -1870,11 +1874,30 @@ function twTick(){
   while (len > 1400 && twSegs.length > 2) { len -= twSegs[0].t.length; twSegs.shift(); uttSegStart = Math.max(0, uttSegStart - 1) }   // the oldest text is far above the window
   twRender();
 }
-function twHtml(){ return twSegs.map(x => (x.sp ? " " : "") + (x.c ? `<span class="${x.c}">${esc(x.t)}</span>` : esc(x.t))).join("") }
+const whoTag = w => w === "מרצה" ? '<b class="who lec">מרצה</b>' : `<b class="who stu" style="${whoStyle(w)}">${esc(w)}</b>`;
+function twHtml(){   // every change of speaker starts a new line with the speaker's name (known once Gemini has heard that part)
+  let prev = null;
+  return twSegs.map((x, i) => {
+    let tag = "";
+    if (x.who && x.who !== prev) { tag = (i ? "<br>" : "") + whoTag(x.who); prev = x.who }
+    else if (!x.who && prev) { tag = (i ? "<br>" : "") + '<b class="who unk" title="הדובר יזוהה בעוד רגע">…</b>'; prev = "" }
+    return tag + (x.sp && !tag ? " " : "") + (x.c ? `<span class="${x.c}">${esc(x.t)}</span>` : esc(x.t));
+  }).join("");
+}
+function labelLive(sents){   // Gemini says who said each sentence: give the same speaker to the matching text in the live line
+  const words = t => String(t).replace(/[^\u0590-\u05FF0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 1);
+  const lines = sents.filter(x => x.who).map(x => ({who: x.who, w: new Set(words(x.text))})); if (!lines.length) return;
+  let changed = false;
+  for (const g of twSegs) { if (g.who) continue; const sw = words(g.t); if (sw.length < 2) continue;
+    let best = null, bs = 0; for (const l of lines) { let n = 0; for (const w of sw) if (l.w.has(w)) n++; const r = n / sw.length; if (r > bs) { bs = r; best = l } }
+    if (best && bs >= .5) { g.who = best.who; changed = true } }
+  for (let i = 1; i < twSegs.length - 1; i++) if (!twSegs[i].who && twSegs[i-1].who && twSegs[i-1].who === twSegs[i+1].who) { twSegs[i].who = twSegs[i-1].who; changed = true }
+  if (changed) twRender();
+}
 function twRender(){
   twShown = twSegs.map(x => x.t).join(" ");
   const h = twHtml(), box = $("sttLive"); box.innerHTML = h; const bx = box.parentElement; bx.scrollTop = bx.scrollHeight;
-  if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) { t.innerHTML = h; const p = t.parentElement; p.scrollTop = p.scrollHeight } }
+  if (pipWin && !pipWin.closed) { const t = pipWin.document.getElementById("tw"); if (t) { t.innerHTML = h; t._h = h; const p = t.parentElement; p.scrollTop = p.scrollHeight } }
 }
 function setLiveStatus(t){ liveStat = t; $("liveStatus").textContent = t; if (pipWin && !pipWin.closed) { const x = pipWin.document.getElementById("ts"); if (x) x.textContent = t } }
 function setLive(t){ liveText = t; if (!t) { twSegs = []; twQueue = []; twRender() } }
@@ -1900,7 +1923,7 @@ function addTrRow(at, text, who, noType, qa, triv){
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who && who !== "מרצה" ? "oth" : who ? "lec" : "";
   if (qa) row.classList.add(qa); if (triv) row.classList.add("triv"); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; w.style.cssText = whoStyle(who); row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
-  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType && !triv) twPush(text, qa);
+  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType && !triv) twPush(text, qa, who);
 }
 function clearTr(){ liveBuf = []; $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
 $("trText").addEventListener("scroll", () => { const b = $("trText"); if (b.scrollTop + b.clientHeight >= b.scrollHeight - 30) $("trJump").hidden = true });
@@ -2391,6 +2414,8 @@ async function openPip(){
     #t{flex:1;background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;overflow:hidden;scroll-behavior:smooth}
     #tw .q{background:#e3efff;color:#123d7a;border-radius:3px} #tw .a{background:#e3f4ec;color:#0b4f41;border-radius:3px}
     #tw .hit{background:#bfe8d4;color:#073b30;font-weight:600;box-shadow:0 0 0 1.5px #2e9e72}
+    #tw .who{display:inline-block;font-size:10px;font-weight:700;line-height:1.5;border-radius:5px;padding:0 5px;margin-inline-end:4px;vertical-align:1px;background:#f0e6ff;color:#5a2d91}
+    #tw .who.lec{background:#0f6b5a;color:#fff} #tw .who.unk{background:#e6e6e6;color:#777}
     #tw::after{content:"";display:inline-block;width:2px;height:1em;background:#0d6b58;margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
     @keyframes blink{50%{opacity:0}}
     #pa{display:none;position:absolute;inset:6px 6px auto 6px;z-index:5;background:#fff;border:2px solid #1a5fb4;border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:70%;overflow:auto}
@@ -2444,7 +2469,7 @@ function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
   const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
   const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
-  const tw = d.getElementById("tw"); if (tw && tw.textContent.replace(/\s+/g, "") !== twShown.replace(/\s+/g, "")) { tw.innerHTML = twHtml(); tw.parentElement.scrollTop = tw.parentElement.scrollHeight }
+  const tw = d.getElementById("tw"), th = twHtml(); if (tw && tw._h !== th) { tw.innerHTML = th; tw._h = th; tw.parentElement.scrollTop = tw.parentElement.scrollHeight }
   const ts = d.getElementById("ts"); if (ts) ts.textContent = liveStat;
   const a = d.getElementById("a"); if (a) { const on = !$("alarm").hidden; a.style.display = on ? "block" : "none"; a.textContent = on ? "⚠ בעיה בהקלטה – בדוק את החלון הראשי" : "" }
 }
@@ -2696,7 +2721,7 @@ async function finish(id, silent){
   const realMs = silent ? Math.max(0, chunks.length-1)*SLICE_MS : Math.max(Math.max(0, chunks.length-1)*SLICE_MS, (stopAt || Date.now()) - sess.startedAt);
   if (realMs < 10000) {   // shorter than 10 seconds: a mistake or a test, nothing is saved
     await wipe(id);
-    if (!silent) { show("vIdle"); renderCourseInfo(); say("ההקלטה הייתה קצרה מ-10 שניות, אז היא לא נשמרה (כנראה לחיצה בטעות)."); toast("ההקלטה קצרה מ-10 שניות – לא נשמרה") }
+    if (!silent) { show("vIdle"); renderCourseInfo(); say("ההקלטה הייתה קצרה מ-10 שניות, אז היא לא נשמרה (כנראה לחיצה בטעות).", true); toast("ההקלטה קצרה מ-10 שניות – לא נשמרה", true) }
     return;
   }
   const audio = new Blob(chunks.map(c=>c.blob), {type: MIME||"audio/webm"});
