@@ -404,7 +404,7 @@ details.day>summary{padding:10px 14px}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 26</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 27</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1093,7 +1093,7 @@ async function renderHistory(){
         const full = summ ? await summ.blob.text() : "", cut = full.indexOf(SUM_SPLIT);
         const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
         const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
-        const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|אחר):\s*)?(.*)$/)).filter(Boolean)
+        const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד|אחר):\s*)?(.*)$/)).filter(Boolean)
           .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} });
         if (audio) mkPlayer();
         detail = el("div","detail");
@@ -1156,7 +1156,7 @@ async function renderHistory(){
         const tbox = el("div","trsync");
         if (!lines.length) tbox.appendChild(el("div","empty hint","אין תמלול להקלטה הזאת."));
         const rows = lines.map((l, i) => {
-          const r = el("div","tl" + (l.who === "אחר" ? " oth" : "") + (l.qa ? " " + l.qa : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm); if (l.qa) r.append(el("b", null, l.qa === "q" ? "❓ " : "💡 "));
+          const r = el("div","tl" + (l.who && l.who !== "מרצה" ? " oth" : "") + (l.qa ? " " + l.qa : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm); if (l.qa) r.append(el("b", null, l.qa === "q" ? "❓ " : "💡 "));
           if (l.who) r.append(el("em", null, l.who));
           const words = l.text.split(/\s+/).filter(Boolean).map(w => { const sp = el("span","w", w + " "); return sp });
           r.append(...words); r._w = words; r.onclick = () => { if (audio) playAt(l.at/1000) }; tbox.appendChild(r); return r;
@@ -1359,7 +1359,7 @@ let loopStream = null, stopAt = 0, aiIn = null, recSrc = "mic", lastStar = null,
 async function keepAwake(){ try{ wake = await navigator.wakeLock.request("screen") }catch(e){} }
 document.addEventListener("visibilitychange", () => { if (rec && document.visibilityState==="visible") keepAwake() });
 async function connectMic(){
-  micStream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
+  micStream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true}});   // no noise suppression: it also removes quieter voices, like students far from the mic
   if (micSrc) try{ micSrc.disconnect() }catch(e){}
   micSrc = mixCtx.createMediaStreamSource(micStream); micSrc.connect(mixDest); micSrc.connect(analyser); if (aiIn) micSrc.connect(aiIn);
   micStream.getAudioTracks()[0].onended = async () => {
@@ -1482,25 +1482,33 @@ async function aiAudioChunk(final){
   try {
     setStt("🤖 Gemini מתמלל…", false);
     const data = await b64(wavOf(chunks, n));
-    const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `${AI_RULES_FN()}
+    const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `זה קטע אודיו מהרצאה שעדיין נמשכת (עברית), ב${courseK()}.
 
-זה קטע אודיו מהרצאה שעדיין נמשכת (עברית).
-1. תמלל אותו בעברית, בלי גמגומים ובלי מילות מילוי, משפט אחרי משפט.
-   שים סימן שאלה בסוף כל שאלה. לכל משפט סמן מי אמר אותו: "מרצה" – הדובר המרכזי שמלמד ומדבר רוב הזמן; "אחר" – כל קול אחר (שאלה מהקהל, משתתף, הערה מהצד).
-2. תן כותרת קצרה (2–5 מילים) לנושא של הקטע.
-3. כתוב עד 6 נקודות חדשות לסיכום, משפט אחד או שניים כל אחת, רק תוכן לימודי, בלי לחזור על הנקודות הקודמות.
-   סמן ב-**כוכביות כפולות** את המונח, הסעיף, הסכום או המספר החשוב בכל נקודה. אם אין תוכן לימודי – רשימה ריקה.
-החזר JSON בלבד: {"transcript": [{"who": "מרצה", "text": "..."}], "topic": "...", "points": ["...", "..."]}
+חלק א – התמלול. תמלל את כל מה שנאמר בקטע, משפט אחרי משפט, בלי להשמיט שום דבר:
+כולל שאלות של תלמידים, תשובות של המרצה, דיונים בין המרצה לכיתה, הערות מהקהל ודיבור שקט או רחוק מהמיקרופון.
+תקן רק מילות מילוי (אה, כאילו) וגמגומים. אל תסכם ואל תקצר את התמלול. שים סימן שאלה בסוף כל שאלה.
+לכל משפט:
+  "who": "מרצה" – הדובר המרכזי שמלמד; "תלמיד" – מישהו מהכיתה או מהקהל; "אחר" – כל קול אחר.
+  "kind": "שאלה" – אם זו שאלה; "תשובה" – אם זו תשובה לשאלה שנשאלה ממש לפני; אחרת "".
+
+חלק ב – כותרת קצרה (2–5 מילים) לנושא של הקטע.
+
+חלק ג – עד 6 נקודות חדשות לסיכום, משפט אחד או שניים כל אחת, בלי לחזור על הנקודות הקודמות.
+סמן ב-**כוכביות כפולות** את המונח, הסעיף, הסכום או המספר החשוב בכל נקודה. אם שאל תלמיד שאלה חשובה – כתוב נקודה "שאלה: … תשובה: …".
+הכללים האלה הם רק לנקודות (לא לתמלול):
+${AI_RULES_FN()}
+
+החזר JSON בלבד: {"transcript": [{"who": "מרצה", "kind": "", "text": "..."}], "topic": "...", "points": ["...", "..."]}
 
 נקודות קודמות:
 ${done || "(עדיין אין)"}`}], {json: true});
     let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
-    let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, text: x.text})
+    let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, kind: x.kind, text: x.text})
       : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
-    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : x.who ? "אחר" : "", text: String(x.text || "").trim()})).filter(x => x.text);
+    sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /תלמיד|סטודנט|קהל/.test(x.who || "") ? "תלמיד" : x.who ? "אחר" : "", kind: x.kind || "", text: String(x.text || "").trim()})).filter(x => x.text);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
-      const qa = qaClass(x.text, x.who); trLines.push({at, text: x.text, who: x.who, qa}); addTrRow(at, x.text, x.who, false, qa); qaToSummary(qa, x.text) });
+      const qa = /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who); trLines.push({at, text: x.text, who: x.who, qa}); addTrRow(at, x.text, x.who, false, qa); qaToSummary(qa, x.text) });
     const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
     if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt("🤖 Gemini · מתמלל כל 4 דקות", false); saveNotesSoon();
@@ -1620,7 +1628,7 @@ function setLive(t){ liveText = t; if (!t) { twSegs = []; twQueue = []; twRender
 function addTrRow(at, text, who, noType, qa){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
-  const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who === "אחר" ? "oth" : who ? "lec" : "";
+  const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who && who !== "מרצה" ? "oth" : who ? "lec" : "";
   if (qa) row.classList.add(qa); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
   $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType) twPush(text, qa);
