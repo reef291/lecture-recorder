@@ -581,7 +581,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 66</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 67</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1393,7 +1393,7 @@ async function renderHistory(){
     const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
     const headOwn = ls.get("dayHeads", {})[k] || autoHead(k);
     const t = el("b"); t.innerHTML = icon("calendar") + " " + esc(headOwn || `יום ${dayName(k)}, ${shortDate(k)}`) + '<span class="daytot"></span>';
-    const sub = el("div", "daysub", [headOwn ? `יום ${dayName(k)}, ${shortDate(k)}` : "", dayNo(k) ? `יום ${dayNo(k)} בהקלטות` : ""].filter(Boolean).join(" · "));
+    const sub = el("div", "daysub", headOwn ? `יום ${dayName(k)}, ${shortDate(k)}` : dayNo(k) ? `יום ${dayNo(k)} בהקלטות` : "");   // with a title of its own, only the date: no second, different day number
     const ch = el("div","chips");
     ch.append(el("span","chip go dtot"), el("span","chip", nRec===1 ? "הקלטה אחת" : `${nRec} הקלטות`), (() => { const c = el("span","chip"); c.innerHTML = icon("timer") + ` ${left} ימים`; c.dataset.tip = `נמחק לבד בעוד ${left} ימים`; return c })());
     const dayName2 = ls.get("dayTitles", {})[k] || [...new Set(Object.keys(recs).sort().map(rk => recTitle(rk)).filter(Boolean).join(", ").split(/\s*,\s*/))].slice(0, 5).join(", ");
