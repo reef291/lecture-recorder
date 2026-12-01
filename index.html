@@ -425,6 +425,37 @@ details.day>summary{padding:10px 14px}
 .dthumb.on{border-color:#ffd54a}
 .dthumb.on img{opacity:1}
 .deck.novid:not(.vidon){display:none}
+/* the lecture player: full screen, everything visible at once */
+body.theater-on{overflow:hidden}
+body.theater-on .pbox.stuck{display:none}
+.detail.theater{position:fixed;inset:0;z-index:90;margin:0;background:#f5f2ec;padding:10px 12px;gap:10px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"bar bar" "deck tr" "deck sum"}
+.detail.theater.nodeck{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar bar" "tr sum"}
+.theater .tline{grid-area:bar;position:static;max-width:none}
+.thd{display:flex;align-items:center;gap:8px}
+.thd b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
+.thd .tsw{display:none}
+.thd .tx{font-weight:600}
+.tpp.paused{background:#e0a100}
+.theater .deck{grid-area:deck;min-height:0;overflow:hidden}
+.theater .deck .stage{flex:1;min-height:0;align-items:center}
+.theater .deck .stage img,.theater .deck .stage video{max-height:100%;max-width:100%;object-fit:contain}
+.theater .deck .dthumb{width:72px}
+.theater .cT{grid-area:tr;min-height:0}
+.theater .cS{grid-area:sum;min-height:0}
+.theater .trsync,.theater .sumdoc.small{flex:1;min-height:0;height:auto}
+.theater .cS .row{flex-wrap:nowrap;overflow-x:auto}
+.theater .tl{cursor:default}.theater .tl .w{cursor:pointer;border-radius:4px}.theater .tl .w:hover{background:#e3efe9}
+.theater .tl.now{font-size:1.02rem}
+@media (max-width:760px){
+  .detail.theater{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"bar" "deck" "tr";padding:6px;gap:6px}
+  .detail.theater.nodeck{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar" "tr"}
+  .theater .deck{max-height:33vh;padding:6px;gap:4px}
+  .theater .deck > .row,.theater .dstrip{display:none}
+  .theater .deck .dbar .dcap{font-size:.75rem}
+  .thd .tsw{display:inline-block}
+  .theater .cS{display:none}
+  .theater.showsum .cS{display:flex;grid-area:tr}.theater.showsum .cT{display:none}
+}
 .deck .stage video{max-width:100%;max-height:52vh;display:block;background:#000}
 .tline{grid-column:1/-1;min-width:0;position:sticky;top:0;z-index:6;background:#fff;border:1px solid #bfe3d6;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .trow{display:flex;align-items:center;gap:8px;direction:ltr}
@@ -606,7 +637,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 70</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 71</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1394,7 +1425,8 @@ $("hSearch").addEventListener("input", () => { clearTimeout(searchT); searchT = 
 async function renderHistory(){
   const gen = ++histGen;   // a newer call wins, so the list is never drawn twice
   const box = $("hist");
-  blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [];
+  document.querySelectorAll("body > .detail.theater[hidden]").forEach(d => d.remove());   // closed lecture players are rebuilt when opened again
+  if (!document.querySelector("body > .detail.theater")) { blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [] }   // an open player keeps its sound and videos
   const files = await collectFiles();
   if (gen !== histGen) return;
   box.textContent = "";
@@ -1552,7 +1584,7 @@ async function renderHistory(){
       if (summ || view) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = view ? "פתח את ההרצאה: השקפים, הסיכום והתמלול – זזים יחד עם ההקלטה" : "הסיכום והתמלול, ליד ההקלטה"; b.type = "button"; b.onclick = () => openDoc(b); row.appendChild(b) }
       let detail = null;
       const openDoc = async btn => {
-        if (detail) { detail.hidden = !detail.hidden; btn.classList.toggle("on", !detail.hidden); return }
+        if (detail && detail.isConnected) { detail.hidden ? detail._open() : detail._close(); return }
         btn.classList.add("on");
         let full = summ ? await summ.blob.text() : "";
         if (summs.length > 1 && !/מאוחד/.test(summ.name)) {   // merged: one summary and one transcript, times running across the parts
@@ -1568,12 +1600,22 @@ async function renderHistory(){
         const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד(?: \d+)?|אחר):\s*)?(.*)$/)).filter(Boolean)
           .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} });
         if (audio) mkPlayer();
-        detail = el("div","detail");
+        detail = el("div","detail theater");
         // one time bar for everything: the exact second, play/pause, and where the slides, questions, important parts and videos are
         const tlb = el("div","tline"), pp = el("button","tpp"), bk = el("button","tsk", "−10"), fw = el("button","tsk", "+10"), clock = el("div","tclock"), track = el("div","ttrack"), fill = el("div","tfill"), knob = el("div","tknob"), nowL = el("div","tnow");
-        [pp, bk, fw].forEach(b => b.type = "button"); bk.title = "10 שניות אחורה"; fw.title = "10 שניות קדימה";
-        track.append(fill, knob); const trow = el("div","trow"); trow.append(pp, bk, clock, fw); tlb.append(trow, track, nowL);
-        if (audio) detail.appendChild(tlb);
+        const thd = el("div","thd"), tname = el("b", null, recTitle(rk) || `הקלטה ${list[0].time}`), tsw = el("button","tsk tsw", "📝 סיכום"), tx = el("button","tsk tx", "✕ סגור");
+        [pp, bk, fw, tsw, tx].forEach(b => b.type = "button"); bk.title = "10 שניות אחורה (חץ שמאלה)"; fw.title = "10 שניות קדימה (חץ ימינה)"; pp.title = "נגן / עצור (רווח)"; tx.title = "סגור (Esc). פתיחה מחדש ממשיכה מאותה שנייה";
+        thd.append(tname, tsw, tx);
+        track.append(fill, knob); const trow = el("div","trow"); trow.append(pp, bk, clock, fw); tlb.append(thd, trow, track, nowL);
+        detail.appendChild(tlb);
+        tsw.onclick = () => { const on = detail.classList.toggle("showsum"); tsw.textContent = on ? "🎙 תמלול" : "📝 סיכום" };   // phone: transcript or summary
+        // a full-screen player: nothing to scroll, closes and opens again at the same second
+        const keys = e => { if (detail.hidden || e.defaultPrevented || e.target.closest("[contenteditable], input, textarea")) return;
+          if (e.key === " " || e.key === "k") { e.preventDefault(); pp.click() } else if (e.key === "Escape") detail._close();
+          else if (e.key === "ArrowRight") { e.preventDefault(); fw.click() } else if (e.key === "ArrowLeft") { e.preventDefault(); bk.click() } };
+        detail._open = () => { detail.hidden = false; document.body.classList.add("theater-on"); btn.classList.add("on"); document.addEventListener("keydown", keys); if (player && player.paused) player.play().catch(()=>{}) };
+        detail._close = () => { if (player) player.pause(); detail.hidden = true; document.body.classList.remove("theater-on"); btn.classList.remove("on"); document.removeEventListener("keydown", keys) };
+        tx.onclick = () => detail._close();
         const totalMs = () => { const last = audios.length - 1, pd = player && curPart === last && isFinite(player.duration) && player.duration > 0 ? player.duration*1000 : 0;
           return Math.max(1000, pd ? offs[last] + pd : (ms || offs[last] + partMs(audios[last]))) };
         const seekFrac = e => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) };
@@ -1587,8 +1629,9 @@ async function renderHistory(){
         vclips.forEach(v => { const p = document.createElement("video"); p.preload = "metadata"; p.muted = true; p.src = v.u;
           p.onloadedmetadata = () => { if (isFinite(p.duration) && p.duration > 0) { v.dur = p.duration*1000; drawMarks(); return } p.currentTime = 1e7; p.ontimeupdate = () => { if (isFinite(p.duration)) { v.dur = p.duration*1000; p.ontimeupdate = null; drawMarks() } } } });
         // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
-        let deck = [], follow = true, shown = -1, slideBox = null;
-        for (const v of views) { try { deck = deck.concat((JSON.parse(await v.blob.text()).slides || []).map(x => Object.assign(x, {at: x.at + offOf(v)}))) } catch(e){} }
+        let deck = [], follow = true, shown = -1, slideBox = null, wordsAll = [];
+        for (const v of views) { try { const j = JSON.parse(await v.blob.text()), off = offOf(v); deck = deck.concat((j.slides || []).map(x => Object.assign(x, {at: x.at + off})));
+          wordsAll = wordsAll.concat((j.words || []).map(([t, w]) => ({t: t + off, w}))) } catch(e){} }
         deck.sort((a, b) => a.at - b.at);
         if (deck.length) {
           slideBox = el("div","deck");
@@ -1631,7 +1674,7 @@ async function renderHistory(){
           else if (inClip) { inClip = null; vid.pause(); vid.hidden = true; if (im) im.hidden = false; slideBox.classList.remove("vidon"); shown = -1 }   // the slide caption comes back
           return v ? vclips.indexOf(v) : null };
         // left: the summary, editable
-        const colS = el("div","dcol"), hs = el("div","dhead"); hs.innerHTML = `${icon("doc")} <b>הסיכום</b>`;
+        const colS = el("div","dcol cS"), hs = el("div","dhead"); hs.innerHTML = `${icon("doc")} <b>הסיכום</b>`;
         const doc = el("div","sumdoc small"); doc.contentEditable = "true"; doc.spellcheck = false; sumSet(body, doc);
         const acts = el("div","row");
         const save = el("button","btn small primary"); save.type = "button"; save.innerHTML = icon("check") + " שמור";
@@ -1655,18 +1698,26 @@ async function renderHistory(){
           finally { aiB.classList.remove("is-busy") }
         };
         // right: the transcript, lit up word by word with the sound
-        const colT = el("div","dcol"), ht = el("div","dhead"); ht.innerHTML = `${icon("mic")} <b>התמלול</b> <span class="hint" style="font-size:.78rem">לחיצה על משפט מנגנת ממנו</span>`;
+        const colT = el("div","dcol cT"), ht = el("div","dhead"); ht.innerHTML = `${icon("mic")} <b>התמלול</b> <span class="hint" style="font-size:.78rem">${wordsAll.length ? "לחיצה על מילה מנגנת ממנה" : "לחיצה על משפט מנגנת ממנו"}</span>`;
         const tbox = el("div","trsync");
         if (!lines.length) tbox.appendChild(el("div","empty hint","אין תמלול להקלטה הזאת."));
         const rows = lines.map((l, i) => {
           const r = el("div","tl" + (l.who && l.who !== "מרצה" ? " oth" : "") + (l.qa ? " " + l.qa : "")); const tm = el("span","tt", fmt(l.at)); r.append(tm); if (l.qa) r.append(el("b", null, l.qa === "q" ? "❓ " : "💡 "));
           if (l.who) { const w = el("em", null, l.who); w.style.cssText = whoStyle(l.who); r.append(w) }
           const words = l.text.split(/\s+/).filter(Boolean).map(w => { const sp = el("span","w", w + " "); return sp });
-          r.append(...words); r._w = words; r.onclick = () => { if (audio) playAt(l.at/1000) }; tbox.appendChild(r); return r;
+          r.append(...words); r._w = words; r.onclick = e => { if (!audio) return; const w = e.target.closest(".w"); playAt((w && w._t != null ? w._t : l.at) / 1000) }; tbox.appendChild(r); return r;
         });
+        // the exact second of every word, when the recording kept them (from Whisper); otherwise spread over the sentence
+        const flat = [];
+        if (wordsAll.length && lines.length) { const tm = alignWords(lines, wordsAll);
+          rows.forEach((r, i) => { r._w.forEach((w, j) => { w._t = tm[i][j]; flat.push({i, j, t: tm[i][j]}) }); if (tm[i].length) { lines[i].at = tm[i][0]; r.firstChild.textContent = fmt(tm[i][0]) } }) }
+        else rows.forEach((r, i) => { const a = lines[i].at, b = lines[i+1] ? lines[i+1].at : a + 6000, n = r._w.length, chars = r._w.map(w => w.textContent.length), tot = chars.reduce((x, y) => x + y, 0) || 1; let c = 0;
+          r._w.forEach((w, j) => { w._t = a + (b - a) * c / tot; c += chars[j]; flat.push({i, j, t: w._t}) }) });   // longer words take longer to say
+        flat.sort((x, y) => x.t - y.t);
         colT.append(ht, tbox);
         if (summ) detail.append(colS, colT);
-        rec.appendChild(detail);
+        if (!slideBox) detail.classList.add("nodeck");
+        document.body.appendChild(detail);
         // follow the sound: the sentence being said, and the words already said in it
         const stars2 = [...doc.querySelectorAll("p.st")].map(p => { const m = p.textContent.match(/(\d\d):(\d\d):(\d\d)\s*[–-]\s*(\d\d):(\d\d):(\d\d)/); return m ? {p, a: ((+m[1])*3600+(+m[2])*60+(+m[3]))*1000, b: ((+m[4])*3600+(+m[5])*60+(+m[6]))*1000 + 4000} : null }).filter(Boolean);
         // the summary's sections carry the clock time they were written ("## topic · 10:42"): turned into the second in the recording
@@ -1694,12 +1745,12 @@ async function renderHistory(){
         tbox.addEventListener("wheel", () => userScroll = Date.now()); tbox.addEventListener("touchmove", () => userScroll = Date.now());
         doc.addEventListener("wheel", () => docScroll = Date.now()); doc.addEventListener("touchmove", () => docScroll = Date.now()); doc.addEventListener("focusin", () => docScroll = Date.now() + 60000);
         const sync = () => {
-          const t = gtime(); let i = -1;
-          for (let k = 0; k < lines.length; k++) { if (lines[k].at <= t) i = k; else break }
+          const t = gtime() + 120;   // the word being said now (a little ahead, so the highlight never lags behind the voice)
+          let lo = 0, hi = flat.length - 1, f = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (flat[m].t <= t) { f = m; lo = m + 1 } else hi = m - 1 }
+          const i = f >= 0 ? flat[f].i : -1, wj = f >= 0 ? flat[f].j : -1;
           if (i !== cur) { if (cur >= 0 && rows[cur]) { rows[cur].classList.remove("now"); rows[cur]._w.forEach(w => w.className = "w") }
             cur = i; if (i >= 0) { rows[i].classList.add("now"); if (Date.now() - userScroll > 4000) into(tbox, rows[i]) } }
-          if (i >= 0) { const end = lines[i+1] ? lines[i+1].at : lines[i].at + 6000, p = Math.min(1, Math.max(0, (t - lines[i].at) / Math.max(800, end - lines[i].at)));
-            const n = rows[i]._w.length, k = Math.floor(p * n); rows[i]._w.forEach((w, j) => w.className = "w" + (j < k ? " said" : j === k ? " cur" : "")) }
+          if (i >= 0) rows[i]._w.forEach((w, j) => { const c = "w" + (j < wj ? " said" : j === wj ? " cur" : ""); if (w.className !== c) w.className = c });
           for (const s3 of stars2) s3.p.classList.toggle("now", t >= s3.a && t <= s3.b);
           for (const e of doc.children) if (e._at != null) e.classList.toggle("now", t >= e._at && t <= e._at + 20000);
           let si = -1; for (let k = 0; k < secs.length; k++) if (secs[k].t <= t + 500) si = k;
@@ -1709,8 +1760,8 @@ async function renderHistory(){
           const ci = clipSync(t);
           // the bar: second, progress, and what is on now
           const T = totalMs(); fill.style.width = knob.style.left = Math.min(100, t / T * 100) + "%";
-          clock.innerHTML = `<b>${fmt(t)}</b><span> / ${fmt(T)}</span>`;
-          pp.innerHTML = player && !player.paused ? "❚❚" : "▶"; pp.title = player && !player.paused ? "עצור" : "נגן";
+          const ch = `<b>${fmt(t)}</b><span> / ${fmt(T)}</span>`; if (clock._h !== ch) { clock.innerHTML = ch; clock._h = ch }
+          const pl = player && !player.paused; if (pp._p !== pl) { pp._p = pl; pp.textContent = pl ? "❚❚" : "▶"; pp.classList.toggle("paused", !pl) }
           const bits = []; if (audios.length > 1) bits.push(`חלק ${curPart + 1} מתוך ${audios.length}`);
           if (ci != null) bits.push(`🎬 סרטון ${ci + 1}`); else if (deck.length && shown >= 0) bits.push(`שקף ${shown + 1} מתוך ${deck.length}`);
           if (si >= 0 && secs[si].h) bits.push("הנושא: " + secs[si].h);
@@ -1719,8 +1770,9 @@ async function renderHistory(){
         };
         if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync); player.addEventListener("pause", sync); player.addEventListener("play", sync);
           player.addEventListener("loadedmetadata", drawMarks);
-          const tick = () => { if (!detail.isConnected) return; if (!player.paused && !detail.hidden) sync(); setTimeout(tick, 120) }; tick();   // smoother than timeupdate
-          sync(); if (player.paused) playAt(gtime() > 300 ? gtime() / 1000 : 0) }   // opening the lecture starts it: everything runs together
+          const tick = () => { if (!detail.isConnected) return; if (!player.paused && !detail.hidden) sync(); requestAnimationFrame(tick) }; tick();   // every frame: the word lights up when it is said
+          sync(); detail._open(); if (player.paused || gtime() < 300) playAt(gtime() > 300 ? gtime() / 1000 : 0) }   // opening the lecture starts it: everything runs together
+        else detail._open();
       };
       const clips = list.filter(f => f.type === "סרטון").sort(byName);
       if (clips.length) {   // one button: the video itself, or all of them on one page
@@ -1989,7 +2041,7 @@ async function groqAsk(prompt, opt = {}){
   const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
   let text = parts.filter(p => p.text).map(p => p.text).join("\n");
   const au = parts.find(p => p.inline_data);
-  if (au) { const heard = opt.heard || await groqHear(au.inline_data.data);   // the live Whisper lines already cover this sound: don't hear it twice
+  if (au) { const heard = (await opt.heard) || await groqHear(au.inline_data.data);   // the live Whisper lines already cover this sound: don't hear it twice
     text = `התמלול של קטע האודיו (זיהוי דיבור אוטומטי, בלי שמות דוברים – הסק מההקשר מי המרצה ומי תלמיד):\n${heard}\n\n` + text.replace("זה קטע אודיו", "זה התמלול של קטע אודיו") }
   for (const model of ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]) {
     const ac = new AbortController(), lim = setTimeout(() => ac.abort(), opt.timeout || 60000);
@@ -2004,13 +2056,54 @@ async function groqAsk(prompt, opt = {}){
   }
   throw new Error("model");
 }
-async function groqHear(b64data){   // Whisper (free on Groq): very good Hebrew speech-to-text
+async function groqHear(b64data){ return (await groqHearW(b64data, false)).text }
+async function groqHearW(b64data, words = true){   // Whisper (free on Groq): very good Hebrew speech-to-text, and the exact second of every word
   const bin = atob(b64data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const fd = new FormData(); fd.append("file", new Blob([u8], {type: "audio/wav"}), "part.wav"); fd.append("model", "whisper-large-v3"); fd.append("language", "he"); fd.append("response_format", "json");
+  const fd = new FormData(); fd.append("file", new Blob([u8], {type: "audio/wav"}), "part.wav"); fd.append("model", "whisper-large-v3"); fd.append("language", "he");
+  fd.append("response_format", words ? "verbose_json" : "json"); if (words) fd.append("timestamp_granularities[]", "word");
   const g = glossLine(); if (g) fd.append("prompt", g.slice(0, 600));
   const r = await fetch(GROQ + "audio/transcriptions", {method: "POST", headers: {"Authorization": "Bearer " + groqKey()}, body: fd}); aiCount("groq");
   if (!r.ok) { const x = new Error(r.status === 401 ? "badkey" : "busy"); x.status = r.status; throw x }
-  return String((await r.json()).text || "").trim();
+  const j = await r.json(); return {text: String(j.text || "").trim(), words: Array.isArray(j.words) ? j.words.map(w => ({w: String(w.word || "").trim(), s: +w.start || 0})).filter(w => w.w) : []};
+}
+/* the second of every word said (from Whisper), kept with the recording so the lecture view lights up the exact word */
+let wordLog = [], wordEnd = 0;
+function addWords(t0abs, words){
+  for (const w of words || []) { const t = Math.round(t0abs - partStart + w.s * 1000); if (t <= wordEnd) continue; wordLog.push({t, w: w.w}); wordEnd = t }
+  if (wordLog.length > 60000) wordLog.splice(0, wordLog.length - 60000);
+}
+const tokNorm = w => String(w).replace(/[^֐-׿a-zA-Z0-9]/g, "").replace(/[֑-ׇ]/g, "");
+function tokSame(a, b){ if (!a || !b) return false; if (a === b) return true; const st = x => x.replace(/^[והבלמשכ]{1,2}(?=..)/, ""); if (st(a) === st(b)) return true; return a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)) }
+/* lines [{text, at}] and words [{t, w}] → for every line, the time of each of its words (split by spaces).
+   Words are matched in order (allowing for Gemini's corrections), near the time the line was written; the rest are spread between the matches. */
+function alignWords(lines, words){
+  const toks = []; lines.forEach((l, i) => String(l.text).split(/\s+/).filter(Boolean).forEach(w => toks.push({i, n: tokNorm(w), at: l.at, t: null})));
+  const W = words.map(w => ({t: w.t, n: tokNorm(w.w)})).filter(w => w.n).sort((a, b) => a.t - b.t);
+  // the longest common run of words, in order (like a diff), looking only at heard words within ~100 s of the line's time
+  const n = toks.length, m = W.length, BAND = 100000;
+  if (n && m) {
+    const firstAt = t => { let lo = 0, hi = m; while (lo < hi) { const md = (lo + hi) >> 1; if (W[md].t < t) lo = md + 1; else hi = md } return lo };
+    const LO = new Int32Array(n), HI = new Int32Array(n), rows = [], bps = [], base = new Int32Array(n);
+    for (let i = 0; i < n; i++) { const at = toks[i].at || 0; let lo = firstAt(at - BAND), hi = firstAt(at + BAND) - 1;
+      if (i) { lo = Math.max(lo, LO[i-1]); hi = Math.max(hi, HI[i-1]) } LO[i] = Math.min(lo, m - 1); HI[i] = Math.max(Math.min(hi, m - 1), LO[i]) }
+    const val = (i, k) => { if (i < 0 || k < 0) return 0; if (k < LO[i]) return base[i]; return rows[i][Math.min(k, HI[i]) - LO[i]] };
+    for (let i = 0; i < n; i++) { const lo = LO[i], hi = HI[i], r = new Int32Array(hi - lo + 1), bp = new Uint8Array(hi - lo + 1); base[i] = val(i - 1, lo - 1);
+      for (let k = lo; k <= hi; k++) { const up = val(i - 1, k), left = k > lo ? r[k - lo - 1] : base[i], dg = toks[i].n && tokSame(toks[i].n, W[k].n) ? val(i - 1, k - 1) + 1 : -1;
+        if (dg >= up && dg >= left) { r[k - lo] = dg; bp[k - lo] = 1 } else if (up >= left) { r[k - lo] = up; bp[k - lo] = 2 } else { r[k - lo] = left; bp[k - lo] = 3 } }
+      rows.push(r); bps.push(bp) }
+    let i = n - 1, k = HI[n - 1];   // walk back: every diagonal step is a word matched to its second
+    while (i >= 0 && k >= 0) { if (k > HI[i]) k = HI[i]; if (k < LO[i]) { i--; continue }
+      const b = bps[i][k - LO[i]]; if (b === 1) { toks[i].t = W[k].t; i--; k-- } else if (b === 2) i--; else k-- }
+  }
+  // spread the unmatched words between the matched ones (or around the line's own time)
+  let prev = -1;
+  for (let x = 0; x <= toks.length; x++) { if (x < toks.length && toks[x].t == null) continue;
+    const a = prev >= 0 ? toks[prev].t : null, b = x < toks.length ? toks[x].t : null, gap = x - prev - 1;
+    for (let y = prev + 1; y < x; y++) { const k = y - prev;
+      toks[y].t = a != null && b != null ? a + (b - a) * k / (gap + 1) : a != null ? Math.max(a + k * 350, toks[y].at || 0) : b != null ? Math.max(0, b - (x - y) * 350) : (toks[y].at || 0) + k * 350 }
+    prev = x }
+  for (let x = 1; x < toks.length; x++) if (toks[x].t < toks[x-1].t) toks[x].t = toks[x-1].t;   // never backwards
+  const out = lines.map(() => []); for (const tk of toks) out[tk.i].push(tk.t); return out;
 }
 async function geminiCore(prompt, opt = {}){
   const model = opt.model || await gemModel(); aiCount("gem");
@@ -2185,8 +2278,9 @@ async function liveWhisper(){
   if (Math.sqrt(e / Math.max(1, c)) < 250) return;   // silence: Whisper would invent words
   lwBusy = true;
   try {
-    const text = fixText(await groqHear(await b64(wavOf(chunks, n))));
+    const res = await groqHearW(await b64(wavOf(chunks, n))), text = fixText(res.text);
     if (!text || WHISPER_JUNK.test(text.trim())) return;
+    addWords(t0, res.words);
     whisperLog.push({t0, t1, text}); if (whisperLog.length > 400) whisperLog.shift();
     lastSttAt = Date.now(); sttUttStart = t0; uttSegStart = twSegs.length + twQueue.length; twPush(text); onSegment(text, true); sttUttStart = 0;
   } catch(err) { lwPause = Date.now() + (err.status === 429 ? 60000 : 15000) }
@@ -2204,10 +2298,14 @@ async function aiAudioChunk(final, force){
   if ((!aiAudio && !force) || aiAudioBusy || pcmN < 16000*(final ? 5 : 30)) return;
   aiAudioBusy = true; aiBusySince = Date.now();
   const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
-  const done = sumBullets(), heard = liveW ? whisperLog.filter(w => w.t1 > t0 - 2000 && w.t0 < t1).map(w => w.text).join(" ") : "";
+  const done = sumBullets();
+  let heard = liveW ? whisperLog.filter(w => w.t1 > t0 - 2000 && w.t0 < t1).map(w => w.text).join(" ") : "";
   try {
     setStt("🤖 Gemini מתמלל…", false);
     const data = await b64(wavOf(chunks, n));
+    // the exact second of every word: Whisper hears the same minute (unless the live Whisper lines already did)
+    const wp = !liveW && groqKey() && Date.now() > lwPause ? groqHearW(data).then(r => { addWords(t0, r.words); return r.text }).catch(e => { if (e.status === 429) lwPause = Date.now() + 60000; return "" }) : Promise.resolve("");
+    if (!liveW) heard = wp;
     const out = await gemini([{inline_data: {mime_type: "audio/wav", data}}, {text: `זה קטע אודיו מהרצאה שעדיין נמשכת (עברית), ב${courseK()}.
 
 חלק א – התמלול. תמלל את כל מה שנאמר בקטע, משפט אחרי משפט, בלי להשמיט שום דבר:
@@ -2243,8 +2341,11 @@ ${done || "(עדיין אין)"}`}], {json: true, heard});
     sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: fixText(String(x.text || "").trim())})).filter(x => x.text);
     labelLive(sents);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
+    await Promise.race([wp, new Promise(r => setTimeout(r, 6000))]);
+    { const ws = wordLog.filter(w => w.t >= base - 3000 && w.t <= base + span + 3000);   // each sentence starts at the second its first word was said
+      if (ws.length > 3) { const tm = alignWords(sents.map((x, i) => ({text: x.text, at: base + Math.round(span * i / Math.max(1, sents.length))})), ws); sents.forEach((x, i) => { if (tm[i].length) x.at = Math.max(base, Math.min(base + span, tm[i][0])) }) } }
     lastAiOk = Date.now(); $("trText").querySelectorAll(".prov").forEach(r => { if (+r.dataset.at < t1 - partStart) r.remove() });   // the exact text replaces the quick live lines of the same minute
-    sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
+    sents.forEach((x, i) => { const at = x.at != null ? x.at : base + Math.round(span * i / Math.max(1, sents.length));
       const qa = x.triv ? "" : /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who);
       trLines.push({at, text: x.text, who: x.who, qa, triv: x.triv}); addTrRow(at, x.text, x.who, sttOn || liveW, qa, x.triv); if (!x.triv) qaToSummary(qa, x.text, x.who); if (qa === "q" && !sttLiveOnly) noteQuestion(x.text); if (qa === "q" && x.who === "מרצה" && !sttLiveOnly && autoAns() && Date.now() - lastQAt > 30000) showAnswer(x.text) });
     const pts = (j.points || []).map(p => "• " + String(p).replace(/^([•\-]|\*(?!\*))\s*/, "").trim()).filter(p => p.length > 3);
@@ -2260,7 +2361,7 @@ function startNotes(){
   liveLines = []; lastQ = ""; heardQ = ""; qHist = []; pipView = -1; fixQ = []; renderQHist(); $("ansCard").hidden = true; $("lastQ").textContent = "";
   trLines = []; recentBullets = []; lastHeadAt = -1e9; clearTr();
   aiAudio = !!(gemKey() || groqKey()); aiLive = false; clearInterval(aiTimer); clearInterval(liveWT);
-  sttLiveOnly = false; liveW = false; whisperLog = []; lastAiOk = Date.now();
+  sttLiveOnly = false; liveW = false; whisperLog = []; lastAiOk = Date.now(); wordLog = []; wordEnd = 0;
   if (aiAudio) { liveW = recSrc === "pc" && !!groqKey() && !(pcTrack && SR_TRACK()); lpcm = []; lpcmN = 0; lpcmT0 = Date.now(); lwPause = 0;
     pcmStartTap(); nextAiAt = Date.now() + 32e3; clearTimeout(aiTimer);
     const loop = async () => { await aiAudioChunk(false).catch(()=>{}); nextAiAt = Date.now() + 60e3; aiTimer = setTimeout(loop, 60e3) };
@@ -2856,8 +2957,8 @@ function sttStart(keep, track){
 function sttStop(){ sttOn = false; try { stt && stt.stop() } catch(e){} setStt("הסתיים", true) }
 function saveNotesSoon(){ clearTimeout(notesT); notesT = setTimeout(() => saveNotesNow().catch(()=>{}), 4000) }
 function saveNotesNow(id){
-  clearTimeout(notesT); const cur = id || sid, summary = sumGet(), transcript = trLines.slice();
-  return serial(async () => { const s = (await getAll("sessions")).find(x => x.sid === cur); if (!s) return; s.summary = summary; s.transcript = transcript; await put("sessions", s) });
+  clearTimeout(notesT); const cur = id || sid, summary = sumGet(), transcript = trLines.slice(), words = wordLog.slice();
+  return serial(async () => { const s = (await getAll("sessions")).find(x => x.sid === cur); if (!s) return; s.summary = summary; s.transcript = transcript; if (words.length) s.words = words; await put("sessions", s) });
 }
 
 let thumbUrls = [], snapBusy = false, savedSigs = [], prevSig = null, stableN = 0, stableHist = [], autoTimes = [], pauseUntil = 0;
@@ -3342,7 +3443,7 @@ async function nextPart(){   // long days: close this file and keep recording in
   const old = rec, oldId = sid;
   await aiAudioChunk(true).catch(()=>{}); await saveNotesNow(oldId).catch(()=>{});
   old.onstop = () => setTimeout(() => finish(oldId, true).then(() => { toast("✓ חלק מההקלטה נשמר, ממשיכים להקליט"); renderHistory() }).catch(()=>{}), 300);
-  await newPart(); old.stop(); trLines = []; aiFrom = 0; clearTr(); saveNotesSoon();
+  await newPart(); old.stop(); trLines = []; wordLog = []; wordEnd = 0; aiFrom = 0; clearTr(); saveNotesSoon();
 }
 function stop(){
   if (!rec) return;
@@ -3360,10 +3461,10 @@ function stop(){
 }
 
 /* ---------- saving ---------- */
-async function slidesPack(slides){
+async function slidesPack(slides, words){
   const toUrl = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b) });
   const list = []; for (const x of slides) list.push({at: x.at, w: x.w, h: x.h, img: await toUrl(x.blob)});
-  return new Blob([JSON.stringify({v: 1, slides: list})], {type: "application/json"});
+  return new Blob([JSON.stringify({v: 1, slides: list, words: (words || []).map(w => [w.t, w.w])})], {type: "application/json"});
 }
 async function writeData(name, blob){   // helper files go to a "נתונים" folder inside the recordings folder, so the folder stays clean
   if (dir && await grant()) {
@@ -3667,8 +3768,8 @@ ${said.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
     if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await out(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
     else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await out(n, s.blob); made.push(n); count++ }
-    try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides)) } catch(e){}   // for the slide viewer next to the recording
   }
+  if (slides.length || (sess.words || []).length) { try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides, sess.words || [])) } catch(e){} }   // for the lecture view: the slides and the second of every word
   await wipe(id); await cleanFolder(); await cleanKept();
   if (silent) return;
   const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
