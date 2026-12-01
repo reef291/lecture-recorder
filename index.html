@@ -425,6 +425,8 @@ details.day>summary{padding:10px 14px}
 .dthumb.on{border-color:#ffd54a}
 .dthumb.on img{opacity:1}
 .deck.novid:not(.vidon){display:none}
+.pausebtn{margin:6px auto 0;min-width:150px;font-weight:700}.pausebtn.on{background:var(--go);border-color:var(--go);color:#fff}
+body.recpaused #vRec .state .dot{background:#9aa5a1;animation:none}body.recpaused #vRec .clock{opacity:.55}
 /* the lecture player: full screen, everything visible at once */
 body.theater-on{overflow:hidden}
 body.theater-on .pbox.stuck{display:none}
@@ -434,7 +436,7 @@ body.theater-on .pbox.stuck{display:none}
 .trow .tsk,.trow .tpp{direction:ltr;unicode-bidi:isolate}
 .tleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.74rem;color:var(--muted);align-items:center}
 .tleg span{display:inline-flex;align-items:center;gap:5px}.tleg .lh{opacity:.8}
-.tleg .lk{display:inline-block;width:3px;height:12px;border-radius:2px;background:#7d8c87}.tleg .lk.q{width:9px;height:9px;border-radius:50%;background:#1a5fb4}.tleg .lk.st{width:14px;height:8px;background:#f1c84a}.tleg .lk.vd{width:14px;height:8px;background:#7b3fb0}
+.tleg .lk{display:inline-block;width:3px;height:12px;border-radius:2px;background:#7d8c87}.tleg .lk.q{width:9px;height:9px;border-radius:50%;background:#1a5fb4}.tleg .lk.st{width:14px;height:8px;background:#f1c84a}.tleg .lk.vd{width:14px;height:8px;background:#7b3fb0}.tleg .lk.pz{width:14px;height:8px;background:repeating-linear-gradient(45deg,#b9c3bf 0 3px,#e9eeec 3px 6px)}
 .tal.busy{color:var(--go);border-color:var(--go)}
 .theater .deck .stage img{cursor:pointer}
 .tspd{min-width:46px;font-weight:700;color:var(--go)}
@@ -483,6 +485,7 @@ body.theater-on .pbox.stuck{display:none}
 .ttrack .mk{position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;background:#7d8c87;border-radius:2px;font-style:normal}
 .ttrack .mk.q{width:8px;height:8px;top:3px;margin-left:-4px;border-radius:50%;background:#1a5fb4}
 .ttrack .mk.st{background:#f1c84a;opacity:.85;margin-left:0}
+.ttrack .mk.pz{background:repeating-linear-gradient(45deg,#b9c3bf 0 3px,#e9eeec 3px 6px);margin-left:0;opacity:1}
 .ttrack .mk.vd{background:#7b3fb0;opacity:.75;margin-left:0}
 .ttrack .mk:hover{transform:scaleY(1.4);z-index:3}
 .tnow{font-size:.84rem;color:var(--go);font-weight:600;min-height:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -650,7 +653,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 75</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 76</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -741,7 +744,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <!-- Recording -->
   <section class="card center" id="vRec" hidden>
    <div class="recMain">
-    <div class="state"><span class="dot"></span>מקליט</div>
+    <div class="state"><span class="dot"></span><span id="stateTxt">מקליט</span></div>
     <div class="clock" id="clock">00:00:00</div>
     <div class="meter" data-tip="הפס זז כשיש קול"><i id="level"></i></div>
     <p class="hint" id="slideCount"></p>
@@ -752,6 +755,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
     <div class="spans"><button class="btn small" type="button" data-span="30" data-tip="סמן את 30 השניות האחרונות">30 שנ׳</button><button class="btn small" type="button" data-span="60" data-tip="סמן את הדקה האחרונה">דקה</button><button class="btn small" type="button" data-span="300" data-tip="סמן את 5 הדקות האחרונות">5 דק׳</button><button class="btn small" type="button" data-span="600" data-tip="סמן את 10 הדקות האחרונות">10 דק׳</button></div>
     <p class="hint" id="starInfo"></p>
     <div class="notebox" id="noteBox" hidden><input type="text" id="starNote" maxlength="80" placeholder="מה היה חשוב? מילה או שתיים (לא חובה)"><button class="btn small primary" id="noteSave" type="button">שמור</button></div>
+    <button class="btn pausebtn" id="pauseBtn" type="button" data-tip="עוצר רגע את ההקלטה (הפסקה בהרצאה). אפשר להמשיך מתי שרוצים, והכול נשאר באותו קובץ">⏸ השהה</button>
     <button class="big stop" id="stopBtn" type="button" data-tip="עוצר ושומר את כל הקבצים"><i data-i="stop"></i>סיים</button>
     <button class="ib" id="pipBtn" type="button" hidden data-tip="כפתור &quot;חשוב&quot; צף מעל כל החלונות"><i data-i="pip"></i></button>
     <p class="hint" id="recTip" data-tip="אפשר לעבור לחלונות אחרים. הכול נשמר כל כמה שניות."><i data-i="lock"></i> לא לסגור את החלון ואת מכסה המחשב</p>
@@ -1655,9 +1659,9 @@ async function renderHistory(){
         vclips.forEach(v => { const p = document.createElement("video"); p.preload = "metadata"; p.muted = true; p.src = v.u;
           p.onloadedmetadata = () => { if (isFinite(p.duration) && p.duration > 0) { v.dur = p.duration*1000; drawMarks(); return } p.currentTime = 1e7; p.ontimeupdate = () => { if (isFinite(p.duration)) { v.dur = p.duration*1000; p.ontimeupdate = null; drawMarks() } } } });
         // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
-        let deck = [], follow = true, shown = -1, slideBox = null, wordsAll = [];
+        let deck = [], follow = true, shown = -1, slideBox = null, wordsAll = [], pausesAll = [];
         for (const v of views) { try { const j = JSON.parse(await v.blob.text()), off = offOf(v); deck = deck.concat((j.slides || []).map(x => Object.assign(x, {at: x.at + off})));
-          wordsAll = wordsAll.concat((j.words || []).map(([t, w]) => ({t: t + off, w}))) } catch(e){} }
+          wordsAll = wordsAll.concat((j.words || []).map(([t, w]) => ({t: t + off, w}))); pausesAll = pausesAll.concat((j.pauses || []).map(x => ({a: x.a + off, b: x.b + off}))) } catch(e){} }
         deck.sort((a, b) => a.at - b.at);
         if (deck.length) {
           slideBox = el("div","deck");
@@ -1786,8 +1790,9 @@ async function renderHistory(){
           lines.forEach(l => { if (l.qa === "q") mk("q", l.at, 0, "שאלה: " + l.text.slice(0, 60)) });
           stars2.forEach(s => mk("st", s.a, s.b - s.a, "קטע חשוב"));
           vclips.forEach((v, i) => { if (v.dur) mk("vd", v.at, v.dur, `סרטון ${i + 1}`) });
+          pausesAll.forEach(x => mk("pz", x.a, x.b - x.a, "הפסקה (מדלגים עליה לבד)", x.b));
           // what the marks on the bar mean (only the kinds this lecture has); a click on a mark jumps there
-          const kinds = [["sl", deck.length, "שקף חדש"], ["q", lines.some(l => l.qa === "q"), "שאלה"], ["st", stars2.length, "קטע שסימנת כחשוב"], ["vd", vclips.some(v => v.dur), "סרטון"]].filter(x => x[1]);
+          const kinds = [["sl", deck.length, "שקף חדש"], ["pz", pausesAll.length, "הפסקה – מדלגים לבד"], ["q", lines.some(l => l.qa === "q"), "שאלה"], ["st", stars2.length, "קטע שסימנת כחשוב"], ["vd", vclips.some(v => v.dur), "סרטון"]].filter(x => x[1]);
           leg.innerHTML = kinds.length ? kinds.map(([c, , t]) => `<span><i class="lk ${c}"></i>${t}</span>`).join("") + '<span class="lh">לחיצה על סימן קופצת אליו</span>' : "";
         }
         var marksReady = true; drawMarks();
@@ -1795,6 +1800,7 @@ async function renderHistory(){
         tbox.addEventListener("wheel", () => userScroll = Date.now()); tbox.addEventListener("touchmove", () => userScroll = Date.now());
         doc.addEventListener("wheel", () => docScroll = Date.now()); doc.addEventListener("touchmove", () => docScroll = Date.now()); doc.addEventListener("focusin", () => docScroll = Date.now() + 60000);
         const sync = () => {
+          if (player && !player.paused && scrubT == null) { const pz = pausesAll.find(x => gtime() >= x.a && gtime() < x.b - 500); if (pz) { seekTo(pz.b, true); return } }   // a pause in the recording is silence: jump over it
           const t = gtime() + 120;   // the word being said now (a little ahead, so the highlight never lags behind the voice)
           let lo = 0, hi = flat.length - 1, f = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (flat[m].t <= t) { f = m; lo = m + 1 } else hi = m - 1 }
           const i = f >= 0 ? flat[f].i : -1, wj = f >= 0 ? flat[f].j : -1;
@@ -2017,7 +2023,7 @@ document.addEventListener("visibilitychange", () => { if (rec && document.visibi
 async function connectMic(){
   micStream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true}});   // no noise suppression: it also removes quieter voices, like students far from the mic
   if (micSrc) try{ micSrc.disconnect() }catch(e){}
-  micSrc = mixCtx.createMediaStreamSource(micStream); micSrc.connect(mixDest); micSrc.connect(analyser); if (aiIn) micSrc.connect(aiIn);
+  micSrc = mixCtx.createMediaStreamSource(micStream); srcNodes.push(micSrc); if (!paused) { micSrc.connect(mixDest); micSrc.connect(analyser); if (aiIn) micSrc.connect(aiIn) }
   micStream.getAudioTracks()[0].onended = async () => {
     if (stopping) return;
     for (let i=0;i<40 && !stopping;i++){ try { await connectMic(); if (PHONE && !screenStream && rec) { recStream = micStream; await nextPart() } return } catch(e){ await new Promise(r=>setTimeout(r,3000)) } }
@@ -2399,6 +2405,7 @@ async function aiAudioChunk(final, force){
   if ((!aiAudio && !force) || aiAudioBusy || pcmN < 16000*(final ? 5 : 30)) return;
   aiAudioBusy = true; aiBusySince = Date.now();
   const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
+  { let e = 0, c = 0; for (const a of chunks) for (let i = 0; i < a.length; i += 16) { e += a[i]*a[i]; c++ } if (Math.sqrt(e / Math.max(1, c)) < 40) { aiAudioBusy = false; return } }   // only silence (a pause, a break): nothing to send
   const done = sumBullets();
   let heard = liveW ? whisperLog.filter(w => w.t1 > t0 - 2000 && w.t0 < t1).map(w => w.text).join(" ") : "";
   try {
@@ -2476,6 +2483,7 @@ function startNotes(){
   else setStt("לתמלול של קול המחשב מחברים Gemini (בחינם)", true);
 }
 function liveTick(){   // every second: say what the transcript is doing, and unstick Chrome's speech recognition
+  if (paused) { setLiveStatus("⏸ ההקלטה מושהית – לחץ המשך"); return }
   const loud = Date.now() - lastLoud < 4000;
   if (aiAudioBusy && Date.now() - aiBusySince > 180000) { aiAudioBusy = false; logAction("בקשה ל-Gemini נתקעה – שולח את הבאה", true) }   // never wait forever
   if (sttOn) {   // keep Chrome's live transcription alive: a new line every ~14 s, a restart if it goes silent while there is sound
@@ -3205,7 +3213,7 @@ let clipRec = null, clipParts = [], clipStart = 0, motionN = 0, calmN = 0, clipB
 const CLIP_MIME = ["video/webm;codecs=vp8,opus","video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 function stampOf(t){ const d = new Date(t); return `${dayOf(t)} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}` }
 function watchClip(motion){
-  if (!CLIP_MIME || !slideSrc) return;
+  if (!CLIP_MIME || !slideSrc || paused) return;
   if (motion >= 0.30) { motionN++; calmN = 0 } else if (motion < 0.08) { calmN++; motionN = 0 } else { motionN = 0; calmN = 0 }
   if (clipRec) { clipTicks++; if (motion >= 0.15) clipMoving++ }
   const inLecture = lastSaved && Date.now() - lastSaved.savedAt < 15*60e3;   // only right after slides were shown (not a Zoom gallery of faces)
@@ -3237,6 +3245,7 @@ function stopClip(){
   return clipBusy;
 }
 async function captureSlide(force){
+  if (paused) return false;
   if (!videoEl || !videoEl.videoWidth || snapBusy) return false;
   const sig = sigOf();
   if (force) return saveSlide(sig);
@@ -3320,6 +3329,10 @@ async function openPip(){
     @media (max-height:140px){ #sp{display:none!important} .top{display:none!important} }
     @media (max-width:210px){ #sp{grid-template-columns:repeat(2,1fr)!important} #s small{display:none} }
     .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#555}
+    .ctl{display:flex;gap:4px;flex:none} .ctl button{flex:1;border:1px solid #cfd8d4;background:#fff;color:#1d2a26;border-radius:7px;font:600 12px "Segoe UI",Arial;padding:4px 2px;cursor:pointer}
+    .ctl #pz.on{background:#0d6b58;border-color:#0d6b58;color:#fff} .ctl #sx{color:#a40000;border-color:#f0b7b3} .ctl #sx.sure{background:#c62828;border-color:#c62828;color:#fff}
+    .pzb{display:none;background:#e9eeec;color:#33413d;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;text-align:center}
+    body.pz .pzb{display:block} body.pz .dot{background:#9aa5a1;animation:none} body.pz{background:#f1f3f2}
     .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d93025;margin-inline-end:5px;animation:p 1.2s infinite}
     @keyframes p{50%{opacity:.3}}
     #s{flex:0 0 auto;min-height:40px;border:1px solid #f1c84a;background:#ffe17a;color:#4a3500;border-radius:10px;font:700 18px "Segoe UI",Arial;cursor:pointer;transition:transform .12s}
@@ -3362,6 +3375,8 @@ async function openPip(){
     #sp button:active{transform:scale(.95)} #sp button.ok{background:#1d7a3e;border-color:#1d7a3e;color:#fff}`;
   d.head.appendChild(st);
   d.body.innerHTML = `<div class="top"><span><span class="dot"></span><b id="c">00:00:00</b></span><span id="k"></span></div>
+    <div class="ctl"><button id="pz" type="button" title="עוצר רגע את ההקלטה. אפשר להמשיך מתי שרוצים">⏸ השהה</button><button id="sx" type="button" title="מסיים ושומר את ההקלטה">⏹ סיים</button></div>
+    <div class="pzb">⏸ ההקלטה מושהית – לא נקלט כלום</div>
     <div id="lg" title="מקרא: באיזה צבע כתוב כל דובר"></div>
     <div class="bad" id="a"></div>
     <div id="pa"></div>
@@ -3378,6 +3393,10 @@ async function openPip(){
   const mk = async (b, sec) => { await star($("starBtn"), sec); const old = b.innerHTML; b.classList.add("ok"); b.textContent = "✓ סומן"; setTimeout(() => { b.classList.remove("ok"); b.innerHTML = old }, 1200);
     q("v").value = ""; q("n").style.display = "flex"; };
   q("s").onclick = () => mk(q("s"), 60);
+  q("pz").onclick = () => paused ? resumeRec() : pauseRec();
+  { let sure = null; q("sx").onclick = () => { const b = q("sx");   // a second click within 4 seconds ends the recording (one click by mistake does nothing)
+      if (!sure) { b.classList.add("sure"); b.textContent = "לחץ שוב לסיום"; sure = setTimeout(() => { sure = null; b.classList.remove("sure"); b.textContent = "⏹ סיים" }, 4000); return }
+      clearTimeout(sure); sure = null; b.textContent = "שומר…"; stop() } }
   const tt = q("t"); tt._stick = true;
   tt.addEventListener("scroll", () => { tt._stick = tt.scrollHeight - tt.scrollTop - tt.clientHeight < 12; if (tt._stick) q("tdn").style.display = "none" });
   q("tdn").onclick = () => { tt._stick = true; tt.scrollTop = tt.scrollHeight; q("tdn").style.display = "none" };
@@ -3396,7 +3415,8 @@ async function openPip(){
 }
 function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
-  const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
+  const c = d.getElementById("c"); if (c) c.textContent = fmt(recNow()-startedAt);
+  const pz = d.getElementById("pz"); if (pz) { pz.textContent = paused ? "▶ המשך" : "⏸ השהה"; pz.classList.toggle("on", paused) } d.body.classList.toggle("pz", paused);
   const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
   const tw = d.getElementById("tw"), th = twHtml(); if (tw && tw._h !== th) { tw.innerHTML = th; tw._h = th; const t = tw.parentElement;   // like a chat: follow new text only while at the bottom
     if (t._stick !== false) t.scrollTop = t.scrollHeight; else { const b = d.getElementById("tdn"); if (b) b.style.display = "block" } }
@@ -3463,10 +3483,11 @@ async function start(){
   mixCtx = new AudioContext(); mixDest = mixCtx.createMediaStreamDestination();
   analyser = mixCtx.createAnalyser(); analyser.fftSize = 512;
   aiIn = mixCtx.createGain(); pcTrack = null;
-  screenStream = null; const src = srcVal(); let pcAudio = false; recSrc = src;
+  { const keep = mixCtx.createConstantSource(); keep.offset.value = 0; keep.connect(mixDest); keep.connect(aiIn); keep.start() }   // a silent source that is always connected, so a pause is recorded as silence (and not skipped)
+  screenStream = null; srcNodes = []; const src = srcVal(); let pcAudio = false; recSrc = src;
   const loop = src !== "mic" ? await findLoopback() : null;   // "Stereo Mix" / virtual cable: computer sound without sharing the screen
   if (loop) { try { const ls2 = await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact: loop.deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-    loopStream = ls2; pcTrack = ls2.getAudioTracks()[0]; const s2 = mixCtx.createMediaStreamSource(ls2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
+    loopStream = ls2; pcTrack = ls2.getAudioTracks()[0]; const s2 = mixCtx.createMediaStreamSource(ls2); srcNodes.push(s2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
   if ((src !== "mic" && !pcAudio) || $("optScreen").checked) {
     if (src !== "mic" && !pcAudio && !(await shareGuide())) { try{ mixCtx.close() }catch(e){} return }
     for (;;) {   // "computer sound only" never quietly turns into the microphone: without computer sound it asks again
@@ -3479,7 +3500,7 @@ async function start(){
         try { cc && cc.setFocusBehavior("no-focus-change") } catch(e){}   // stay on the recorder, don't jump to the shared window
         const at = pcAudio ? [] : screenStream.getAudioTracks();
         if (at.length) {
-          pcAudio = true; pcTrack = at[0]; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
+          pcAudio = true; pcTrack = at[0]; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); srcNodes.push(s); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
           at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
           break;
         }
@@ -3499,7 +3520,7 @@ async function start(){
   if (src !== "pc" || !pcAudio) try { await connectMic() } catch(e){
     if (pcAudio) { toast("אין מיקרופון – מקליטים רק את קול המחשב") } else {
     mark($("startBtn"), false); toast("ההקלטה לא התחילה – אין גישה למיקרופון", true); return say("אין גישה למיקרופון. לחץ על הסמל ליד כתובת הדף, בחר 'אפשר' למיקרופון, ונסה שוב.", true) } }
-  startedAt = Date.now(); stopping = false; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
+  startedAt = Date.now(); stopping = false; paused = false; pausedTotal = 0; slideN = 0; lastThumb = null; $("slideCount").textContent = "";
   recStream = PHONE && !screenStream ? micStream : mixDest.stream;
   await newPart();
   clearInterval(partTimer); partTimer = setInterval(nextPart, PART_MS);
@@ -3512,7 +3533,7 @@ async function start(){
   $("pipBtn").hidden = !PIP_OK; openPip().catch(()=>{});
   meter(); keepAwake(); show("vRec"); toast("✓ ההקלטה התחילה" + (screenStream ? " – כולל צילום מסך" : ""));
   $("recFolderAsk").hidden = !(!dir && window.showDirectoryPicker && !PHONE);   // no folder yet: ask now, while it already records
-  clearInterval(tick); tick = setInterval(()=>{ liveTick(); const t = fmt(Date.now()-startedAt); $("clock").textContent = t; fitRec(); document.title = (alarmOn ? "⚠ בעיה בהקלטה" : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
+  clearInterval(tick); tick = setInterval(()=>{ liveTick(); const t = fmt(recNow()-startedAt); $("clock").textContent = t; fitRec(); document.title = (alarmOn ? "⚠ בעיה בהקלטה" : paused ? "⏸ מושהה " + t : "● מקליט " + t) + " – הקלטת הרצאה"; pipUpdate() }, 1000);
 }
 async function newPart(){
   const id = "s"+Date.now(); sid = id; partStart = Date.now(); lastChunk = Date.now();
@@ -3523,7 +3544,7 @@ async function newPart(){
 }
 const SILENCE_MS = 5*60e3;
 function watch(){   // warns when the mic hears nothing for 5 minutes, or when recording has stopped by itself
-  if (!rec || stopping) return;
+  if (!rec || stopping || paused) return;
   const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
   let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v-128));
   if (m > 3) lastLoud = Date.now();
@@ -3546,6 +3567,7 @@ const rangeLabel = (at, sec) => at < sec*1000 ? "מתחילת ההקלטה" : `$
 const spanLabel = sec => sec <= 30 ? "30 השניות" : sec <= 60 ? "הדקה" : `${Math.round(sec/60)} הדקות`;
 async function star(btn, span = 60){
   if (!rec) return;
+  if (paused) return toast("ההקלטה מושהית – לחץ המשך כדי לסמן", true);
   const at = Date.now()-partStart, total = fmt(Date.now()-startedAt);
   const cur = sid;
   const ok = await serial(async () => { const s = (await getAll("sessions")).find(x => x.sid===cur); if (!s) return false;
@@ -3568,14 +3590,43 @@ async function saveNote(){
   ok ? toast(`✓ נשמר: "${v}"`) : toast("ההערה לא נשמרה", true);
 }
 async function nextPart(){   // long days: close this file and keep recording into a new one, with no gap you can hear
-  if (!rec || stopping) return;
+  if (!rec || stopping || paused) return;
   const old = rec, oldId = sid;
   await aiAudioChunk(true).catch(()=>{}); await saveNotesNow(oldId).catch(()=>{});
   old.onstop = () => setTimeout(() => finish(oldId, true).then(() => { toast("✓ חלק מההקלטה נשמר, ממשיכים להקליט"); renderHistory() }).catch(()=>{}), 300);
-  await newPart(); old.stop(); trLines = []; wordLog = []; wordEnd = 0; aiFrom = 0; clearTr(); saveNotesSoon();
+  await newPart(); pausedTotal = 0; old.stop(); trLines = []; wordLog = []; wordEnd = 0; aiFrom = 0; clearTr(); saveNotesSoon();
 }
+/* pause: the sound is disconnected, so the file keeps running with silence (Chrome writes wrong times into an MP4
+   that was paused). Every time stays that of the file, and the lecture player skips the pause by itself. */
+let paused = false, pauseAt = 0, pausedTotal = 0, sttWas = false, srcNodes = [];
+const recNow = () => Date.now();
+const micOn = v => [micStream, loopStream, screenStream].forEach(s => s && s.getAudioTracks().forEach(t => t.enabled = v));
+async function pauseRec(){
+  if (!rec || stopping || paused) return;
+  paused = true; pauseAt = Date.now();
+  for (const n of srcNodes) { try { n.disconnect() } catch(e){} }
+  micOn(false);   // on the phone the recorder takes the microphone directly: a switched-off track records silence
+  sttWas = sttOn; if (sttOn) sttStop();
+  renderPause(); setAlarm(""); logAction("⏸ ההקלטה הושהתה"); toast("⏸ ההקלטה מושהית – לא נקלט כלום עד שתלחץ המשך");
+  stopClip().catch(()=>{});
+}
+function endPause(go){   // the pause is over (go on recording, or the recording is being stopped)
+  const a = pauseAt - partStart, b = Date.now() - partStart, d = b - a; paused = false; pausedTotal += d;
+  const cur = sid; serial(async () => { const s = (await getAll("sessions")).find(x => x.sid === cur); if (s) { s.pausedMs = (s.pausedMs || 0) + d; (s.pauses ||= []).push({a, b}); await put("sessions", s) } });
+  if (go) { micOn(true); for (const n of srcNodes) { try { n.connect(mixDest); n.connect(analyser); n.connect(aiIn) } catch(e){} } lastLoud = Date.now(); lastSttAt = Date.now();
+    if (sttWas) sttStart(true, recSrc === "pc" ? pcTrack : undefined); setStt(sttLiveOnly ? "● בלייב · Gemini מדייק ברקע" : aiAudio ? "🤖 Gemini · מתמלל כל דקה" : "● מתמלל", false) }
+  renderPause();
+}
+function resumeRec(){ if (!rec || !paused || stopping) return; endPause(true); logAction("▶ ההקלטה ממשיכה"); toast("▶ ההקלטה ממשיכה") }
+function renderPause(){
+  $("pauseBtn").textContent = paused ? "▶ המשך הקלטה" : "⏸ השהה"; $("pauseBtn").classList.toggle("on", paused);
+  $("stateTxt").textContent = paused ? "מושהה" : "מקליט"; document.body.classList.toggle("recpaused", paused);
+  if (paused) setStt("⏸ מושהה", true); pipUpdate();
+}
+$("pauseBtn").onclick = () => paused ? resumeRec() : pauseRec();
 function stop(){
   if (!rec) return;
+  if (paused) endPause(false);   // stopped during a pause: the pause is not part of the recording
   if (driveOn() && !(gTok && Date.now() < gTokExp - 60000)) gToken(false).catch(() => {});
   clearInterval(partTimer); clearInterval(watchT); $("alarm").hidden = true; alarmOn = false; document.title = "הקלטת הרצאה";
   stopping = true; stopAt = Date.now(); $("stopBtn").classList.add("is-busy");
@@ -3590,10 +3641,10 @@ function stop(){
 }
 
 /* ---------- saving ---------- */
-async function slidesPack(slides, words){
+async function slidesPack(slides, words, pauses){
   const toUrl = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b) });
   const list = []; for (const x of slides) list.push({at: x.at, w: x.w, h: x.h, img: await toUrl(x.blob)});
-  return new Blob([JSON.stringify({v: 1, slides: list, words: (words || []).map(w => [w.t, w.w])})], {type: "application/json"});
+  return new Blob([JSON.stringify({v: 1, slides: list, words: (words || []).map(w => [w.t, w.w]), pauses: pauses || []})], {type: "application/json"});
 }
 async function writeData(name, blob){   // helper files go to a "נתונים" folder inside the recordings folder, so the folder stays clean
   if (dir && await grant()) {
@@ -3950,7 +4001,7 @@ ${said.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n
     if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await out(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
     else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await out(n, s.blob); made.push(n); count++ }
   }
-  if (slides.length || (sess.words || []).length) { try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides, sess.words || [])) } catch(e){} }   // for the lecture view: the slides and the second of every word
+  if (slides.length || (sess.words || []).length || (sess.pauses || []).length) { try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides, sess.words || [], sess.pauses || [])) } catch(e){} }   // for the lecture view: the slides and the second of every word
   await wipe(id); await cleanFolder(); await cleanKept();
   if (silent) return;
   const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
