@@ -411,7 +411,7 @@ details.day>summary{padding:10px 14px}
 .dthumb.on img{opacity:1}
 /* ===== pages (sheets): one clear structure ===== */
 .card.sheet{padding:24px 24px 22px;gap:14px}
-.card.sheet h2{font-size:1.25rem;padding-inline-end:40px}
+.card.sheet h2{font-size:1.25rem}
 .card.sheet .lead{margin:0;color:#3d4c47;font-size:.98rem;line-height:1.6}
 .sheetsec{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#fcfbf8}
 .sheetsec h3{margin:0;font-size:1rem;font-weight:700}
@@ -454,6 +454,17 @@ details.day>summary{padding:10px 14px}
 .legend .lq{color:#1a5fb4} .legend .la{color:#0b7a4b}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
 .ib{position:relative}
+.ib.sheetx{position:absolute;top:16px;right:16px;left:auto;width:34px;height:34px;z-index:2}
+.card.sheet{padding-top:16px}
+.card.sheet>h2,.card.sheet>.sechead,.card.sheet>.stephead{padding-inline-start:46px;min-height:36px;margin-top:0}
+@media (max-width:600px){
+  .card.sheet{top:0;left:0;right:0;transform:none;width:auto;height:100dvh;max-height:100dvh;border-radius:0;padding:12px 14px 24px;gap:12px}
+  .ib.sheetx{top:12px;right:12px}
+  .brand h1{font-size:1.2rem}
+  .iconbar{gap:4px}.iconbar .ib{width:38px;height:38px}
+  .sheetsec{padding:12px}
+  .keyrow input{font-size:16px}
+}
 .ib.hasnew::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px #fff}
 .recname{order:-1;display:flex;align-items:center;gap:4px;font-weight:700;font-size:.98rem;color:var(--ink);line-height:1.35}
 .recname.noname{font-weight:500;color:var(--muted);font-size:.85rem}
@@ -550,13 +561,13 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 52</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 53</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
     <nav class="iconbar">
       <button class="ib" type="button" data-sheet="nbCard" data-tip="המחברת שלי ב-NotebookLM"><i data-i="notebook"></i></button>
-      <button class="ib" type="button" data-sheet="aiCard" data-tip="סיכום עם AI (Gemini)"><i data-i="ai"></i></button>
+      <button class="ib" type="button" data-sheet="aiCard" data-tip="חיבורים: Gemini, Groq ו-Drive"><i data-i="ai"></i></button>
       <button class="ib" type="button" data-sheet="examCard" data-tip="הכנה למבחן"><i data-i="exam"></i></button>
       <button class="ib" type="button" id="barFolder" data-tip="פתח את תיקיית ההקלטות"><i data-i="folder"></i></button>
       <button class="ib" type="button" data-sheet="trashCard" data-tip="פח – הקלטות שנמחקו (אפשר להחזיר)"><i data-i="trash"></i></button>
@@ -950,7 +961,7 @@ async function loadFolder(){
   $("setupFolder").hidden = !!dir || !window.showDirectoryPicker;
   $("nbBadge").hidden = !!dir;
   $("folderPath").textContent = dir ? `שולחן העבודה ← ${dir.name}` : "עדיין לא נבחרה תיקייה. בינתיים ההקלטות נשמרות כאן בדף, ברשימה למטה.";
-  if (PHONE) { $("openFolderBtn").hidden = true; $("doneFolder").hidden = true; $("nbBadge").hidden = true }
+  if (PHONE) { $("barFolder").hidden = true; $("openFolderBtn").hidden = true; $("doneFolder").hidden = true; $("nbBadge").hidden = true }
   if (dirOk) await moveKeptToFolder();
   renderFolderChip();
   $("folderHint").textContent = PHONE ? `ההקלטות נשמרות כאן באפליקציה ${KEEP_DAYS} ימים ואז נמחקות לבד. שולחים אותן ל-NotebookLM בכפתור "שתף".` : dir ? `קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים לבד, כדי לא למלא את המחשב.` : "";
@@ -1934,7 +1945,8 @@ function renderEasy(){
   const go = $("easyGo"), h = $("easyHint");
   box.hidden = !nx && !keyWait;
   if (keyWait) { go.textContent = keyWait === "gem" ? "פתח שוב את AI Studio" : "פתח שוב את Groq";
-    const back = "<li>חוזרים ללשונית הזאת. המפתח יתחבר לבד. בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק, ולוחצים <b>אפשר</b>. אם לא קרה כלום, לוחצים כאן Ctrl+V.</li>";
+    const back = PHONE ? "<li>חוזרים לאפליקציה. אם המפתח לא התחבר לבד, פותחים למטה את השורה של השירות ומדביקים אותו בשדה.</li>"
+      : "<li>חוזרים ללשונית הזאת. המפתח יתחבר לבד. בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק, ולוחצים <b>אפשר</b>. אם לא קרה כלום, לוחצים כאן Ctrl+V.</li>";
     h.innerHTML = '<b>מה עושים בחלון שנפתח:</b><ol class="easyhow">' + (keyWait === "gem"
       ? "<li>אם מופיע חלון של תנאי שימוש, מסמנים ולוחצים <b>Continue</b>.</li><li>לוחצים <b>Create API key</b>. אם שואלים על פרויקט, בוחרים את מה שמוצע או <b>Create</b>.</li><li>ליד המפתח שנוצר לוחצים <b>Copy</b>.</li>"
       : "<li>אם צריך, נרשמים. הכי מהיר: <b>Continue with Google</b>.</li><li>לוחצים <b>Create API Key</b>.</li><li>ב-<b>Display Name</b> לוחצים Ctrl+V. השם \"מקליט הרצאות\" כבר הועתק בשבילך.</li><li>ב-<b>Expiration</b> משאירים <b>No expiration</b>.</li><li>מסמנים את <b>Verify you are human</b> ולוחצים <b>Submit</b>.</li><li>לוחצים <b>Copy</b> ליד המפתח. הוא מוצג פעם אחת בלבד.</li>") + back + "</ol>"; return }
