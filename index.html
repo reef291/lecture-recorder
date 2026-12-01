@@ -566,7 +566,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 58</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 59</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -2508,7 +2508,9 @@ function markAnswer(a){
 function setAnswerCard(c, keepView){
   if (keepView) renderQ(); else pipQA(c); const box = $("ansCard"); box.innerHTML = answerHtml(c) + '<button type="button" class="ansx" title="סגור">✕</button>'; box.hidden = false;
   box.querySelector(".ansx").onclick = () => { box.hidden = true; pipAns(null) };
-  pipAns(null); clearTimeout(ansTimer); if (c.state !== "busy") ansTimer = setTimeout(() => { box.hidden = true; pipAns(null) }, 90000);
+  pipAns(null); clearTimeout(ansTimer); box.classList.remove("kept");
+  if (c.state !== "busy") ansTimer = setTimeout(() => { if (!box.classList.contains("kept")) { box.hidden = true; pipAns(null) } }, 15000);   // gone after 15s unless clicked
+  box.onpointerdown = () => { box.classList.add("kept"); clearTimeout(ansTimer) };
 }
 function pipAns(c){
   if (!pipWin || pipWin.closed) return; const b = pipWin.document.getElementById("pa"); if (!b) return;
