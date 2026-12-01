@@ -650,7 +650,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 74</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 75</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -3607,15 +3607,65 @@ const PAGE_CSS = `html,body{margin:0;font-family:"Segoe UI",Arial,sans-serif;bac
   .card{background:#fff;border:1px solid #e3ddd2;border-radius:14px;padding:12px 14px}.t{display:inline-block;font-size:12px;font-weight:700;color:#0d6b58;background:#e3f4ec;border-radius:8px;padding:1px 8px;margin-bottom:6px}
   .q{font-weight:700;color:#123d7a;font-size:16px;line-height:1.5}.a{margin-top:6px;color:#0b4f41;line-height:1.6}.a.none{color:#8a8f8c}.m{font-size:12px;color:#8a8f8c;margin-top:4px}
   video{width:100%;border-radius:10px;background:#000;display:block}.lead{color:#5c6b66;margin:0}`;
-function pageWin(title, body, dl){
+function pageWin(title, body, dl, css){
   const w = window.open("", "_blank"); if (!w) return toast("Chrome חסם את החלון החדש", true);
-  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PAGE_CSS}</style></head><body><header><b>${esc(title)}</b>${dl || ""}</header><main>${body}</main></body></html>`);
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PAGE_CSS}${css || ""}</style></head><body><header><b>${esc(title)}</b>${dl || ""}</header><main>${body}</main></body></html>`);
   w.document.close();
 }
+/* a real video player for the lecture's videos: recorded videos don't say how long they are, so the browser's own bar
+   is an empty white line. This one finds the length, and shows time, what is left, a bar to drag, mute, speed and full screen. */
+const VP_CSS = `.vp{position:relative;background:#000;border-radius:12px;overflow:hidden;user-select:none}.vp video{width:100%;display:block;max-height:calc(100vh - 230px);min-height:180px;background:#000;cursor:pointer}
+  .vpbar{display:flex;flex-direction:column;gap:6px;padding:8px 12px 10px;background:#10241f;color:#e6efec;direction:ltr}
+  .vptrack{position:relative;height:16px;cursor:pointer;touch-action:none}.vptrack::before{content:"";position:absolute;left:0;right:0;top:5px;height:6px;border-radius:4px;background:#3a5650}
+  .vpfill{position:absolute;left:0;top:5px;height:6px;border-radius:4px;background:#3ccf9b;pointer-events:none}.vpknob{position:absolute;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none}
+  .vprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vprow button{direction:ltr;unicode-bidi:isolate;border:0;background:#1d3a33;color:#fff;border-radius:8px;min-width:36px;height:34px;padding:0 9px;font:inherit;font-size:14px;cursor:pointer}.vprow button:hover{background:#2b4d45}
+  .vprow .pp{background:#0d6b58;min-width:44px;font-size:16px}.vptime{font-variant-numeric:tabular-nums;font-size:15px;font-weight:700}.vptime small{font-weight:400;color:#a9c2ba;font-size:13px}
+  .vpleft{direction:rtl;font-size:13px;color:#a9c2ba;font-variant-numeric:tabular-nums}.vpgrow{flex:1}.vpvol{width:80px;accent-color:#3ccf9b}.vplec{direction:rtl;font-size:12px;color:#a9c2ba}
+  .vpbig{position:absolute;inset:0 0 auto 0;height:calc(100% - 96px);display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:54px;color:#fff;opacity:0;transition:opacity .25s;text-shadow:0 2px 10px rgba(0,0,0,.6)}.vp.paused .vpbig{opacity:.85}
+  .vp:fullscreen video{max-height:calc(100vh - 96px);height:calc(100vh - 96px)}
+  @media (max-width:520px){.vpvol{display:none}.vprow button{min-width:32px;padding:0 7px}}`;
+const vpBox = (url, lecAt) => `<div class="vp paused" data-lec="${lecAt || 0}"><video src="${url}" preload="metadata" playsinline></video><div class="vpbig">▶</div>
+  <div class="vpbar"><div class="vptrack"><div class="vpfill"></div><div class="vpknob"></div></div>
+  <div class="vprow"><button class="bk" title="10 שניות אחורה">−10</button><button class="pp" title="נגן / עצור (רווח)">▶</button><button class="fw" title="10 שניות קדימה">+10</button>
+  <span class="vptime">0:00 <small>/ …</small></span><span class="vpleft"></span><span class="vpgrow"></span><span class="vplec"></span>
+  <button class="mu" title="השתק (M)">🔊</button><input class="vpvol" type="range" min="0" max="1" step="0.05" value="1" title="עוצמה"><button class="sp" title="מהירות">1×</button><button class="fs" title="מסך מלא (F)">⛶</button></div></div></div>`;
+function vpInit(){   // runs inside the video page
+  const f = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0") };
+  const all = [...document.querySelectorAll(".vp")];
+  all.forEach(box => {
+    const v = box.querySelector("video"), q = s => box.querySelector(s), tr = q(".vptrack"), fill = q(".vpfill"), knob = q(".vpknob"), time = q(".vptime"), left = q(".vpleft"), lec = q(".vplec"), pp = q(".pp"), mu = q(".mu"), vol = q(".vpvol"), sp = q(".sp");
+    const lecAt = +box.dataset.lec || 0; let dur = 0, drag = null;
+    const fixDur = () => { if (isFinite(v.duration) && v.duration > 0) { dur = v.duration; draw(); return }   // the recorded file has no length: jump to its end once to learn it
+      const back = () => { if (isFinite(v.duration) && v.duration > 0) { dur = v.duration; v.removeEventListener("durationchange", back); v.removeEventListener("timeupdate", back); v.currentTime = 0; draw() } };
+      v.addEventListener("durationchange", back); v.addEventListener("timeupdate", back); v.currentTime = 1e7 };
+    const draw = () => { const t = drag != null ? drag : v.currentTime, p = dur ? Math.min(100, t / dur * 100) : 0; fill.style.width = p + "%"; knob.style.left = p + "%";
+      time.innerHTML = f(t) + " <small>/ " + (dur ? f(dur) : "…") + "</small>"; left.textContent = dur ? "נשארו " + f(dur - t) : "";
+      if (lecAt) lec.textContent = "בהרצאה: " + f(lecAt + t); pp.textContent = v.paused ? "▶" : "❚❚"; box.classList.toggle("paused", v.paused);
+      mu.textContent = v.muted || v.volume === 0 ? "🔇" : "🔊" };
+    const toggle = () => { if (v.paused) { all.forEach(o => { const ov = o.querySelector("video"); if (ov !== v) ov.pause() }); v.play().catch(() => {}) } else v.pause() };
+    const at = e => { const r = tr.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur };
+    v.addEventListener("loadedmetadata", fixDur); ["timeupdate", "play", "pause", "volumechange", "seeked", "ended"].forEach(ev => v.addEventListener(ev, draw));
+    v.onclick = toggle; pp.onclick = toggle; q(".bk").onclick = () => { v.currentTime = Math.max(0, v.currentTime - 10) }; q(".fw").onclick = () => { v.currentTime = Math.min(dur || 1e7, v.currentTime + 10) };
+    mu.onclick = () => { v.muted = !v.muted; if (!v.muted && v.volume === 0) { v.volume = 1; vol.value = 1 } };
+    vol.oninput = () => { v.volume = +vol.value; v.muted = +vol.value === 0 };
+    sp.onclick = () => { const L = [1, 1.25, 1.5, 2, 0.75], r = L[(L.indexOf(v.playbackRate) + 1) % L.length]; v.playbackRate = r; sp.textContent = r + "×" };
+    q(".fs").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen().catch(() => {}) };
+    tr.onpointerdown = e => { if (!dur) return; tr.setPointerCapture(e.pointerId); drag = at(e); draw() };
+    tr.onpointermove = e => { if (dur) tr.title = f(at(e)); if (drag != null) { drag = at(e); draw() } };
+    tr.onpointerup = e => { if (drag == null) return; v.currentTime = at(e); drag = null; draw() };
+    box.onpointerenter = () => document._vp = box; if (!document._vp) document._vp = box;
+    box._toggle = toggle; draw();
+  });
+  document.addEventListener("keydown", e => { const b = document._vp; if (!b || e.target.closest("input")) return; const v = b.querySelector("video");
+    if (e.key === " " || e.key === "k") { e.preventDefault(); b._toggle() } else if (e.key === "ArrowRight") v.currentTime += 5; else if (e.key === "ArrowLeft") v.currentTime = Math.max(0, v.currentTime - 5);
+    else if (e.key === "m") v.muted = !v.muted; else if (e.key === "f") b.querySelector(".fs").click() });
+}
+const vpScript = () => `<script>(${vpInit.toString()})()<\/script>`;
+const clipSec = n => { const m = n.match(/- (\d\d)-(\d\d)-(\d\d)\./); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0 };
 function openClips(clips){
   const body = clips.map((c, i) => { const u = URL.createObjectURL(c.blob); blobUrls.push(u);
-    return `<div class="card"><span class="t">סרטון ${i + 1}${clipAt(c.name) ? " · " + clipAt(c.name) + " בהרצאה" : ""}</span><video src="${u}" controls preload="metadata"></video></div>` }).join("");
-  pageWin(`${clips.length} סרטונים מתוך ההרצאה`, body);
+    return `<div class="card"><span class="t">סרטון ${i + 1}${clipAt(c.name) ? " · התחיל ב-" + clipAt(c.name) + " בהרצאה" : ""}</span>${vpBox(u, clipSec(c.name))}</div>` }).join("");
+  pageWin(`${clips.length} סרטונים מתוך ההרצאה`, body + vpScript(), "", VP_CSS);
 }
 async function openQA(f){
   const t = await fileText(f), u = URL.createObjectURL(f.blob); blobUrls.push(u);
@@ -3625,11 +3675,13 @@ async function openQA(f){
   const nice = f.name.replace(/\.txt$/i, "");
   pageWin(nice, (items.length ? `<p class="lead">${items.length} שאלות שנשאלו בהרצאה, עם התשובות. כדאי לתרגל אותן לקראת המבחן.</p>` + items.join("") : `<div class="card"><pre style="white-space:pre-wrap;font:inherit;margin:0">${esc(t)}</pre></div>`), `<a href="${u}" download="${esc(f.name)}">הורד</a>`);
 }
+const nice0 = n => n.replace(/\.(pdf|webm|mp4|txt|m4a)$/i, "");
 function openNamed(blob, name){
   const url = URL.createObjectURL(blob); blobUrls.push(url);
+  if (/\.(webm|mp4)$/i.test(name)) { return pageWin(nice0(name), `<div class="card">${clipAt(name) ? `<span class="t">התחיל ב-${clipAt(name)} בהרצאה</span>` : ""}${vpBox(url, clipSec(name))}</div>` + vpScript(), `<a href="${url}" download="${esc(name)}">הורד</a>`, VP_CSS) }   // videos get the real player
   const w = window.open("", "_blank"); if (!w) { window.open(url, "_blank"); return }
   const nice = name.replace(/\.(pdf|webm|txt|m4a)$/i, "");
-  const kind = /\.webm$/i.test(name) ? `<video src="${url}" controls autoplay style="width:100%;height:100%;background:#000"></video>` : `<iframe src="${url}" style="border:0;width:100%;height:100%"></iframe>`;
+  const kind = `<iframe src="${url}" style="border:0;width:100%;height:100%"></iframe>`;
   w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(nice)}</title>
     <style>html,body{margin:0;height:100%;font-family:Segoe UI,Arial,sans-serif;background:#f5f2ec}header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0d6b58;color:#fff}
     header b{flex:1;font-size:15px}a{color:#0d6b58;background:#fff;border-radius:8px;padding:5px 12px;text-decoration:none;font-weight:600;font-size:14px}main{height:calc(100% - 44px)}</style></head>
