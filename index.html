@@ -428,10 +428,16 @@ details.day>summary{padding:10px 14px}
 /* the lecture player: full screen, everything visible at once */
 body.theater-on{overflow:hidden}
 body.theater-on .pbox.stuck{display:none}
-.detail.theater{position:fixed;inset:0;z-index:90;margin:0;background:#f5f2ec;padding:10px 12px;gap:10px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"bar bar" "deck tr" "deck sum"}
-.detail.theater.nodeck{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar bar" "tr sum"}
+.detail.theater{position:fixed;inset:0;z-index:90;margin:0;background:#f5f2ec;padding:10px 12px;gap:10px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr) auto;grid-template-areas:"head head" "deck tr" "deck sum" "bar bar"}
+.detail.theater.nodeck{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "tr sum" "bar bar"}
 .theater .tline{grid-area:bar;position:static;max-width:none}
-.thd{display:flex;align-items:center;gap:8px}
+.trow .tsk,.trow .tpp{direction:ltr;unicode-bidi:isolate}
+.tspd{min-width:46px;font-weight:700;color:var(--go)}
+.thd{grid-area:head;display:flex;align-items:center;gap:8px;min-width:0}
+.theater .tline{box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.ttrack{height:18px;touch-action:none}
+.ttrack.drag .tknob{width:20px;height:20px;margin-left:-10px}
+.ttrack.drag{cursor:grabbing}
 .thd b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
 .thd .tsw{display:none}
 .thd .tx{font-weight:600}
@@ -447,8 +453,8 @@ body.theater-on .pbox.stuck{display:none}
 .theater .tl{cursor:default}.theater .tl .w{cursor:pointer;border-radius:4px}.theater .tl .w:hover{background:#e3efe9}
 .theater .tl.now{font-size:1.02rem}
 @media (max-width:760px){
-  .detail.theater{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"bar" "deck" "tr";padding:6px;gap:6px}
-  .detail.theater.nodeck{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar" "tr"}
+  .detail.theater{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"head" "deck" "tr" "bar";padding:6px;gap:6px}
+  .detail.theater.nodeck{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "tr" "bar"}
   .theater .deck{max-height:33vh;padding:6px;gap:4px}
   .theater .deck > .row,.theater .dstrip{display:none}
   .theater .deck .dbar .dcap{font-size:.75rem}
@@ -462,7 +468,7 @@ body.theater-on .pbox.stuck{display:none}
 .tpp{width:40px;height:40px;border-radius:50%;border:0;background:var(--go);color:#fff;font-size:1rem;cursor:pointer;flex:none}
 .tsk{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:inherit;font-size:.8rem;color:var(--muted);flex:none}
 .tsk:hover{border-color:var(--go);color:var(--go)}
-.tclock{flex:1;min-width:0;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+.tclock{flex:1;min-width:0;white-space:nowrap;text-align:left;padding-left:6px;font-variant-numeric:tabular-nums}
 .tclock b{font-size:1.35rem;color:var(--ink)}.tclock span{color:var(--muted);font-size:.9rem}
 .ttrack{position:relative;height:14px;background:#e9eeec;border-radius:8px;cursor:pointer;direction:ltr}
 .tfill{position:absolute;inset:0 auto 0 0;background:#bfe3d6;border-radius:8px;pointer-events:none}
@@ -637,7 +643,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 71</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 72</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1606,8 +1612,11 @@ async function renderHistory(){
         const thd = el("div","thd"), tname = el("b", null, recTitle(rk) || `הקלטה ${list[0].time}`), tsw = el("button","tsk tsw", "📝 סיכום"), tx = el("button","tsk tx", "✕ סגור");
         [pp, bk, fw, tsw, tx].forEach(b => b.type = "button"); bk.title = "10 שניות אחורה (חץ שמאלה)"; fw.title = "10 שניות קדימה (חץ ימינה)"; pp.title = "נגן / עצור (רווח)"; tx.title = "סגור (Esc). פתיחה מחדש ממשיכה מאותה שנייה";
         thd.append(tname, tsw, tx);
-        track.append(fill, knob); const trow = el("div","trow"); trow.append(pp, bk, clock, fw); tlb.append(thd, trow, track, nowL);
-        detail.appendChild(tlb);
+        const spd = el("button","tsk tspd", "1×"); spd.type = "button"; spd.title = "מהירות ההשמעה";
+        spd.onclick = () => { const L = [1, 1.25, 1.5, 1.75, 2], v = L[(L.indexOf(player ? player.playbackRate : 1) + 1) % L.length]; if (player) { player.playbackRate = v; player.defaultPlaybackRate = v } spd.textContent = v + "×" };
+        track.append(fill, knob); const trow = el("div","trow"); trow.append(bk, pp, fw, clock, spd); tlb.append(nowL, track, trow);
+        detail.append(thd, tlb);   // the name and ✕ on top, the controls at the bottom (like a video player)
+        [pp, bk, fw, tsw, tx, spd].forEach(b => { b.tabIndex = -1; b.addEventListener("mousedown", e => e.preventDefault()) });   // buttons never keep the focus, so the space key is never pressed twice
         tsw.onclick = () => { const on = detail.classList.toggle("showsum"); tsw.textContent = on ? "🎙 תמלול" : "📝 סיכום" };   // phone: transcript or summary
         // a full-screen player: nothing to scroll, closes and opens again at the same second
         const keys = e => { if (detail.hidden || e.defaultPrevented || e.target.closest("[contenteditable], input, textarea")) return;
@@ -1619,10 +1628,19 @@ async function renderHistory(){
         const totalMs = () => { const last = audios.length - 1, pd = player && curPart === last && isFinite(player.duration) && player.duration > 0 ? player.duration*1000 : 0;
           return Math.max(1000, pd ? offs[last] + pd : (ms || offs[last] + partMs(audios[last]))) };
         const seekFrac = e => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) };
-        track.onclick = e => { const f = seekFrac(e); playAt(f * totalMs() / 1000) };
-        track.onmousemove = e => track.title = "קפוץ ל-" + fmt(seekFrac(e) * totalMs());
-        pp.onclick = () => { if (!player) return; if (player.paused) { if (gtime() < 300) playAt(0); else player.play().catch(()=>{}) } else player.pause() };
-        bk.onclick = () => playAt(Math.max(0, gtime() - 10000) / 1000); fw.onclick = () => playAt(Math.min(totalMs(), gtime() + 10000) / 1000);
+        // jump without changing play/pause; the bar can be dragged, showing the second while dragging
+        let scrubT = null, seekBusy = 0;
+        const seekTo = async (ms2, play) => { if (!player) return; const wasPlaying = !player.paused, my = ++seekBusy; ms2 = Math.max(0, Math.min(totalMs() - 300, ms2));
+          let pi = 0; for (let q = 0; q < offs.length; q++) if (offs[q] <= ms2) pi = q;
+          if (pi !== curPart) await loadPart(pi); else if (player.readyState < 1) await new Promise(r => player.addEventListener("loadedmetadata", r, {once: true}));
+          if (my !== seekBusy) return; player.currentTime = (ms2 - offs[pi]) / 1000; scrubT = null; sync();
+          if (play ?? wasPlaying) player.play().catch(()=>{}) };
+        track.onpointerdown = e => { track.setPointerCapture(e.pointerId); scrubT = seekFrac(e) * totalMs(); track.classList.add("drag"); sync() };
+        track.onpointermove = e => { const t = seekFrac(e) * totalMs(); track.title = "קפוץ ל-" + fmt(t); if (scrubT != null) { scrubT = t; sync() } };
+        track.onpointerup = e => { if (scrubT == null) return; track.classList.remove("drag"); seekTo(seekFrac(e) * totalMs()) };
+        track.onpointercancel = () => { scrubT = null; track.classList.remove("drag") };
+        pp.onclick = () => { if (!player) return; if (player.paused) { if (gtime() >= totalMs() - 500) seekTo(0, true); else player.play().catch(()=>{}) } else player.pause() };
+        bk.onclick = () => seekTo(gtime() - 10000); fw.onclick = () => seekTo(gtime() + 10000);
         const into = (box, e) => { const d = e.getBoundingClientRect().top - box.getBoundingClientRect().top; if (d < 0 || d > box.clientHeight - e.offsetHeight) box.scrollTo({top: box.scrollTop + d - box.clientHeight / 3, behavior: "smooth"}) };   // scroll inside the box only, never the page
         // the lecture's videos, at the second they were shown
         const vclips = clips.map(c => { const m = c.name.match(/- (\d\d)-(\d\d)-(\d\d)\.\w+$/); if (!m) return null; const u = URL.createObjectURL(c.blob); blobUrls.push(u); return {u, at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000 + offOf(c), dur: 0} }).filter(Boolean);
@@ -1734,7 +1752,7 @@ async function renderHistory(){
         doc.addEventListener("click", e => { const h = e.target.closest("h4[data-t]"); if (h && e.target === h && e.offsetX < 84) {   /* the time badge at the heading's left edge */ const s = secs.find(x => x.els[0] === h); if (s) playAt(s.t / 1000) } });
         function drawMarks(){   // the markers on the time bar
           if (!marksReady) return; track.querySelectorAll(".mk").forEach(x => x.remove()); const T = totalMs(), pos = t => Math.min(100, t / T * 100) + "%";
-          const mk = (cls, t, w, tip, go) => { const x = el("i", "mk " + cls); x.style.left = pos(t); if (w) x.style.width = `max(4px, ${Math.min(100, w / T * 100)}%)`; x.title = `${tip} · ${fmt(t)}`; x.onclick = e => { e.stopPropagation(); playAt((go ?? t) / 1000) }; track.appendChild(x) };
+          const mk = (cls, t, w, tip, go) => { const x = el("i", "mk " + cls); x.style.left = pos(t); if (w) x.style.width = `max(4px, ${Math.min(100, w / T * 100)}%)`; x.title = `${tip} · ${fmt(t)}`; x.onpointerdown = e => e.stopPropagation(); x.onclick = e => { e.stopPropagation(); seekTo(go ?? t, true) }; track.appendChild(x) };
           deck.forEach((d, i) => mk("sl", d.at, 0, `שקף ${i + 1}`));
           lines.forEach(l => { if (l.qa === "q") mk("q", l.at, 0, "שאלה: " + l.text.slice(0, 60)) });
           stars2.forEach(s => mk("st", s.a, s.b - s.a, "קטע חשוב"));
@@ -1759,8 +1777,8 @@ async function renderHistory(){
           if (deck.length && follow) slideAt(t);
           const ci = clipSync(t);
           // the bar: second, progress, and what is on now
-          const T = totalMs(); fill.style.width = knob.style.left = Math.min(100, t / T * 100) + "%";
-          const ch = `<b>${fmt(t)}</b><span> / ${fmt(T)}</span>`; if (clock._h !== ch) { clock.innerHTML = ch; clock._h = ch }
+          const T = totalMs(), tb = scrubT != null ? scrubT : gtime(); fill.style.width = knob.style.left = Math.min(100, tb / T * 100) + "%";
+          const ch = `<b>${fmt(tb)}</b><span> / ${fmt(T)}</span>`; if (clock._h !== ch) { clock.innerHTML = ch; clock._h = ch }
           const pl = player && !player.paused; if (pp._p !== pl) { pp._p = pl; pp.textContent = pl ? "❚❚" : "▶"; pp.classList.toggle("paused", !pl) }
           const bits = []; if (audios.length > 1) bits.push(`חלק ${curPart + 1} מתוך ${audios.length}`);
           if (ci != null) bits.push(`🎬 סרטון ${ci + 1}`); else if (deck.length && shown >= 0) bits.push(`שקף ${shown + 1} מתוך ${deck.length}`);
