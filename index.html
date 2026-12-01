@@ -566,7 +566,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 56</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 57</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -635,6 +635,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <section class="card setup" id="setupFolder" hidden>
     <h2><i data-i="folder"></i> איפה לשמור את ההקלטות?</h2>
     <button class="btn primary" id="pickFolder" type="button" data-tip="בוחרים בשולחן העבודה את &quot;הקלטות קורס&quot;, ואז &quot;עריכת קבצים&quot; ו&quot;לאפשר בכל ביקור&quot;"><i data-i="folder"></i> בחר תיקייה לשמירה</button>
+    <p class="hint small">Chrome לא מאפשר לבחור את שולחן העבודה עצמו. בחלון שנפתח לוחצים <b>תיקייה חדשה</b>, קוראים לה "הקלטות קורס", נכנסים אליה ורק אז לוחצים <b>בחירת תיקייה</b>.</p>
   </section>
 
   <!-- Idle -->
@@ -792,6 +793,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
     <details class="sheetsec acc" id="profFolder">
       <summary>תיקיית ההקלטות <span class="hint">במחשב הזה</span><span class="chip" id="profFolderChip"></span></summary>
       <p class="hint small" id="profFolderTxt"></p>
+      <p class="hint small" id="profFolderTip">Chrome לא מאפשר לבחור את שולחן העבודה עצמו. בחלון שנפתח לוחצים <b>תיקייה חדשה</b>, קוראים לה "הקלטות קורס", נכנסים אליה ורק אז לוחצים <b>בחירת תיקייה</b>.</p>
       <div class="row"><button class="btn small primary" id="profFolderPick" type="button"></button><button class="btn small" id="profFolderOpen" type="button">פתח את התיקייה</button><button class="btn small" id="profFolderNew" type="button">בחר תיקייה אחרת</button></div>
     </details>
 
@@ -910,7 +912,7 @@ const heDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,
 const ls = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} } };
 /* feedback helpers: every button shows working → ✓ done / ✗ failed, plus a toast message */
 const toastEl = Object.assign(document.createElement("div"), {id:"toast", role:"status"}); document.body.appendChild(toastEl);
-let toastT; function toast(t, bad){ toastEl.textContent=t; toastEl.className="show"+(bad?" bad":""); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.className=bad?"bad":"",3200); logAction(t, bad) }
+let toastT; function toast(t, bad){ toastEl.textContent=t; toastEl.className="show"+(bad?" bad":""); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.className=bad?"bad":"",t.length>90?9000:3200); logAction(t, bad) }
 /* action log: every success/failure message is kept (last 40) */
 window.addEventListener("error", e => { try { logAction("תקלה: " + (e.message || "") + (e.lineno ? " (שורה " + e.lineno + ")" : ""), true) } catch(x){} });
 window.addEventListener("unhandledrejection", e => { try { const r = e.reason; if (r && r.name === "AbortError") return; logAction("תקלה: " + ((r && (r.detail || r.message)) || String(r)), true) } catch(x){} });
@@ -1009,7 +1011,7 @@ async function grant(){ if(!dir) return false; if (dirOk) return true; try { dir
 async function pickFolderFlow(btn){
   let h;
   try { h = await showDirectoryPicker({mode:"readwrite", startIn:"desktop", id:"course"}) }
-  catch(e) { if (e.name === "AbortError") return; mark(btn, false); return say(`Chrome לא נותן לשמור בתיקייה הזאת. בחר תיקייה בתוך שולחן העבודה, למשל "הקלטות קורס".`, true) }
+  catch(e) { if (e.name === "AbortError") { mark(btn, false); return say(`לא נבחרה תיקייה. אם Chrome כתב שאי אפשר לפתוח את התיקייה, זה כי הוא לא מאפשר לבחור את שולחן העבודה עצמו: לוחצים שוב, בחלון לוחצים "תיקייה חדשה", קוראים לה "הקלטות קורס", נכנסים אליה ולוחצים "בחירת תיקייה".`) } mark(btn, false); return say(`Chrome לא נותן לשמור בתיקייה הזאת. בחר תיקייה בתוך שולחן העבודה, למשל "הקלטות קורס".`, true) }
   let p = "denied"; try { p = await h.requestPermission({mode:"readwrite"}) } catch(e){}
   if (p !== "granted") { mark(btn, false); return say(`לא אושרה גישה לתיקייה "${h.name}". לוחצים שוב ובחלון של Chrome בוחרים "עריכת קבצים" / "אפשר".`, true) }
   try { const t = await h.getFileHandle("בדיקת-כתיבה.tmp", {create:true}); const w = await t.createWritable(); await w.write("ok"); await w.close(); await h.removeEntry("בדיקת-כתיבה.tmp") }
@@ -3274,7 +3276,7 @@ function renderProfile(){
     const ok = dir && dirOk;
     $("profFolderChip").textContent = ok ? "מוגדרת ✓" : dir ? "צריך אישור" : "לא נבחרה"; $("profFolderChip").className = "chip" + (ok ? " go" : "");
     $("profFolderTxt").textContent = ok ? `ההקלטות נשמרות בתיקייה "${dir.name}". קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים ממנה לבד.` : dir ? `Chrome צריך אישור לתיקייה "${dir.name}". לוחצים, ובוחרים "אפשר בכל ביקור".` : "בלי תיקייה, ההקלטות נשמרות רק בתוך הדפדפן ונמחקות אחרי שבוע.";
-    $("profFolderPick").textContent = ok ? "החלף תיקייה" : dir ? "אשר גישה" : "בחר תיקייה"; $("profFolderOpen").hidden = !ok; $("profFolderNew").hidden = ok || !dir;
+    $("profFolderPick").textContent = ok ? "החלף תיקייה" : dir ? "אשר גישה" : "בחר תיקייה"; $("profFolderOpen").hidden = !ok; $("profFolderTip").hidden = ok; $("profFolderNew").hidden = ok || !dir;
   }
   const nbs = ls.get("notebooks", []), cur = currentNb();
   $("profNbChip").textContent = nbs.length ? `${nbs.length} ${nbs.length === 1 ? "מחברת" : "מחברות"}` : "אין עדיין"; $("profNbChip").className = "chip" + (nbs.length ? " go" : "");
