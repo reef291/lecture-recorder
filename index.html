@@ -296,6 +296,13 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .avatar svg.i{width:24px;height:24px}
 .ib .avl{font-weight:700;font-size:1rem;color:var(--go)}
 .easyhow{margin:6px 0 0;padding-inline-start:20px;line-height:1.6}.easyhow li{margin:2px 0}
+#introCard{width:min(440px,94vw);top:12vh;text-align:center}
+#introCard .introbig{font-size:2.6rem;line-height:1;margin:6px 0 2px}
+#introCard h2{justify-content:center;padding-inline-start:0;margin:0}
+#introCard p{margin:0;color:var(--muted);line-height:1.6}
+.introdots{display:flex;gap:6px;justify-content:center}.introdots i{width:8px;height:8px;border-radius:50%;background:#ddd6ca}.introdots i.on{background:var(--go)}
+#introCard .row{justify-content:center}
+@media (max-width:600px){#introCard{top:0;display:flex;flex-direction:column;justify-content:center}}
 .easysteps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .easysteps li{display:flex;align-items:center;gap:8px;font-size:.93rem}
 .easysteps li b{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;background:#e7e2d8;color:var(--muted)}
@@ -566,7 +573,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 59</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 60</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -813,8 +820,16 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
     <details class="sheetsec acc">
       <summary>המכשיר הזה <span class="hint">למחשב משותף</span></summary>
       <p class="hint small">מוחק מהמכשיר הזה את המפתחות ואת החיבור ל-Google. ההקלטות לא נמחקות, והמפתחות נשארים שמורים ב-Drive שלך, כך שבהתחברות הבאה הם יחזרו.</p>
-      <div class="row"><button class="btn small" id="profOut" type="button">התנתק מהמכשיר הזה</button></div>
+      <div class="row"><button class="btn small" id="profOut" type="button">התנתק מהמכשיר הזה</button><button class="btn small" id="profIntro" type="button">הצג שוב את ההדרכה</button></div>
     </details>
+  </section>
+
+  <section class="card sheet" id="introCard" hidden>
+    <div class="introbig" id="introIc"></div>
+    <h2 id="introH"></h2>
+    <p id="introP"></p>
+    <div class="introdots" id="introDots"></div>
+    <div class="row"><button class="btn primary" id="introNext" type="button"></button><button class="btn small" id="introSkip" type="button">דלג</button></div>
   </section>
 
   <section class="card sheet" id="nbCard" hidden>
@@ -3492,6 +3507,22 @@ function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); if
   if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx"); x.innerHTML = icon("close"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(c => c.hidden = true); $("sheetBg").hidden = true; hideTip() }
 $("sheetBg").onclick = closeSheets;
+/* a light 3-step welcome for a new user: what it is, how to use it, what to connect */
+const INTRO = [
+  ["🎙️", "מקליט הרצאות", "מקליט את השיעור, מתמלל אותו ומסכם לבד. ההקלטות נשמרות אצלך."],
+  ["⭐", "בזמן השיעור", PHONE ? "לוחצים <b>התחל</b>. משהו חשוב? לוחצים <b>חשוב!</b>. לא שמעת שאלה? לוחצים <b>מה התשובה</b>." : "לוחצים <b>התחל</b>. משהו חשוב? לוחצים <b>חשוב!</b> או רווח. לא שמעת שאלה? לוחצים <b>מה התשובה</b>."],
+  ["✨", "חיבור אחד, בחינם", "כדי לקבל תמלול וסיכום, מחברים פעם אחת את Gemini בפרופיל. לוקח בערך דקה."]];
+let introI = 0;
+function renderIntro(){ const x = INTRO[introI], last = introI === INTRO.length - 1;
+  $("introIc").textContent = x[0]; $("introH").textContent = x[1]; $("introP").innerHTML = x[2];
+  $("introDots").innerHTML = INTRO.map((_, i) => `<i class="${i === introI ? "on" : ""}"></i>`).join("");
+  $("introNext").textContent = last ? (gemKey() ? "בוא נתחיל" : "חבר עכשיו") : "הבא"; $("introSkip").hidden = last }
+function introDone(){ ls.set("introSeen", true); closeSheets() }
+function showIntro(){ ls.set("introSeen", true); introI = 0; renderIntro(); openSheet("introCard"); const x = $("introCard").querySelector(".sheetx"); if (x) x.onclick = introDone }
+$("introNext").onclick = () => { if (introI < INTRO.length - 1) { introI++; renderIntro(); return } introDone(); if (!gemKey()) { openSheet("aiCard"); $("easyBox").open = true } };
+$("introSkip").onclick = introDone;
+$("profIntro").onclick = showIntro;
+setTimeout(() => { if (!ls.get("introSeen", false) && !ls.get("log", []).length && $("vIdle") && !$("vIdle").hidden) showIntro(); else if (!ls.get("introSeen", false)) ls.set("introSeen", true) }, 600);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets() });
 document.querySelectorAll("[data-sheet]").forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 $("barFolder").onclick = () => openFolder();
