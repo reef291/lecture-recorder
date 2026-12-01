@@ -208,7 +208,7 @@ details.day[open]>summary{border-bottom:0}
 @keyframes blink{50%{opacity:0}}
 .livedot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rec);margin-top:6px;animation:p 1.2s infinite}
 .tabs{display:flex;gap:4px;background:#f1efe9;border-radius:12px;padding:4px}
-.tab{flex:1;border:0;background:none;border-radius:9px;padding:7px 8px;font:inherit;font-weight:600;font-size:.9rem;color:var(--muted);cursor:pointer}
+.tab{flex:1;white-space:nowrap;border:0;background:none;border-radius:9px;padding:7px 8px;font:inherit;font-weight:600;font-size:.9rem;color:var(--muted);cursor:pointer}
 .tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tab .cnt{font-weight:500;font-size:.78rem;color:var(--muted)}
 .tabbody{display:flex;flex-direction:column;gap:6px;position:relative}
@@ -315,6 +315,8 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .thumb.clip svg.i{width:26px;height:26px}
 /* ===== live summary document ===== */
 .doctools{display:flex;gap:4px}
+.tabs .doctools{flex:none;align-items:center;padding-inline-start:4px} .tabs .doctools .dt{background:#fff}
+body.recording #installBtn{display:none}
 .dt{width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font:600 .9rem "Heebo",Arial;color:var(--ink)}
 .dt:hover{background:var(--go-soft)}
 .sumdoc{height:46vh;min-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-size:.95rem;line-height:1.6;outline:none;text-align:start}
@@ -521,7 +523,13 @@ body.selmode .recic{background:#fff;border:2px solid var(--go)}
   #vRec.side .hint{font-size:.8rem;margin:0}
   #vRec.side .sidecol{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-height:0;height:100%}
   #vRec.side .sidecol:has(> #slidePanel:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(260px,34%)}
-  #vRec.side .notes{min-height:0;overflow:hidden;padding:12px}
+  #vRec.side .notes{min-height:0;overflow:hidden;padding:10px 12px;gap:7px}
+  #vRec.side .notes .sechead h3{font-size:1rem;margin:0}
+  #vRec.side .ansrow{gap:4px 8px} #vRec.side .ansrow .btn{padding:5px 10px}
+  #vRec.side .twbox{height:3em}
+  #vRec.side .livebar{min-height:0;padding:5px 9px}
+  #vRec.side .sidecol:has(> #slidePanel:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(230px,28%)}
+  #vRec.side .sumdoc,#vRec.side .trbox{scrollbar-width:thin}
   #vRec.side .anscard{max-height:30%;overflow:auto;flex:none}
   #vRec.side .notes .tabbody:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
   #vRec.side .sumdoc,#vRec.side .trbox{height:auto;flex:1;min-height:0}
@@ -573,7 +581,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 60</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 62</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -691,13 +699,13 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
     <div class="tabs" role="tablist">
       <button class="tab on" type="button" data-tab="tabSum">הסיכום שלי</button>
       <button class="tab" type="button" data-tab="tabTr">התמלול <span id="trCount" class="cnt"></span></button>
-    </div>
-    <div class="tabbody" id="tabSum">
       <div class="doctools">
         <button type="button" class="dt" data-cmd="h" data-tip="כותרת"><b>כ</b></button>
         <button type="button" class="dt" data-cmd="b" data-tip="מודגש (Ctrl+B)"><b>B</b></button>
         <button type="button" class="dt" data-cmd="p" data-tip="נקודה">•</button>
       </div>
+    </div>
+    <div class="tabbody" id="tabSum">
       <div id="sumDoc" class="sumdoc" contenteditable="true" spellcheck="false" data-ph="כאן ייכתב הסיכום – כותרות לפי נושא ונקודות קצרות. אפשר לערוך ולהוסיף בכל רגע."></div>
 
     </div>
@@ -950,7 +958,7 @@ async function act(btn, fn, okMsg, badMsg){
   catch(e){ mark(btn, false, "✗ לא הצליח"); toast(badMsg || "משהו לא עבד, נסה שוב", true) }
 }
 function say(t, bad){ if (t && bad) try { logAction(t, true) } catch(e){} const m=$("msg"); m.hidden=!t; m.className="alert"+(bad?" bad":(t||"").startsWith("✓")?" ok":""); m.textContent=t||""; if (t && document.querySelector(".card.sheet:not([hidden])")) toast(t, bad) }
-function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); if (v === "vIdle") setTimeout(() => window.renderReady && renderReady(), 0); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
+function show(v){ ["vIdle","vRec","vSave","vDone"].forEach(x => $(x).hidden = x!==v); if (v === "vIdle") setTimeout(() => window.renderReady && renderReady(), 0); const busy = v==="vRec"||v==="vSave"; $("histCard").hidden = busy; document.body.classList.toggle("recording", busy); if (busy) closeSheets(); $("courseInfo").hidden = busy || !$("courseInfo").textContent; $("setupFolder").hidden = busy || !!dir || !window.showDirectoryPicker }
 
 /* ---------- IndexedDB: unsaved audio chunks + slides, wiped after saving ---------- */
 const dbp = new Promise((res, rej) => {
@@ -1814,7 +1822,7 @@ function meter(){ const buf=new Uint8Array(analyser.fftSize); const loop=()=>{ a
 function setSide(on){ $("sideCol").hidden = !on; $("vRec").classList.toggle("side", on); document.body.classList.toggle("wide", on); fitRec(); if (on) scrollTo(0, 0) }
 function fitRec(){   // the recording screen takes exactly the rest of the window
   const r = $("vRec"); if (r.hidden || !r.classList.contains("side")) return;
-  const h = Math.max(460, Math.floor(innerHeight - (r.getBoundingClientRect().top + scrollY) - 12)) + "px";
+  const h = Math.max(620, Math.floor(innerHeight - (r.getBoundingClientRect().top + scrollY) - 12)) + "px";
   if (r.style.getPropertyValue("--recH") !== h) r.style.setProperty("--recH", h);
 }
 addEventListener("resize", fitRec);
@@ -2331,6 +2339,7 @@ $("trJump").onclick = () => { const b = $("trText"); b.scrollTop = b.scrollHeigh
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
   for (const id of ["tabSum","tabTr"]) $(id).hidden = id !== t.dataset.tab;
+  document.querySelector(".tabs .doctools").style.visibility = t.dataset.tab === "tabSum" ? "" : "hidden";
   if (t.dataset.tab === "tabTr") { const b = $("trText"); b.scrollTop = b.scrollHeight; $("trJump").hidden = true }
 });
 function setStt(t, bad){ const c = $("sttState"); c.textContent = t; c.className = "chip" + (bad ? "" : " go") }
@@ -2575,10 +2584,10 @@ function renderQ(){
   const i = qHist.indexOf(e), n = qHist.length;
   d.getElementById("qn").textContent = i === n - 1 ? "השאלה האחרונה" : `שאלה ${i + 1} מתוך ${n}`;
   d.getElementById("qprev").disabled = i <= 0; d.getElementById("qnext").disabled = i >= n - 1;
-  d.getElementById("lqq").textContent = e.shortQ ? e.shortQ.replace(/[?.\s]+$/, "") + "?" : clip(qText(e), 8);
+  d.getElementById("lqq").textContent = e.shortQ ? e.shortQ.replace(/[?.\s]+$/, "") + "?" : qText(e);
   const a = d.getElementById("lqa2");
   a.className = e.answer ? "la" : "la wait";
-  a.textContent = e.state === "busy" ? "מחפש תשובה…" : e.answer ? (e.short || clip(e.answer, 12)) + (e.quick ? " (בודק…)" : "") : e.state === "none" ? "לא נמצאה תשובה." : "לחץ כאן כדי לחפש תשובה.";
+  a.textContent = e.state === "busy" ? "מחפש תשובה…" : e.answer ? (e.short || e.answer) + (e.quick ? " (בודק…)" : "") : e.state === "none" ? "לא נמצאה תשובה." : "לחץ כאן כדי לחפש תשובה.";
 }
 function renderQHist(){   // the main page: every question so far, newest first; a click shows its answer (or looks for one)
   const box = $("qHist"); if (!box) return;
@@ -2946,15 +2955,14 @@ async function openPip(){
     #ts{flex:none;font-size:11.5px;line-height:1.35;color:#5c4a14;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:15px}
     #ts:empty{display:none}
     @media (max-height:170px){ #ts{display:none!important} }
-    #lqa{display:none;flex:none;background:#fff;border:1px solid #cfe3d8;border-radius:8px;padding:4px 7px;font-size:12px;line-height:1.4;cursor:pointer}
-    #lqa .ql{color:#123d7a;font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-    #lqa .ql{color:#1a5fb4!important} #lqa .la{color:#0b7a4b;font-weight:600;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
+    #lqa{display:none;flex:0 1 auto;max-height:62vh;overflow:auto;scrollbar-width:thin;min-height:0;background:#fff;border:1px solid #cfe3d8;border-radius:8px;padding:4px 7px;font-size:12px;line-height:1.4;cursor:pointer}
+    #lqa .ql{color:#123d7a;font-weight:700}
+    #lqa .ql{color:#1a5fb4!important} #lqa .la{color:#0b7a4b;font-weight:600;margin-top:2px;font-size:13px}
     #lqa .la.wait{background:none;color:#777;font-size:11px;padding:0}
     #lqa small{font-size:10px;color:#888;font-weight:700}
     .qnav{display:flex;justify-content:space-between;align-items:center;gap:4px}
     .qnav button{border:0;background:none;color:#1a5fb4;font:600 10px "Segoe UI",Arial;cursor:pointer;padding:0 2px}
     .qnav button:disabled{color:#ccc;cursor:default}
-    @media (max-height:260px){ #lqa .la{-webkit-line-clamp:2} }
     @media (max-height:215px){ #lqa{display:none!important} }
     .lbl{font-size:12px;color:#6b5300;font-weight:600}
     #sp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
