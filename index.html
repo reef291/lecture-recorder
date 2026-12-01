@@ -581,7 +581,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 64</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 65</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -2804,17 +2804,48 @@ function peopleOnly(A){   // only people on Zoom/Meet, nothing presented: camera
   return f(dark) > 0.8 && f(bright) < 0.05 && f(ink) < 0.08 && f(mid) >= 0.05 && reg.filter(x => x >= 3).length >= 4;   // a grid of dark name tiles
 }
 let lastSaved = null;   // {key, sid, at, idx, thumb} of the newest saved slide
-async function grabSlide(){
+/* the mouse: Chrome always draws it into a shared screen. A few still frames are kept, and the saved slide is their
+   per-pixel median, so a mouse that moved during those seconds disappears from the picture. */
+let stillFrames = [];
+function grabFrame(){
   const w = Math.min(1600, videoEl.videoWidth), h = Math.round(videoEl.videoHeight*w/videoEl.videoWidth);
-  const c = document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(videoEl,0,0,w,h);
+  const c = document.createElement("canvas"); c.width=w; c.height=h; const g = c.getContext("2d", {willReadFrequently:true}); g.drawImage(videoEl,0,0,w,h);
+  return g.getImageData(0,0,w,h);
+}
+function keepStill(still){ if (!still) { stillFrames = []; return } try { stillFrames.push(grabFrame()); if (stillFrames.length > 4) stillFrames.shift() } catch(e){} }
+async function grabSlide(){
+  const cur = grabFrame(), {width: w, height: h} = cur;
+  const fr = stillFrames.filter(f => f.width === w && f.height === h).slice(-2).concat([cur]);
+  if (fr.length === 3) { const a = fr[0].data, b = fr[1].data, c2 = fr[2].data, o = cur.data;
+    for (let i = 0; i < o.length; i++) { const x = a[i], y = b[i], z = c2[i]; o[i] = x > y ? (y > z ? y : (x > z ? z : x)) : (x > z ? x : (y > z ? z : y)) } }
+  const c = document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").putImageData(cur,0,0);
   return {w, h, blob: await new Promise(r=>c.toBlob(r,"image/jpeg",0.7))};
 }
+/* a fingerprint of the slide itself: only its page (found by its flat bright background), stretched to a fixed size,
+   so the same slide is recognised again in another Zoom layout or size, with other faces beside it or the mouse on it */
+let savedKeys = [], savedKeysSid = "", lastKeyIdx = -1;
+function slideKey(A){
+  const rows = new Array(BH).fill(0), cols = new Array(BW).fill(0);
+  for (let j=0;j<BH;j++) for (let i=0;i<BW;i++){
+    let lo = 255, hi = 0, sum = 0; for (let y=j*4;y<j*4+4;y++) for (let x=i*4;x<i*4+4;x++){ const v = A[y*SW+x]; sum += v; if (v < lo) lo = v; if (v > hi) hi = v }
+    if (sum/16 > 150 && hi - lo <= 10) { rows[j]++; cols[i]++ }
+  }
+  const span = (p, n) => { const mx = Math.max(...p); if (mx < n * 0.25) return [0, n - 1]; let a = 0, b = n - 1; while (p[a] < mx * 0.3) a++; while (p[b] < mx * 0.3) b--; return [a, b] };
+  const [r0, r1] = span(rows, BH), [c0, c1] = span(cols, BW), x0 = c0*4, y0 = r0*4, ww = (c1 - c0 + 1)*4, hh = (r1 - r0 + 1)*4;
+  const KW = 48, KH = 27, k = new Uint8Array(KW*KH);
+  for (let y=0;y<KH;y++) for (let x=0;x<KW;x++){ let s = 0, n = 0;
+    const ya = y0 + Math.floor(y*hh/KH), yb = Math.max(ya + 1, y0 + Math.floor((y+1)*hh/KH)), xa = x0 + Math.floor(x*ww/KW), xb = Math.max(xa + 1, x0 + Math.floor((x+1)*ww/KW));
+    for (let yy=ya; yy<yb; yy++) for (let xx=xa; xx<xb; xx++){ s += A[yy*SW+xx]; n++ } k[y*KW+x] = s / n }
+  return k;
+}
+function keyDiff(a, b){ let d = 0, big = 0; for (let i=0;i<a.length;i++){ const v = Math.abs(a[i]-b[i]); d += v; if (v > 40) big++ } return {avg: d / a.length, big: big / a.length} }
+function seenKey(k){ if (savedKeysSid !== sid) { savedKeys = []; savedKeysSid = sid } return savedKeys.findIndex(o => { const d = keyDiff(k, o); return d.avg < 9 && d.big < 0.06 }) }
 async function saveSlide(sig){
   snapBusy = true;
   try {
     const {w, h, blob} = await grabSlide(), at = Date.now()-partStart;
     const key = await add("slides",{sid, at, w, h, blob});
-    savedSigs.push({g: sig, ink: inkMask(sig)}); slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
+    savedSigs.push({g: sig, ink: inkMask(sig)}); if (savedKeysSid !== sid) { savedKeys = []; savedKeysSid = sid } savedKeys.push(slideKey(sig)); lastKeyIdx = savedKeys.length - 1; slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
     addThumb(blob, at, key, sig);
     lastSaved = {key, sid, at, idx: savedSigs.length - 1, thumb: $("strip").firstElementChild, savedAt: Date.now() - 6000};
     return true;
@@ -2827,7 +2858,7 @@ async function refreshLastSlide(sig, newAt){   // same slide, something was adde
     const {w, h, blob} = await grabSlide();
     if (newAt != null) lastSaved.at = newAt;   // a quick flip: the slide that stayed is the one shown from now
     await req("slides","readwrite",st=>st.put({sid, at: lastSaved.at, w, h, blob}, lastSaved.key));
-    savedSigs[lastSaved.idx] = {g: sig, ink: inkMask(sig)};
+    savedSigs[lastSaved.idx] = {g: sig, ink: inkMask(sig)}; if (lastKeyIdx >= 0 && savedKeysSid === sid) savedKeys[lastKeyIdx] = slideKey(sig);
     const img = lastSaved.thumb && lastSaved.thumb.querySelector("img");
     if (lastSaved.thumb) lastSaved.thumb.querySelector("small").textContent = `שקף ${savedSigs.length > lastSaved.idx ? lastSaved.idx + 1 : ""} · ${fmt(Date.now()-partStart)}`;
     if (img) { const url = URL.createObjectURL(blob); thumbUrls.push(url); img.src = url; lastSaved.thumb.classList.remove("new"); void lastSaved.thumb.offsetWidth; lastSaved.thumb.classList.add("new") }
@@ -2877,7 +2908,7 @@ async function captureSlide(force){
   watchClip(motion);
   if (clipRec) return false;                                        // a video is playing: it is being saved as a clip
   const still = step && step.reduce((a,v)=>a+v,0)/NB < 0.08;     // a small video tile or the mouse may move
-  stableN = still ? stableN + 1 : 0;
+  stableN = still ? stableN + 1 : 0; keepStill(still);
   if (!still) { stableHist = [sig]; return false }
   stableHist.push(sig); if (stableHist.length > 6) stableHist.shift();
   if (stableN < 3) return false;                                  // wait until it has stood still ~6 seconds
@@ -2898,6 +2929,7 @@ async function captureSlide(force){
     if (li >= 0 && diffs[li] === closest && closest >= 0.03 && !snapBusy) await refreshLastSlide(sig);   // keep its newest, fullest version
     return false;
   }
+  const key = slideKey(sig); if (seenKey(key) >= 0) return false;   // the same slide again, in another layout or size
   if (Date.now() < pauseUntil) return false;
   if (maskOwn && document.visibilityState === "visible" && document.hasFocus() && ownArea() >= .45) return false;   // you are working in the big recorder window: the slides are behind it
   autoTimes = autoTimes.filter(t => Date.now()-t < 120e3);
