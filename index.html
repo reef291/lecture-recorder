@@ -290,6 +290,11 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:currentC
 .daytot{font-weight:500;opacity:.9;font-size:.95rem}
 .trow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .easy{border-color:#bfe3d6;background:#f3fbf7}
+.prof{display:flex;align-items:center;gap:12px;margin-top:-4px}
+.prof b{display:block;font-size:1rem}.prof small{display:block;color:var(--muted);font-size:.85rem}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-weight:700;font-size:1.25rem;flex:none}
+.avatar svg.i{width:24px;height:24px}
+.ib .avl{font-weight:700;font-size:1rem;color:var(--go)}
 .easyhow{margin:6px 0 0;padding-inline-start:20px;line-height:1.6}.easyhow li{margin:2px 0}
 .easysteps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .easysteps li{display:flex;align-items:center;gap:8px;font-size:.93rem}
@@ -561,13 +566,13 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 53</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 54</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
     <nav class="iconbar">
       <button class="ib" type="button" data-sheet="nbCard" data-tip="המחברת שלי ב-NotebookLM"><i data-i="notebook"></i></button>
-      <button class="ib" type="button" data-sheet="aiCard" data-tip="חיבורים: Gemini, Groq ו-Drive"><i data-i="ai"></i></button>
+      <button class="ib" type="button" id="barProfile" data-sheet="aiCard" data-tip="הפרופיל שלי: חיבורים והגדרות"><i data-i="user"></i></button>
       <button class="ib" type="button" data-sheet="examCard" data-tip="הכנה למבחן"><i data-i="exam"></i></button>
       <button class="ib" type="button" id="barFolder" data-tip="פתח את תיקיית ההקלטות"><i data-i="folder"></i></button>
       <button class="ib" type="button" data-sheet="trashCard" data-tip="פח – הקלטות שנמחקו (אפשר להחזיר)"><i data-i="trash"></i></button>
@@ -736,7 +741,11 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 
   <!-- Notebook -->
   <section class="card sheet" id="aiCard" hidden>
-    <div class="sechead"><h2><i data-i="ai"></i> חיבורים</h2></div>
+    <div class="sechead"><h2><i data-i="user"></i> הפרופיל שלי</h2></div>
+    <div class="prof">
+      <span class="avatar" id="profAv"></span>
+      <div><b id="profName"></b><small id="profSub"></small></div>
+    </div>
     <p class="lead" id="aiHint"></p>
 
     <details class="sheetsec acc" id="easyBox" open>
@@ -778,11 +787,29 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
       <p class="hint small" id="driveState"></p>
     </details>
 
+    <details class="sheetsec acc" id="profFolder">
+      <summary>תיקיית ההקלטות <span class="hint">במחשב הזה</span><span class="chip" id="profFolderChip"></span></summary>
+      <p class="hint small" id="profFolderTxt"></p>
+      <div class="row"><button class="btn small primary" id="profFolderPick" type="button"></button><button class="btn small" id="profFolderOpen" type="button">פתח את התיקייה</button></div>
+    </details>
+
+    <details class="sheetsec acc" id="profNb">
+      <summary>המחברות שלי ב-NotebookLM <span class="chip" id="profNbChip"></span></summary>
+      <p class="hint small" id="profNbTxt"></p>
+      <div class="row"><button class="btn small" id="profNbGo" type="button">נהל מחברות</button></div>
+    </details>
+
     <details class="sheetsec acc gloss">
       <summary>מילון מונחים <span class="hint">לתמלול מדויק יותר</span></summary>
       <label class="hint"><input type="checkbox" id="glossOn"> ללמוד מונחים מהתיקונים שלי ולשלוח אותם עם כל בקשה</label>
       <p class="hint small" id="glossList"></p>
       <button class="btn small" id="glossClear" type="button">נקה את המילון</button>
+    </details>
+
+    <details class="sheetsec acc">
+      <summary>המכשיר הזה <span class="hint">למחשב משותף</span></summary>
+      <p class="hint small">מוחק מהמכשיר הזה את המפתחות ואת החיבור ל-Google. ההקלטות לא נמחקות, והמפתחות נשארים שמורים ב-Drive שלך, כך שבהתחברות הבאה הם יחזרו.</p>
+      <div class="row"><button class="btn small" id="profOut" type="button">התנתק מהמכשיר הזה</button></div>
     </details>
   </section>
 
@@ -859,6 +886,7 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   timer: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  user: '<circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.2c.9-3.9 3.9-6 7.5-6s6.6 2.1 7.5 6"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3 9.7h4.5M3 14.3h4.5M16.5 9.7H21M16.5 14.3H21"/>',
@@ -3216,7 +3244,25 @@ async function driveFlush(ask){   // upload everything waiting; ask=true comes f
   } catch(e) { if (ask) toast("הגיבוי ל-Drive לא הצליח: " + (e.message === "popup" || e.message === "popup_closed" ? "חלון ההתחברות נסגר" : e.message), true) }
   finally { driveBusy = false; renderDrive() }
 }
-function renderDrive(){
+function renderProfile(){
+  if (!$("profAv")) return;
+  const em = ls.get("gEmail", ""), all = !!(gemKey() && (driveOn() || !gClientId()));
+  $("profAv").innerHTML = em ? esc(em[0].toUpperCase()) : icon("user");
+  $("profName").textContent = em || "עוד לא התחברת";
+  $("profSub").textContent = em ? (all ? "הכול מחובר. מה ששלך נשמר אצלך וב-Drive שלך." : "מחובר ל-Google. נשאר לחבר את מה שמסומן למטה.") : "מתחברים פעם אחת עם Google, והכול נשמר על החשבון שלך.";
+  const bp = $("barProfile"); if (bp) bp.innerHTML = em ? `<span class="avl">${esc(em[0].toUpperCase())}</span>` : icon("user");
+  const pf = $("profFolder"); pf.hidden = PHONE || !window.showDirectoryPicker;
+  if (!pf.hidden) {
+    const ok = dir && dirOk;
+    $("profFolderChip").textContent = ok ? "מוגדרת ✓" : dir ? "צריך אישור" : "לא נבחרה"; $("profFolderChip").className = "chip" + (ok ? " go" : "");
+    $("profFolderTxt").textContent = ok ? `ההקלטות נשמרות בתיקייה "${dir.name}". קבצים בני יותר מ-${KEEP_DAYS} ימים נמחקים ממנה לבד.` : dir ? `Chrome צריך אישור לתיקייה "${dir.name}". לוחצים, ובוחרים "אפשר בכל ביקור".` : "בלי תיקייה, ההקלטות נשמרות רק בתוך הדפדפן ונמחקות אחרי שבוע.";
+    $("profFolderPick").textContent = ok ? "החלף תיקייה" : dir ? "אשר גישה" : "בחר תיקייה"; $("profFolderOpen").hidden = !ok;
+  }
+  const nbs = ls.get("notebooks", []), cur = currentNb();
+  $("profNbChip").textContent = nbs.length ? `${nbs.length} ${nbs.length === 1 ? "מחברת" : "מחברות"}` : "אין עדיין"; $("profNbChip").className = "chip" + (nbs.length ? " go" : "");
+  $("profNbTxt").textContent = cur ? `ההקלטות נשלחות אל "${cur.name}".` : "לשם מעלים את ההקלטות והסיכומים, ושם שואלים שאלות על החומר.";
+}
+function renderDrive(){ setTimeout(renderProfile, 0);
   const box = $("driveBox"); if (!box) return;
   box.hidden = !gClientId();
   const on = driveOn(), q = ls.get("driveQueue", []), last = ls.get("driveLast", 0);
@@ -3419,13 +3465,20 @@ $("autoAns").checked = ls.get("autoAns", true); $("autoAns").onchange = () => ls
 const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
 enterTo("aiKey", "aiSave"); enterTo("groqKey", "groqSave"); enterTo("nbUrl", "nbSave"); enterTo("nbName", "nbSave");
 /* sheets: the extra cards open as windows over the page */
-function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
+function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); if (id === "aiCard") renderProfile(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
   if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx"); x.innerHTML = icon("close"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(c => c.hidden = true); $("sheetBg").hidden = true; hideTip() }
 $("sheetBg").onclick = closeSheets;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets() });
 document.querySelectorAll("[data-sheet]").forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 $("barFolder").onclick = () => openFolder();
+$("profFolderPick").onclick = async e => { if (dir && !dirOk) await grant(); else await pickFolderFlow(e.currentTarget); renderFolderChip(); renderReady(); renderHistory(); renderProfile() };
+$("profFolderOpen").onclick = () => openFolder();
+$("profNbGo").onclick = () => openSheet("nbCard");
+$("profOut").onclick = () => { if (!confirm("להתנתק מהמכשיר הזה? המפתחות והחיבור ל-Google יימחקו מכאן. ההקלטות נשארות.")) return;
+  ["gemKey", "gemModel", "groqKey", "groqSkip", "driveOn", "gEmail", "gKeysFile", "keysSig", "keysPulled"].forEach(k => localStorage.removeItem(k));
+  gTok = null;
+  renderAi(); renderGroq(); renderDrive(); renderReady(); renderEasy(); renderProfile(); toast("התנתקת מהמכשיר הזה") };
 $("barFolder").dataset.tip = "פתח את תיקיית ההקלטות";
 $("trashEmpty").onclick = async () => { if (!(await ask("לרוקן את הפח?", "כל מה שבפח יימחק לצמיתות.", "רוקן"))) return; for (const x of await listTrash()) { try { await x.gone() } catch(e){} } renderTrash() };
 purgeTrash();
