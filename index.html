@@ -650,7 +650,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 73</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 74</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -3405,6 +3405,28 @@ function pipUpdate(){
 }
 function closePip(){ try { pipWin && pipWin.close() } catch(e){} pipWin = null }
 $("pipBtn").onclick = async e => { if (!(await openPip())) { mark(e.currentTarget, false); toast("החלון הצף לא נפתח. נסה שוב", true) } };
+function noPcAudio(surf){   // "computer sound" was chosen but none came: say exactly why, and let the user try again
+  return new Promise(res => {
+    const why = surf === "window" ? 'בחרת <b>חלון</b>. חלון בודד לא מעביר קול, רק <b>"כל המסך"</b> או כרטיסייה.'
+      : surf === "browser" ? 'בחרת <b>כרטיסייה</b> בלי לסמן <b>"שתף גם את האודיו של הכרטיסייה"</b>.'
+      : surf === "monitor" ? 'בחרת את כל המסך, אבל בלי לסמן <b>"שתף גם את האודיו של המערכת"</b> בתחתית החלון.'
+      : "לא נבחר מה לשתף.";
+    const m = el("div","modal"), c = el("div","card"); c.style.maxWidth = "470px";
+    c.innerHTML = `<h2>${icon("monitor")} קול המחשב לא הגיע</h2>
+      <p style="margin:0 0 6px">${why} לכן שום דבר עוד לא מוקלט, וגם לא המיקרופון.</p>
+      <div class="guide">
+        <div class="gstep"><span class="gnum">1</span><div>למעלה בוחרים <b>"כל המסך"</b> <small>(Entire screen)</small> ולוחצים על התמונה של המסך</div></div>
+        <div class="gfake"><span>כרטיסייה</span><span>חלון</span><span class="on">כל המסך</span></div>
+        <div class="gstep"><span class="gnum">2</span><div>למטה מסמנים <b>"שתף גם את האודיו של המערכת"</b> <small>(Also share system audio)</small></div></div>
+        <div class="gfake gtick">${icon("check")} שתף גם את האודיו של המערכת</div>
+        <div class="gstep"><span class="gnum">3</span><div>לוחצים <b>"שיתוף"</b></div></div>
+      </div>`;
+    const row = el("div","row"), again = el("button","btn primary"), mic = el("button","btn"), no = el("button","btn");
+    again.type = mic.type = no.type = "button"; again.innerHTML = icon("monitor") + " נסה שוב"; mic.innerHTML = icon("mic") + " הקלט מהמיקרופון במקום"; no.textContent = "ביטול";
+    const done = v => { m.remove(); res(v) }; again.onclick = () => done("retry"); mic.onclick = () => done("mic"); no.onclick = () => done("cancel");
+    row.append(again, mic, no); c.appendChild(row); m.appendChild(c); document.body.appendChild(m); again.focus();
+  });
+}
 function shareGuide(){
   if (ls.get("shareGuideOff", false)) return Promise.resolve(true);
   return new Promise(res => {
@@ -3447,25 +3469,31 @@ async function start(){
     loopStream = ls2; pcTrack = ls2.getAudioTracks()[0]; const s2 = mixCtx.createMediaStreamSource(ls2); s2.connect(mixDest); s2.connect(analyser); s2.connect(aiIn); pcAudio = true } catch(e){} }
   if ((src !== "mic" && !pcAudio) || $("optScreen").checked) {
     if (src !== "mic" && !pcAudio && !(await shareGuide())) { try{ mixCtx.close() }catch(e){} return }
-    try {
-      const cc = window.CaptureController ? new CaptureController() : null;
-      screenStream = await navigator.mediaDevices.getDisplayMedia(Object.assign({video:{frameRate:1, displaySurface:"monitor", cursor:"never"},
-        audio: src !== "mic" ? {echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:false} : false,
-        systemAudio: src !== "mic" ? "include" : "exclude", selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"}, cc ? {controller: cc} : {}));
-      try { cc && cc.setFocusBehavior("no-focus-change") } catch(e){}   // stay on the recorder, don't jump to the shared window
-      const at = pcAudio ? [] : screenStream.getAudioTracks();
-      if (at.length) {
-        pcAudio = true; pcTrack = at[0]; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
-        at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
-      } else if (src !== "mic" && !pcAudio) {
-        if (src === "pc" && !$("optScreen").checked) { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null }
-        recSrc = "mic";   // no computer sound came through: record from the microphone, so nothing is lost
-        say('קול המחשב לא הגיע, אז ההקלטה ממשיכה מהמיקרופון. בפעם הבאה: בחלון השיתוף בוחרים "כל המסך" ומסמנים "שתף גם את האודיו של המערכת".', true);
-      }
-    } catch(e){
-      screenStream = null;
-      recSrc = src === "pc" ? "mic" : recSrc;
-      say("לא נבחר מסך לשיתוף, אז ההקלטה ממשיכה מהמיקרופון בלבד.", true);
+    for (;;) {   // "computer sound only" never quietly turns into the microphone: without computer sound it asks again
+      let surf = "none";
+      try {
+        const cc = window.CaptureController ? new CaptureController() : null;
+        screenStream = await navigator.mediaDevices.getDisplayMedia(Object.assign({video:{frameRate:1, displaySurface:"monitor", cursor:"never"},
+          audio: src !== "mic" ? {echoCancellation:false, noiseSuppression:false, autoGainControl:false, suppressLocalAudioPlayback:false} : false,
+          systemAudio: src !== "mic" ? "include" : "exclude", windowAudio: src !== "mic" ? "system" : "exclude", selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"}, cc ? {controller: cc} : {}));
+        try { cc && cc.setFocusBehavior("no-focus-change") } catch(e){}   // stay on the recorder, don't jump to the shared window
+        const at = pcAudio ? [] : screenStream.getAudioTracks();
+        if (at.length) {
+          pcAudio = true; pcTrack = at[0]; const s = mixCtx.createMediaStreamSource(new MediaStream(at)); s.connect(mixDest); s.connect(analyser); s.connect(aiIn);
+          at[0].onended = () => { if (!stopping && rec) setAlarm("שיתוף המסך הופסק, אז קול המחשב כבר לא מוקלט. לחץ סיים ואז התחל מחדש.") };
+          break;
+        }
+        if (src === "mic" || pcAudio) break;
+        const vt = screenStream.getVideoTracks()[0]; surf = (vt && vt.getSettings().displaySurface) || "monitor";
+      } catch(e){ screenStream = null }
+      if (src !== "pc") {   // "both": the microphone is recorded anyway
+        recSrc = "mic"; say(screenStream ? 'קול המחשב לא הגיע, אז מוקלט רק המיקרופון. בפעם הבאה: "כל המסך" + "שתף גם את האודיו של המערכת".' : "לא נבחר מסך לשיתוף, אז מוקלט רק המיקרופון.", true); break }
+      const keep = screenStream && $("optScreen").checked;
+      const ch = await noPcAudio(surf);
+      if (ch !== "mic" || !keep) { if (screenStream) screenStream.getTracks().forEach(t => t.stop()); screenStream = null }
+      if (ch === "retry") continue;
+      if (ch === "cancel") { try{ mixCtx.close() }catch(e){} return }
+      recSrc = "mic"; logAction("נבחר להקליט מהמיקרופון, כי קול המחשב לא הגיע"); break;   // the user chose the microphone
     }
   }
   if (src !== "pc" || !pcAudio) try { await connectMic() } catch(e){
