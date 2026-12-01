@@ -468,6 +468,7 @@ details.day>summary{padding:10px 14px}
 .legend .lq{color:#1a5fb4} .legend .la{color:#0b7a4b}
 .ansauto{display:flex;align-items:center;gap:5px;cursor:pointer}
 .ib{position:relative}
+.ib .nb{position:absolute;top:-5px;left:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--go);color:#fff;font-size:.68rem;font-weight:700;display:grid;place-items:center;padding:0 3px}
 .ib.sheetx{position:absolute;top:16px;right:16px;left:auto;width:34px;height:34px;z-index:2}
 .card.sheet{padding-top:16px}
 .card.sheet>h2,.card.sheet>.sechead,.card.sheet>.stephead{padding-inline-start:46px;min-height:36px;margin-top:0}
@@ -581,7 +582,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 67</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 68</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1511,7 +1512,7 @@ async function renderHistory(){
       const play = el("button","ib"); play.innerHTML = icon("play"); play.type="button"; play.dataset.tip = "השמע את כל ההקלטה";
       if (audio) { play.onclick = () => playAt(0); row.appendChild(play) }
       const qaF = list.filter(f => f.type === "שאלות").sort(byName)[0];
-      if (qaF) { const qb = el("button","ib"); qb.type = "button"; qb.innerHTML = icon("exam"); qb.dataset.tip = "השאלות והתשובות מההרצאה"; qb.onclick = () => openNamed(qaF.blob, qaF.name); row.appendChild(qb) }
+      if (qaF) { const qb = el("button","ib"); qb.type = "button"; qb.innerHTML = icon("exam"); qb.dataset.tip = "השאלות והתשובות מההרצאה"; qb.onclick = () => openQA(qaF); row.appendChild(qb) }
       if (stars && audio) {
         const box = el("div","stars"); const sbh = el("b"); sbh.innerHTML = icon("star") + " קטעים חשובים"; box.append(sbh);
         Promise.all(starsAll.map(f => readStars(f.blob).then(l => l.map(x => Object.assign(x, {from: x.from + offOf(f), at: x.at + offOf(f)}))))).then(ls2 => ls2.flat()).then(list2 => { if (!list2.length) { box.remove(); return }
@@ -1629,9 +1630,11 @@ async function renderHistory(){
         };
         if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync) }
       };
-      for (const cl of list.filter(f => f.type === "סרטון")) {
-        const b = el("button","ib"); b.type = "button"; b.innerHTML = icon("film"); b.dataset.tip = "סרטון מתוך ההרצאה (" + ((cl.name.match(/- (\d\d)-(\d\d)-(\d\d)\./) || []).slice(1).join(":") || "") + ")";
-        b.onclick = () => openNamed(cl.blob, cl.name); row.appendChild(b);
+      const clips = list.filter(f => f.type === "סרטון").sort(byName);
+      if (clips.length) {   // one button: the video itself, or all of them on one page
+        const b = el("button","ib vidb"); b.type = "button"; b.innerHTML = icon("film") + (clips.length > 1 ? `<span class="nb">${clips.length}</span>` : "");
+        b.dataset.tip = clips.length > 1 ? `${clips.length} סרטונים מתוך ההרצאה` : "סרטון מתוך ההרצאה";
+        b.onclick = () => clips.length > 1 ? openClips(clips) : openNamed(clips[0].blob, clips[0].name); row.appendChild(b);
       }
       for (const [f, label] of [[slides,"slides"]]) if (f) {
         const b=el("button","ib"); b.innerHTML = icon(label); b.type="button"; b.dataset.tip = "פתח את השקפים";
@@ -2873,20 +2876,21 @@ async function refreshLastSlide(sig, newAt){   // same slide, something was adde
   } finally { snapBusy = false }
 }
 /* ---------- video clips: when a big part of the screen keeps moving during a presentation (a video is played) ---------- */
-let clipRec = null, clipParts = [], clipStart = 0, motionN = 0, calmN = 0, clipBusy = null;
+let clipRec = null, clipParts = [], clipStart = 0, motionN = 0, calmN = 0, clipBusy = null, clipTicks = 0, clipMoving = 0;
 const CLIP_MIME = ["video/webm;codecs=vp8,opus","video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
 function stampOf(t){ const d = new Date(t); return `${dayOf(t)} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}` }
 function watchClip(motion){
   if (!CLIP_MIME || !slideSrc) return;
   if (motion >= 0.30) { motionN++; calmN = 0 } else if (motion < 0.08) { calmN++; motionN = 0 } else { motionN = 0; calmN = 0 }
+  if (clipRec) { clipTicks++; if (motion >= 0.15) clipMoving++ }
   const inLecture = lastSaved && Date.now() - lastSaved.savedAt < 15*60e3;   // only right after slides were shown (not a Zoom gallery of faces)
-  if (!clipRec && motionN >= 3 && inLecture) startClip();
+  if (!clipRec && motionN >= 4 && inLecture) startClip();
   else if (clipRec && (calmN >= 3 || Date.now() - clipStart > 10*60e3)) stopClip();
 }
 async function startClip(){
   const vt = slideSrc.getVideoTracks()[0]; if (!vt) return;
   try { await vt.applyConstraints({frameRate: 12}) } catch(e){}
-  clipParts = []; clipStart = Date.now();
+  clipParts = []; clipStart = Date.now(); clipTicks = 0; clipMoving = 0;
   clipRec = new MediaRecorder(new MediaStream([vt, ...mixDest.stream.getAudioTracks()]), {mimeType: CLIP_MIME, videoBitsPerSecond: 900000, audioBitsPerSecond: 64000});
   clipRec.ondataavailable = e => { if (e.data && e.data.size) clipParts.push(e.data) };
   clipRec.start(1000);
@@ -2895,12 +2899,13 @@ async function startClip(){
 }
 function stopClip(){
   if (!clipRec) return Promise.resolve();
+  const realVideo = clipMoving >= 5 && clipMoving / Math.max(1, clipTicks) >= 0.55;   // a slide change or a window being moved is not a video
   const r = clipRec, t0 = clipStart, at = t0 - partStart, base = stampOf(partStart), n0 = dayNo(dayOf(partStart)), tag = n0 ? ` יום ${n0}` : "";
   clipRec = null; motionN = 0; calmN = 0; $("slideHint").hidden = true;
   const vt = slideSrc && slideSrc.getVideoTracks()[0]; try { vt && vt.applyConstraints({frameRate: 1}) } catch(e){}
   clipBusy = new Promise(res => { r.onstop = async () => {
     const ms = Date.now() - t0, blob = new Blob(clipParts, {type: "video/webm"}); clipParts = [];
-    if (ms >= 8000 && blob.size) { const name = `סרטון ${base}${tag} - ${fmt(Math.max(0, at)).replace(/:/g, "-")}.webm`; await writeOut(name, blob);
+    if (ms >= 12000 && blob.size && realVideo) { const name = `סרטון ${base}${tag} - ${fmt(Math.max(0, at)).replace(/:/g, "-")}.webm`; await writeOut(name, blob);
       const ph = document.createElement("div"); ph.className = "thumb clip"; ph.innerHTML = `<div class="cliph">${icon("film")}<span>סרטון ${fmtDur(ms)}</span></div><small>${fmt(Math.max(0, at))}</small>`; $("strip").prepend(ph);
       toast(`🎬 נשמר סרטון של ${fmtDur(ms)}`) }
     res() }; try { r.stop() } catch(e){ res() } });
@@ -3242,6 +3247,30 @@ async function writeData(name, blob){   // helper files go to a "נתונים" f
     try { const sub = await dir.getDirectoryHandle("נתונים", {create: true}); const fh = await sub.getFileHandle(name, {create: true}); const w = await fh.createWritable(); await w.write(blob); await w.close(); return "folder" } catch(e){}
   }
   await keepFile(name, (name.match(/\d{4}-\d\d-\d\d/) || [dayOf(Date.now())])[0], blob); return "app";
+}
+const clipAt = n => (n.match(/- (\d\d)-(\d\d)-(\d\d)\./) || []).slice(1).join(":");
+const PAGE_CSS = `html,body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#f5f2ec;color:#1d2a26}header{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:10px 16px;background:#0d6b58;color:#fff;z-index:2}
+  header b{flex:1;font-size:16px}header a{color:#0d6b58;background:#fff;border-radius:8px;padding:5px 12px;text-decoration:none;font-weight:600;font-size:14px}main{max-width:820px;margin:0 auto;padding:16px;display:grid;gap:12px}
+  .card{background:#fff;border:1px solid #e3ddd2;border-radius:14px;padding:12px 14px}.t{display:inline-block;font-size:12px;font-weight:700;color:#0d6b58;background:#e3f4ec;border-radius:8px;padding:1px 8px;margin-bottom:6px}
+  .q{font-weight:700;color:#123d7a;font-size:16px;line-height:1.5}.a{margin-top:6px;color:#0b4f41;line-height:1.6}.a.none{color:#8a8f8c}.m{font-size:12px;color:#8a8f8c;margin-top:4px}
+  video{width:100%;border-radius:10px;background:#000;display:block}.lead{color:#5c6b66;margin:0}`;
+function pageWin(title, body, dl){
+  const w = window.open("", "_blank"); if (!w) return toast("Chrome חסם את החלון החדש", true);
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PAGE_CSS}</style></head><body><header><b>${esc(title)}</b>${dl || ""}</header><main>${body}</main></body></html>`);
+  w.document.close();
+}
+function openClips(clips){
+  const body = clips.map((c, i) => { const u = URL.createObjectURL(c.blob); blobUrls.push(u);
+    return `<div class="card"><span class="t">סרטון ${i + 1}${clipAt(c.name) ? " · " + clipAt(c.name) + " בהרצאה" : ""}</span><video src="${u}" controls preload="metadata"></video></div>` }).join("");
+  pageWin(`${clips.length} סרטונים מתוך ההרצאה`, body);
+}
+async function openQA(f){
+  const t = await fileText(f), u = URL.createObjectURL(f.blob); blobUrls.push(u);
+  const items = [...t.matchAll(/^\d+\.\s*\[(\d\d:\d\d:\d\d)\]\s*שאלה:\s*(.*)\r?\n\s*תשובה:\s*(.*)$/gm)].map(m => {
+    const a = m[3].trim(), none = /^לא נמצאה/.test(a), tm = a.match(/\((נאמר ב-[\d:]+|מהידע הכללי)\)\s*$/);
+    return `<div class="card"><span class="t">${m[1]}</span><div class="q">❓ ${esc(m[2].trim())}</div><div class="a${none ? " none" : ""}">💡 ${esc(tm ? a.slice(0, tm.index).trim() : a)}</div>${tm ? `<div class="m">${esc(tm[1])}</div>` : ""}</div>` });
+  const nice = f.name.replace(/\.txt$/i, "");
+  pageWin(nice, (items.length ? `<p class="lead">${items.length} שאלות שנשאלו בהרצאה, עם התשובות. כדאי לתרגל אותן לקראת המבחן.</p>` + items.join("") : `<div class="card"><pre style="white-space:pre-wrap;font:inherit;margin:0">${esc(t)}</pre></div>`), `<a href="${u}" download="${esc(f.name)}">הורד</a>`);
 }
 function openNamed(blob, name){
   const url = URL.createObjectURL(blob); blobUrls.push(url);
