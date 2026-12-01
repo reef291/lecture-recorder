@@ -566,7 +566,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 57</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 58</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1008,14 +1008,15 @@ async function moveKeptToFolder(){   // recordings saved in the app before a fol
   return n;
 }
 async function grant(){ if(!dir) return false; if (dirOk) return true; try { dirOk = (await dir.requestPermission({mode:"readwrite"}))==="granted" } catch(e){} return dirOk }
+function fdiag(t){ const l = ls.get("fdiag", []); l.unshift(new Date().toLocaleTimeString("he-IL") + " " + t); ls.set("fdiag", l.slice(0, 30)) }
 async function pickFolderFlow(btn){
-  let h;
-  try { h = await showDirectoryPicker({mode:"readwrite", startIn:"desktop", id:"course"}) }
-  catch(e) { if (e.name === "AbortError") { mark(btn, false); return say(`לא נבחרה תיקייה. אם Chrome כתב שאי אפשר לפתוח את התיקייה, זה כי הוא לא מאפשר לבחור את שולחן העבודה עצמו: לוחצים שוב, בחלון לוחצים "תיקייה חדשה", קוראים לה "הקלטות קורס", נכנסים אליה ולוחצים "בחירת תיקייה".`) } mark(btn, false); return say(`Chrome לא נותן לשמור בתיקייה הזאת. בחר תיקייה בתוך שולחן העבודה, למשל "הקלטות קורס".`, true) }
-  let p = "denied"; try { p = await h.requestPermission({mode:"readwrite"}) } catch(e){}
+  let h; fdiag("לחיצה: " + ((btn && btn.id) || "?") + ", act=" + (navigator.userActivation ? navigator.userActivation.isActive : "?") + ", top=" + (window.top === window));
+  try { h = await showDirectoryPicker({mode:"readwrite", startIn:"desktop", id:"course"}); fdiag("נבחרה: " + h.name) }
+  catch(e) { fdiag("שגיאה: " + e.name + " – " + e.message); if (e.name === "AbortError") { mark(btn, false); return say(`לא נבחרה תיקייה. אם Chrome כתב שאי אפשר לפתוח את התיקייה, זה כי הוא לא מאפשר לבחור את שולחן העבודה עצמו: לוחצים שוב, בחלון לוחצים "תיקייה חדשה", קוראים לה "הקלטות קורס", נכנסים אליה ולוחצים "בחירת תיקייה".`) } mark(btn, false); return say(`Chrome לא נותן לשמור בתיקייה הזאת. בחר תיקייה בתוך שולחן העבודה, למשל "הקלטות קורס".`, true) }
+  let p = "denied"; try { p = await h.requestPermission({mode:"readwrite"}) } catch(e){ fdiag("הרשאה נכשלה: " + e.name + " – " + e.message) } fdiag("הרשאה: " + p);
   if (p !== "granted") { mark(btn, false); return say(`לא אושרה גישה לתיקייה "${h.name}". לוחצים שוב ובחלון של Chrome בוחרים "עריכת קבצים" / "אפשר".`, true) }
   try { const t = await h.getFileHandle("בדיקת-כתיבה.tmp", {create:true}); const w = await t.createWritable(); await w.write("ok"); await w.close(); await h.removeEntry("בדיקת-כתיבה.tmp") }
-  catch(e) { mark(btn, false); return say(`לא הצלחתי לכתוב לתיקייה "${h.name}" (${e.name}). בחר תיקייה אחרת, למשל "הקלטות קורס" בשולחן העבודה.`, true) }
+  catch(e) { fdiag("כתיבה נכשלה: " + e.name + " – " + e.message); mark(btn, false); return say(`לא הצלחתי לכתוב לתיקייה "${h.name}" (${e.name}). בחר תיקייה אחרת, למשל "הקלטות קורס" בשולחן העבודה.`, true) }
   await put("kv", h, "dir"); dir = h; dirOk = true;
   const n = await moveKeptToFolder();
   await loadFolder(); mark(btn, true, "✓ נבחרה");
