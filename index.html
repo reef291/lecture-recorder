@@ -158,7 +158,7 @@ h2{font-size:1.12rem;font-weight:700}
 .news details summary{cursor:pointer;color:var(--go);font-weight:600;margin-top:6px}
 .news details ul{margin-top:10px}
 /* recordings */
-.day{border-radius:18px;border:1px solid var(--line);background:#fff;padding:0;gap:0;overflow:hidden}
+.day{border-radius:18px;border:1px solid var(--line);background:#fff;padding:0;gap:0;overflow:clip}
 details.day>summary{padding:14px 16px;background:#fbfaf7}
 details.day[open]>summary{border-bottom:1px solid var(--line)}
 .dayhead2{display:flex;flex-direction:column;gap:2px}
@@ -391,7 +391,7 @@ details.day>summary{padding:10px 14px}
 .alert.ok{background:var(--go-soft);border-color:#bfe3d6;color:var(--go);font-weight:600}
 @media (max-width:520px){.rec{grid-template-columns:1fr}.rec .row{grid-column:1;grid-row:2}}
 /* summary next to the recording */
-.detail{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.detail{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:4px}
 .dcol{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dhead{display:flex;align-items:center;gap:6px;font-size:.9rem}
 .sumdoc.small{height:340px;min-height:200px;font-size:.9rem}
@@ -406,7 +406,7 @@ details.day>summary{padding:10px 14px}
 .tl .w.said{color:var(--go)}
 .tl .w.cur{background:#ffe39a;border-radius:4px}
 .ib.on{background:var(--go);color:#fff;border-color:var(--go)}
-@media (max-width:760px){.detail{grid-template-columns:1fr}}
+@media (max-width:760px){.detail{grid-template-columns:minmax(0,1fr)}}
 /* the presentation next to the recording */
 .deck{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;outline:none;background:#10241f;border-radius:14px;padding:10px}
 .deck .stage{display:flex;justify-content:center;background:#0b1a16;border-radius:10px;overflow:hidden}
@@ -424,6 +424,29 @@ details.day>summary{padding:10px 14px}
 .dthumb span{position:absolute;bottom:2px;inset-inline-start:4px;font-size:.7rem;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px}
 .dthumb.on{border-color:#ffd54a}
 .dthumb.on img{opacity:1}
+.deck.novid:not(.vidon){display:none}
+.deck .stage video{max-width:100%;max-height:52vh;display:block;background:#000}
+.tline{grid-column:1/-1;min-width:0;position:sticky;top:0;z-index:6;background:#fff;border:1px solid #bfe3d6;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.trow{display:flex;align-items:center;gap:8px;direction:ltr}
+.tpp{width:40px;height:40px;border-radius:50%;border:0;background:var(--go);color:#fff;font-size:1rem;cursor:pointer;flex:none}
+.tsk{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:inherit;font-size:.8rem;color:var(--muted);flex:none}
+.tsk:hover{border-color:var(--go);color:var(--go)}
+.tclock{flex:1;min-width:0;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+.tclock b{font-size:1.35rem;color:var(--ink)}.tclock span{color:var(--muted);font-size:.9rem}
+.ttrack{position:relative;height:14px;background:#e9eeec;border-radius:8px;cursor:pointer;direction:ltr}
+.tfill{position:absolute;inset:0 auto 0 0;background:#bfe3d6;border-radius:8px;pointer-events:none}
+.tknob{position:absolute;top:50%;width:16px;height:16px;margin-left:-8px;transform:translateY(-50%);border-radius:50%;background:var(--go);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;z-index:2}
+.ttrack .mk{position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;background:#7d8c87;border-radius:2px;font-style:normal}
+.ttrack .mk.q{width:8px;height:8px;top:3px;margin-left:-4px;border-radius:50%;background:#1a5fb4}
+.ttrack .mk.st{background:#f1c84a;opacity:.85;margin-left:0}
+.ttrack .mk.vd{background:#7b3fb0;opacity:.75;margin-left:0}
+.ttrack .mk:hover{transform:scaleY(1.4);z-index:3}
+.tnow{font-size:.84rem;color:var(--go);font-weight:600;min-height:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sumdoc .secnow{background:#f0f8f4;box-shadow:inset -3px 0 0 var(--go)}
+.sumdoc h4.secnow{color:var(--go)}
+.sumdoc p.now{background:#fff6d6}
+.sumdoc h4[data-t]::before{content:"▶ " attr(data-t);float:left;font-size:.72rem;font-weight:600;color:var(--go);background:#e7f4ef;border-radius:6px;padding:1px 7px;margin-top:2px;cursor:pointer;font-variant-numeric:tabular-nums;direction:ltr}
+@media (max-width:640px){.tclock b{font-size:1.1rem}.tclock span{font-size:.75rem}.tpp{width:36px;height:36px}.tsk{padding:4px 6px}.tline{top:0;padding:6px 8px}}
 /* ===== pages (sheets): one clear structure ===== */
 .card.sheet{padding:24px 24px 22px;gap:14px}
 .card.sheet h2{font-size:1.25rem}
@@ -583,7 +606,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 69</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 70</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1546,6 +1569,23 @@ async function renderHistory(){
           .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} });
         if (audio) mkPlayer();
         detail = el("div","detail");
+        // one time bar for everything: the exact second, play/pause, and where the slides, questions, important parts and videos are
+        const tlb = el("div","tline"), pp = el("button","tpp"), bk = el("button","tsk", "−10"), fw = el("button","tsk", "+10"), clock = el("div","tclock"), track = el("div","ttrack"), fill = el("div","tfill"), knob = el("div","tknob"), nowL = el("div","tnow");
+        [pp, bk, fw].forEach(b => b.type = "button"); bk.title = "10 שניות אחורה"; fw.title = "10 שניות קדימה";
+        track.append(fill, knob); const trow = el("div","trow"); trow.append(pp, bk, clock, fw); tlb.append(trow, track, nowL);
+        if (audio) detail.appendChild(tlb);
+        const totalMs = () => { const last = audios.length - 1, pd = player && curPart === last && isFinite(player.duration) && player.duration > 0 ? player.duration*1000 : 0;
+          return Math.max(1000, pd ? offs[last] + pd : (ms || offs[last] + partMs(audios[last]))) };
+        const seekFrac = e => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) };
+        track.onclick = e => { const f = seekFrac(e); playAt(f * totalMs() / 1000) };
+        track.onmousemove = e => track.title = "קפוץ ל-" + fmt(seekFrac(e) * totalMs());
+        pp.onclick = () => { if (!player) return; if (player.paused) { if (gtime() < 300) playAt(0); else player.play().catch(()=>{}) } else player.pause() };
+        bk.onclick = () => playAt(Math.max(0, gtime() - 10000) / 1000); fw.onclick = () => playAt(Math.min(totalMs(), gtime() + 10000) / 1000);
+        const into = (box, e) => { const d = e.getBoundingClientRect().top - box.getBoundingClientRect().top; if (d < 0 || d > box.clientHeight - e.offsetHeight) box.scrollTo({top: box.scrollTop + d - box.clientHeight / 3, behavior: "smooth"}) };   // scroll inside the box only, never the page
+        // the lecture's videos, at the second they were shown
+        const vclips = clips.map(c => { const m = c.name.match(/- (\d\d)-(\d\d)-(\d\d)\.\w+$/); if (!m) return null; const u = URL.createObjectURL(c.blob); blobUrls.push(u); return {u, at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000 + offOf(c), dur: 0} }).filter(Boolean);
+        vclips.forEach(v => { const p = document.createElement("video"); p.preload = "metadata"; p.muted = true; p.src = v.u;
+          p.onloadedmetadata = () => { if (isFinite(p.duration) && p.duration > 0) { v.dur = p.duration*1000; drawMarks(); return } p.currentTime = 1e7; p.ontimeupdate = () => { if (isFinite(p.duration)) { v.dur = p.duration*1000; p.ontimeupdate = null; drawMarks() } } } });
         // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
         let deck = [], follow = true, shown = -1, slideBox = null;
         for (const v of views) { try { deck = deck.concat((JSON.parse(await v.blob.text()).slides || []).map(x => Object.assign(x, {at: x.at + offOf(v)}))) } catch(e){} }
@@ -1578,6 +1618,18 @@ async function renderHistory(){
           var slideAt = t => { let i = 0; for (let k = 0; k < deck.length; k++) { if (deck[k].at <= t + 500) i = k; else break } show2(i) };
           detail.appendChild(slideBox);
         }
+        let vid = null, inClip = null;
+        if (vclips.length) {   // a video plays in the same place as the slides, at its own second (the sound comes from the recording)
+          if (!slideBox) { slideBox = el("div","deck novid"); slideBox.append(el("div","stage")); detail.appendChild(slideBox) }
+          vid = el("video"); vid.muted = true; vid.playsInline = true; vid.hidden = true; slideBox.querySelector(".stage").appendChild(vid);
+        }
+        const clipSync = t => { if (!vid) return null; const v = vclips.find(v => v.dur && t >= v.at && t < v.at + v.dur), im = slideBox.querySelector(".stage img");
+          const dc = slideBox.querySelector(".dcap");
+          if (v) { if (inClip !== v) { inClip = v; vid.src = v.u } vid.hidden = false; if (im) im.hidden = true; slideBox.classList.add("vidon");
+            if (dc) dc.textContent = `🎬 סרטון ${vclips.indexOf(v) + 1} מתוך ההרצאה  ·  ${fmt(t - v.at)} מתוך ${fmt(v.dur)}`;
+            const want = (t - v.at) / 1000; if (Math.abs(vid.currentTime - want) > .6) vid.currentTime = want; if (player.paused) vid.pause(); else if (vid.paused) vid.play().catch(()=>{}) }
+          else if (inClip) { inClip = null; vid.pause(); vid.hidden = true; if (im) im.hidden = false; slideBox.classList.remove("vidon"); shown = -1 }   // the slide caption comes back
+          return v ? vclips.indexOf(v) : null };
         // left: the summary, editable
         const colS = el("div","dcol"), hs = el("div","dhead"); hs.innerHTML = `${icon("doc")} <b>הסיכום</b>`;
         const doc = el("div","sumdoc small"); doc.contentEditable = "true"; doc.spellcheck = false; sumSet(body, doc);
@@ -1617,19 +1669,58 @@ async function renderHistory(){
         rec.appendChild(detail);
         // follow the sound: the sentence being said, and the words already said in it
         const stars2 = [...doc.querySelectorAll("p.st")].map(p => { const m = p.textContent.match(/(\d\d):(\d\d):(\d\d)\s*[–-]\s*(\d\d):(\d\d):(\d\d)/); return m ? {p, a: ((+m[1])*3600+(+m[2])*60+(+m[3]))*1000, b: ((+m[4])*3600+(+m[5])*60+(+m[6]))*1000 + 4000} : null }).filter(Boolean);
-        let cur = -1, userScroll = 0;
+        // the summary's sections carry the clock time they were written ("## topic · 10:42"): turned into the second in the recording
+        const startOf = a => { const m = metaAll[a.name]; if (m && m.start) return m.start; const s = a.name.match(/(\d{4})-(\d\d)-(\d\d) (\d\d)-(\d\d)(?:-(\d\d))?/); return s ? new Date(+s[1], s[2] - 1, +s[3], +s[4], +s[5], +(s[6] || 0)).getTime() : 0 };
+        const starts = audios.map(startOf);
+        const clockToT = (h, m, late) => { let t = null; for (let i = 0; i < audios.length; i++) { if (!starts[i]) continue; const d = new Date(starts[i]); d.setHours(h, m, 0, 0); if (d - starts[i] >= -90000) t = offs[i] + Math.max(0, d - starts[i] - (late ? 50000 : 0)) } return t };
+        const secs = []; { let cs = null;
+          for (const e of doc.children) {
+            if (/^H\d$/.test(e.nodeName)) { const tx = e.textContent.trim(), m = tx.match(/(?:^|·\s*)(\d{1,2}):(\d\d)\s*$/), t0 = m ? clockToT(+m[1], +m[2], !/^\d{1,2}:\d\d$/.test(tx)) : null;
+              cs = t0 != null ? {t: t0, els: [e], h: tx.replace(/\s*·?\s*\d{1,2}:\d\d\s*$/, "").trim()} : null; if (cs) { secs.push(cs); e.dataset.t = fmt(t0) } }
+            else if (cs) cs.els.push(e);
+            const said = e.textContent.match(/נאמר ב-(\d\d):(\d\d):(\d\d)/); if (said) e._at = ((+said[1])*3600 + (+said[2])*60 + (+said[3]))*1000;
+          } secs.sort((a, b) => a.t - b.t) }
+        doc.addEventListener("click", e => { const h = e.target.closest("h4[data-t]"); if (h && e.target === h && e.offsetX < 84) {   /* the time badge at the heading's left edge */ const s = secs.find(x => x.els[0] === h); if (s) playAt(s.t / 1000) } });
+        function drawMarks(){   // the markers on the time bar
+          if (!marksReady) return; track.querySelectorAll(".mk").forEach(x => x.remove()); const T = totalMs(), pos = t => Math.min(100, t / T * 100) + "%";
+          const mk = (cls, t, w, tip, go) => { const x = el("i", "mk " + cls); x.style.left = pos(t); if (w) x.style.width = `max(4px, ${Math.min(100, w / T * 100)}%)`; x.title = `${tip} · ${fmt(t)}`; x.onclick = e => { e.stopPropagation(); playAt((go ?? t) / 1000) }; track.appendChild(x) };
+          deck.forEach((d, i) => mk("sl", d.at, 0, `שקף ${i + 1}`));
+          lines.forEach(l => { if (l.qa === "q") mk("q", l.at, 0, "שאלה: " + l.text.slice(0, 60)) });
+          stars2.forEach(s => mk("st", s.a, s.b - s.a, "קטע חשוב"));
+          vclips.forEach((v, i) => { if (v.dur) mk("vd", v.at, v.dur, `סרטון ${i + 1}`) });
+        }
+        var marksReady = true; drawMarks();
+        let cur = -1, curSec = -1, userScroll = 0, docScroll = 0, lastClip = null;
         tbox.addEventListener("wheel", () => userScroll = Date.now()); tbox.addEventListener("touchmove", () => userScroll = Date.now());
+        doc.addEventListener("wheel", () => docScroll = Date.now()); doc.addEventListener("touchmove", () => docScroll = Date.now()); doc.addEventListener("focusin", () => docScroll = Date.now() + 60000);
         const sync = () => {
           const t = gtime(); let i = -1;
           for (let k = 0; k < lines.length; k++) { if (lines[k].at <= t) i = k; else break }
           if (i !== cur) { if (cur >= 0 && rows[cur]) { rows[cur].classList.remove("now"); rows[cur]._w.forEach(w => w.className = "w") }
-            cur = i; if (i >= 0) { rows[i].classList.add("now"); if (Date.now() - userScroll > 4000) rows[i].scrollIntoView({block: "nearest", behavior: "smooth"}) } }
+            cur = i; if (i >= 0) { rows[i].classList.add("now"); if (Date.now() - userScroll > 4000) into(tbox, rows[i]) } }
           if (i >= 0) { const end = lines[i+1] ? lines[i+1].at : lines[i].at + 6000, p = Math.min(1, Math.max(0, (t - lines[i].at) / Math.max(800, end - lines[i].at)));
             const n = rows[i]._w.length, k = Math.floor(p * n); rows[i]._w.forEach((w, j) => w.className = "w" + (j < k ? " said" : j === k ? " cur" : "")) }
           for (const s3 of stars2) s3.p.classList.toggle("now", t >= s3.a && t <= s3.b);
+          for (const e of doc.children) if (e._at != null) e.classList.toggle("now", t >= e._at && t <= e._at + 20000);
+          let si = -1; for (let k = 0; k < secs.length; k++) if (secs[k].t <= t + 500) si = k;
+          if (si !== curSec) { if (curSec >= 0) secs[curSec].els.forEach(e => e.classList.remove("secnow")); curSec = si;
+            if (si >= 0) { secs[si].els.forEach(e => e.classList.add("secnow")); if (Date.now() - docScroll > 5000) into(doc, secs[si].els[0]) } }
           if (deck.length && follow) slideAt(t);
+          const ci = clipSync(t);
+          // the bar: second, progress, and what is on now
+          const T = totalMs(); fill.style.width = knob.style.left = Math.min(100, t / T * 100) + "%";
+          clock.innerHTML = `<b>${fmt(t)}</b><span> / ${fmt(T)}</span>`;
+          pp.innerHTML = player && !player.paused ? "❚❚" : "▶"; pp.title = player && !player.paused ? "עצור" : "נגן";
+          const bits = []; if (audios.length > 1) bits.push(`חלק ${curPart + 1} מתוך ${audios.length}`);
+          if (ci != null) bits.push(`🎬 סרטון ${ci + 1}`); else if (deck.length && shown >= 0) bits.push(`שקף ${shown + 1} מתוך ${deck.length}`);
+          if (si >= 0 && secs[si].h) bits.push("הנושא: " + secs[si].h);
+          if (i >= 0 && lines[i].who) bits.push("מדבר: " + lines[i].who);
+          const nt = bits.join("  ·  "); if (nowL.textContent !== nt) nowL.textContent = nt;
         };
-        if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync) }
+        if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync); player.addEventListener("pause", sync); player.addEventListener("play", sync);
+          player.addEventListener("loadedmetadata", drawMarks);
+          const tick = () => { if (!detail.isConnected) return; if (!player.paused && !detail.hidden) sync(); setTimeout(tick, 120) }; tick();   // smoother than timeupdate
+          sync(); if (player.paused) playAt(gtime() > 300 ? gtime() / 1000 : 0) }   // opening the lecture starts it: everything runs together
       };
       const clips = list.filter(f => f.type === "סרטון").sort(byName);
       if (clips.length) {   // one button: the video itself, or all of them on one page
