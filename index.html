@@ -566,7 +566,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 55</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 56</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -752,6 +752,8 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
       <summary>חיבור מהיר <span class="hint">פעם אחת, בערך דקה</span></summary>
       <ul class="easysteps" id="easySteps"></ul>
       <button class="btn primary" id="easyGo" type="button"></button>
+      <div class="row keyrow" id="easyKeyRow"><input type="text" id="easyKey" autocomplete="off" spellcheck="false"><button class="btn" id="easySave" type="button">חבר</button></div>
+      <p class="aimsg" id="easyMsg" hidden></p>
       <p class="hint small" id="easyHint"></p>
       <p class="hint small">כל אחד מתחבר עם החשבון שלו. המפתחות נשמרים אצלך ובקובץ ב-Drive שלך, ושום דבר לא עובר דרכנו.</p>
     </details>
@@ -1971,10 +1973,16 @@ function renderEasy(){
   const st = [["google", "התחברות עם Google", "לגיבוי ההקלטות ל-Drive שלך", driveOn()], ["gem", "מפתח Gemini שלך", "לתמלול ולסיכום, בחינם על החשבון שלך", !!gemKey()], ["groq", "מפתח Groq (לא חובה)", "גיבוי כש-Gemini עמוס", !!groqKey()]].filter(x => x[0] !== "google" || gClientId());
   $("easySteps").innerHTML = st.map((x, i) => `<li class="${x[3] ? "ok" : x[0] === nx ? "now" : ""}"><b>${x[3] ? "✓" : i + 1}</b><span>${x[1]} <small>– ${x[2]}</small></span></li>`).join("");
   const go = $("easyGo"), h = $("easyHint");
-  box.hidden = !nx && !keyWait;
+  box.hidden = !nx && !keyWait && $("easyMsg").hidden;
+  const kk = keyWait || (nx === "gem" || nx === "groq" ? nx : !gemKey() ? "gem" : !groqKey() && !ls.get("groqSkip", false) ? "groq" : "");
+  $("easyKeyRow").hidden = !kk; const ek = $("easyKey");
+  ek.placeholder = kk === "groq" ? "הדבק מפתח Groq" : "הדבק מפתח Gemini";
+  $("easySave").textContent = kk === "groq" ? "חבר Groq" : "חבר Gemini";
+  $("easySave").className = "btn" + (kk && (keyWait || nx !== "google") ? " primary" : "");
+  go.className = "btn" + ($("easySave").classList.contains("primary") && keyWait ? "" : " primary");
   if (keyWait) { go.textContent = keyWait === "gem" ? "פתח שוב את AI Studio" : "פתח שוב את Groq";
-    const back = PHONE ? "<li>חוזרים לאפליקציה. אם המפתח לא התחבר לבד, פותחים למטה את השורה של השירות ומדביקים אותו בשדה.</li>"
-      : "<li>חוזרים ללשונית הזאת. המפתח יתחבר לבד. בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק, ולוחצים <b>אפשר</b>. אם לא קרה כלום, לוחצים כאן Ctrl+V.</li>";
+    const back = PHONE ? "<li>חוזרים לאפליקציה ומדביקים את המפתח בשדה שלמעלה.</li>"
+      : "<li>חוזרים ללשונית הזאת. המפתח יתחבר לבד. בפעם הראשונה Chrome ישאל אם לאפשר לקרוא את מה שהועתק, ולוחצים <b>אפשר</b>. אם לא קרה כלום, מדביקים אותו בשדה שלמעלה.</li>";
     h.innerHTML = '<b>מה עושים בחלון שנפתח:</b><ol class="easyhow">' + (keyWait === "gem"
       ? "<li>אם מופיע חלון של תנאי שימוש, מסמנים ולוחצים <b>Continue</b>.</li><li>לוחצים <b>Create API key</b>. אם שואלים על פרויקט, בוחרים את מה שמוצע או <b>Create</b>.</li><li>ליד המפתח שנוצר לוחצים <b>Copy</b>.</li>"
       : "<li>אם צריך, נרשמים. הכי מהיר: <b>Continue with Google</b>.</li><li>לוחצים <b>Create API Key</b>.</li><li>ב-<b>Display Name</b> לוחצים Ctrl+V. השם \"מקליט הרצאות\" כבר הועתק בשבילך.</li><li>ב-<b>Expiration</b> משאירים <b>No expiration</b>.</li><li>מסמנים את <b>Verify you are human</b> ולוחצים <b>Submit</b>.</li><li>לוחצים <b>Copy</b> ליד המפתח. הוא מוצג פעם אחת בלבד.</li>") + back + "</ol>"; return }
@@ -1993,15 +2001,25 @@ function openKeyPage(kind){
 async function takeKey(t){   // a key from the clipboard or a paste: connect it with the existing check
   t = String(t || "").trim(); const kind = KEY_RE.gem.test(t) ? "gem" : KEY_RE.groq.test(t) ? "groq" : ""; if (!kind) return false;
   if (kind === "gem" && t === gemKey() || kind === "groq" && t === groqKey()) return false;
-  keyWait = ""; openSheet("aiCard"); $(kind === "gem" ? "aiSetup" : "groqBox").open = true;
+  keyWait = ""; if ($("aiCard").hidden) openSheet("aiCard");
+  const inEasy = !$("easyBox").hidden; easySrc = inEasy; if (inEasy) { $("easyBox").open = true; $("easyKey").value = "" } else $(kind === "gem" ? "aiSetup" : "groqBox").open = true;
   if (kind === "gem") { $("aiKey").value = t; $("aiSave").click() } else { $("groqKey").value = t; $("groqSave").click() }
   toast(kind === "gem" ? "🔑 קיבלתי את המפתח של Gemini – בודק…" : "🔑 קיבלתי את המפתח של Groq – בודק…"); renderEasy(); return true;
 }
+let easySrc = false;
+function easyMirror(src){ if (!easySrc) return; const m = $("easyMsg"); m.textContent = src.textContent; m.className = src.className; m.hidden = src.hidden; renderEasy() }
+["aiMsg", "groqMsg"].forEach(id => new MutationObserver(() => easyMirror($(id))).observe($(id), {childList:true, characterData:true, subtree:true, attributes:true}));
+["aiKey", "groqKey"].forEach(id => $(id).addEventListener("focus", () => { easySrc = false }));
+$("easySave").onclick = async () => { const t = $("easyKey").value.replace(/\s+/g, "");
+  if (!t) { $("easyKey").focus(); return }
+  if (!KEY_RE.gem.test(t) && !KEY_RE.groq.test(t)) { const m = $("easyMsg"); m.hidden = false; m.className = "aimsg bad"; m.textContent = "זה לא נראה כמו מפתח. מפתח של Gemini מתחיל ב-AIza, ושל Groq ב-gsk_. כדאי להעתיק אותו שוב בלחיצה על Copy."; return }
+  if (!(await takeKey(t))) { const m = $("easyMsg"); m.hidden = false; m.className = "aimsg"; m.textContent = "✓ המפתח הזה כבר מחובר" } };
+$("easyKey").addEventListener("input", e => { const t = e.target.value.trim(); if (KEY_RE.gem.test(t) || KEY_RE.groq.test(t)) $("easySave").click() });
 async function peekClipboard(){ if (!keyWait || !navigator.clipboard || !navigator.clipboard.readText) return;
   try { await takeKey(await navigator.clipboard.readText()) } catch(e){} }
 window.addEventListener("focus", () => setTimeout(peekClipboard, 300));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(peekClipboard, 300) });
-document.addEventListener("paste", e => { const t = (e.clipboardData && e.clipboardData.getData("text")) || ""; if ((KEY_RE.gem.test(t.trim()) || KEY_RE.groq.test(t.trim())) && !/^(aiKey|groqKey)$/.test((e.target && e.target.id) || "")) { e.preventDefault(); takeKey(t) } });
+document.addEventListener("paste", e => { const t = (e.clipboardData && e.clipboardData.getData("text")) || ""; if ((KEY_RE.gem.test(t.trim()) || KEY_RE.groq.test(t.trim())) && !/^(aiKey|groqKey|easyKey)$/.test((e.target && e.target.id) || "")) { e.preventDefault(); takeKey(t) } });
 $("easyGo").onclick = e => { const nx = keyWait || easyNext();
   if (nx === "google") return $("driveConnect").click();
   if (nx === "gem" || nx === "groq") return openKeyPage(nx);
@@ -3463,9 +3481,9 @@ $("mergeGo").onclick = () => {
 $("askBtn").onclick = () => showAnswer(lastQuestion(), true);
 $("autoAns").checked = ls.get("autoAns", true); $("autoAns").onchange = () => ls.set("autoAns", $("autoAns").checked);
 const enterTo = (inp, btn) => $(inp) && $(inp).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $(btn).click() } });
-enterTo("aiKey", "aiSave"); enterTo("groqKey", "groqSave"); enterTo("nbUrl", "nbSave"); enterTo("nbName", "nbSave");
+enterTo("easyKey", "easySave"); enterTo("aiKey", "aiSave"); enterTo("groqKey", "groqSave"); enterTo("nbUrl", "nbSave"); enterTo("nbName", "nbSave");
 /* sheets: the extra cards open as windows over the page */
-function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); if (id === "aiCard") renderProfile(); const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
+function openSheet(id){ closeSheets(); if (id === "trashCard") renderTrash(); if (id === "aiCard") { easySrc = false; $("easyMsg").hidden = true; renderProfile() } const c = $(id); if (!c) return; c.hidden = false; $("sheetBg").hidden = false;
   if (!c.querySelector(".sheetx")) { const x = el("button","ib sheetx"); x.innerHTML = icon("close"); x.type = "button"; x.dataset.tip = "סגור"; x.onclick = closeSheets; c.prepend(x) } }
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(c => c.hidden = true); $("sheetBg").hidden = true; hideTip() }
 $("sheetBg").onclick = closeSheets;
