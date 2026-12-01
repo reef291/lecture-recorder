@@ -432,6 +432,11 @@ body.theater-on .pbox.stuck{display:none}
 .detail.theater.nodeck{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "tr sum" "bar bar"}
 .theater .tline{grid-area:bar;position:static;max-width:none}
 .trow .tsk,.trow .tpp{direction:ltr;unicode-bidi:isolate}
+.tleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.74rem;color:var(--muted);align-items:center}
+.tleg span{display:inline-flex;align-items:center;gap:5px}.tleg .lh{opacity:.8}
+.tleg .lk{display:inline-block;width:3px;height:12px;border-radius:2px;background:#7d8c87}.tleg .lk.q{width:9px;height:9px;border-radius:50%;background:#1a5fb4}.tleg .lk.st{width:14px;height:8px;background:#f1c84a}.tleg .lk.vd{width:14px;height:8px;background:#7b3fb0}
+.tal.busy{color:var(--go);border-color:var(--go)}
+.theater .deck .stage img{cursor:pointer}
 .tspd{min-width:46px;font-weight:700;color:var(--go)}
 .thd{grid-area:head;display:flex;align-items:center;gap:8px;min-width:0}
 .theater .tline{box-shadow:0 -4px 14px rgba(0,0,0,.08)}
@@ -459,6 +464,8 @@ body.theater-on .pbox.stuck{display:none}
   .theater .deck > .row,.theater .dstrip{display:none}
   .theater .deck .dbar .dcap{font-size:.75rem}
   .thd .tsw{display:inline-block}
+  .tleg .lh{display:none}
+  .thd .tal{font-size:.72rem;padding:4px 6px}
   .theater .cS{display:none}
   .theater.showsum .cS{display:flex;grid-area:tr}.theater.showsum .cT{display:none}
 }
@@ -643,7 +650,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 72</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 73</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1226,7 +1233,7 @@ async function aiWholeSummary(notes, transcript){
 ${notes}
 
 התמלול:
-${transcript}`);
+${transcript}`, {timeout: 240000});   // a whole lecture takes Gemini a minute or two
   if (!out) throw new Error("empty");
   return out.replace(/^#{1,6}\s*/gm, "## ").replace(/^\s*[-*]\s+/gm, "• ");
 }
@@ -1611,12 +1618,13 @@ async function renderHistory(){
         const tlb = el("div","tline"), pp = el("button","tpp"), bk = el("button","tsk", "−10"), fw = el("button","tsk", "+10"), clock = el("div","tclock"), track = el("div","ttrack"), fill = el("div","tfill"), knob = el("div","tknob"), nowL = el("div","tnow");
         const thd = el("div","thd"), tname = el("b", null, recTitle(rk) || `הקלטה ${list[0].time}`), tsw = el("button","tsk tsw", "📝 סיכום"), tx = el("button","tsk tx", "✕ סגור");
         [pp, bk, fw, tsw, tx].forEach(b => b.type = "button"); bk.title = "10 שניות אחורה (חץ שמאלה)"; fw.title = "10 שניות קדימה (חץ ימינה)"; pp.title = "נגן / עצור (רווח)"; tx.title = "סגור (Esc). פתיחה מחדש ממשיכה מאותה שנייה";
-        thd.append(tname, tsw, tx);
+        const alignBtn = el("button","tsk tal", "🎯 דייק לפי הקול"); alignBtn.type = "button"; alignBtn.title = "התמלול יסומן בדיוק לפי השנייה שבה נאמרה כל מילה (Whisper מאזין להקלטה פעם אחת, והתוצאה נשמרת)";
+        thd.append(tname, alignBtn, tsw, tx);
         const spd = el("button","tsk tspd", "1×"); spd.type = "button"; spd.title = "מהירות ההשמעה";
         spd.onclick = () => { const L = [1, 1.25, 1.5, 1.75, 2], v = L[(L.indexOf(player ? player.playbackRate : 1) + 1) % L.length]; if (player) { player.playbackRate = v; player.defaultPlaybackRate = v } spd.textContent = v + "×" };
-        track.append(fill, knob); const trow = el("div","trow"); trow.append(bk, pp, fw, clock, spd); tlb.append(nowL, track, trow);
+        track.append(fill, knob); const trow = el("div","trow"); trow.append(bk, pp, fw, clock, spd); const leg = el("div","tleg"); tlb.append(nowL, track, leg, trow);
         detail.append(thd, tlb);   // the name and ✕ on top, the controls at the bottom (like a video player)
-        [pp, bk, fw, tsw, tx, spd].forEach(b => { b.tabIndex = -1; b.addEventListener("mousedown", e => e.preventDefault()) });   // buttons never keep the focus, so the space key is never pressed twice
+        [pp, bk, fw, tsw, tx, spd, alignBtn].forEach(b => { b.tabIndex = -1; b.addEventListener("mousedown", e => e.preventDefault()) });   // buttons never keep the focus, so the space key is never pressed twice
         tsw.onclick = () => { const on = detail.classList.toggle("showsum"); tsw.textContent = on ? "🎙 תמלול" : "📝 סיכום" };   // phone: transcript or summary
         // a full-screen player: nothing to scroll, closes and opens again at the same second
         const keys = e => { if (detail.hidden || e.defaultPrevented || e.target.closest("[contenteditable], input, textarea")) return;
@@ -1660,19 +1668,21 @@ async function renderHistory(){
           here.innerHTML = icon("play") + " נגן מהשקף הזה"; here.dataset.tip = "ההקלטה קופצת לרגע שבו השקף הוצג";
           const strip = el("div","dstrip");
           const thumbs = deck.map((d, i) => { const t = el("button","dthumb"); t.type = "button"; const im = el("img"); im.src = d.img; im.alt = ""; t.append(im, el("span", null, String(i+1)));
-            t.onclick = () => { setFollow(true); playAt(d.at/1000) }; strip.appendChild(t); return t });
+            t.onclick = () => goSlide(i); strip.appendChild(t); return t });
           const setFollow = v => { follow = v; fol.innerHTML = v ? icon("check") + " השקף זז עם ההקלטה" : icon("play") + " חזור לעקוב אחרי ההקלטה"; fol.classList.toggle("on", v) };
           const show2 = i => { if (i < 0 || i >= deck.length || i === shown) return; shown = i; img.src = deck[i].img;
             cap.textContent = `שקף ${i+1} מתוך ${deck.length}  ·  הוצג בדקה ${fmt(deck[i].at)} של ההקלטה`;
             thumbs.forEach((t, k) => t.classList.toggle("on", k === i)); thumbs[i].scrollIntoView({block: "nearest", inline: "center", behavior: "smooth"}) };
-          prev.onclick = () => { setFollow(false); show2(Math.max(0, shown - 1)) };
-          next.onclick = () => { setFollow(false); show2(Math.min(deck.length - 1, shown + 1)) };
+          const goSlide = i => { i = Math.max(0, Math.min(deck.length - 1, i)); setFollow(true); show2(i); seekTo(deck[i].at, true) };   // a slide is a place in the lecture: the recording jumps there and plays
+          prev.onclick = () => goSlide(shown - 1);
+          next.onclick = () => goSlide(shown + 1);
           fol.onclick = () => { setFollow(!follow); if (follow && player) slideAt(gtime()) };
           here.onclick = () => { setFollow(true); playAt(deck[Math.max(0, shown)].at/1000) };
-          img.onclick = () => { const o = el("div","bigslide"); const i2 = el("img"); i2.src = img.src; o.appendChild(i2); o.onclick = () => o.remove(); document.body.appendChild(o) };
-          const bar = el("div","dbar"); bar.append(prev, cap, next);
-          const bar2 = el("div","row"); bar2.style.justifyContent = "center"; bar2.append(here, fol);
-          stage.append(img); slideBox.append(stage, bar, bar2, strip);
+          img.onclick = () => goSlide(shown); img.title = "לחיצה: ההקלטה קופצת לרגע שבו השקף הוצג";
+          const zm = el("button","ib"); zm.type = "button"; zm.innerHTML = "🔍"; zm.dataset.tip = "הגדל את השקף";
+          zm.onclick = () => { const o = el("div","bigslide"); const i2 = el("img"); i2.src = img.src; o.appendChild(i2); o.onclick = () => o.remove(); document.body.appendChild(o) };
+          const bar = el("div","dbar"); bar.append(prev, cap, zm, next);
+          stage.append(img); slideBox.append(stage, bar, strip);
           slideBox.tabIndex = 0;
           slideBox.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { e.preventDefault(); next.click() } if (e.key === "ArrowRight") { e.preventDefault(); prev.click() } });
           setFollow(true); show2(0);
@@ -1707,12 +1717,14 @@ async function renderHistory(){
         };
         cpy.onclick = () => copyText(sumGet(doc).replace(/\*\*/g, ""), cpy);
         aiB.onclick = async () => {
-          if (!gemKey()) { openSheet("aiCard"); $("aiSetup").open = true; return }
+          if (aiB.classList.contains("is-busy")) return;
+          if (!gemKey() && !groqKey()) { detail._close(); openSheet("aiCard"); $("aiSetup").open = true; return say("כדי לסכם עם AI מחברים קודם את Gemini (בחינם, 2 דקות).") }   // the player closes, so the connect page is not hidden behind it
           if (!lines.length) return toast("אין תמלול להקלטה הזאת", true);
-          aiB.classList.add("is-busy");
-          try { const outT = await aiWholeSummary(sumGet(doc), lines.map(l => (l.who ? l.who + ": " : "") + l.text).join("\n"));
-            sumSet(outT + "\n\n## הנקודות שנרשמו בזמן ההרצאה\n" + sumGet(doc), doc); mark(aiB, true, "✓ מוכן – עבור עליו ולחץ שמור") }
-          catch(err) { mark(aiB, false); toast(err.detail || "ה-AI לא הצליח הפעם, נסה שוב", true) }
+          aiB.classList.add("is-busy"); aiB.innerHTML = icon("ai") + " מסכם… (עד 2 דקות)"; toast("🤖 מסכם את כל ההרצאה – אפשר להמשיך להאזין בינתיים");
+          try { const outT = await aiWholeSummary(sumGet(doc), lines.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n"));
+            sumSet(outT + "\n\n## הנקודות שנרשמו בזמן ההרצאה\n" + sumGet(doc), doc); doc.scrollTop = 0;
+            await save.onclick(); aiB.innerHTML = icon("check") + " הסיכום מוכן ונשמר"; toast("✓ הסיכום המלא מוכן ונשמר") }   // saved at once, nothing to forget
+          catch(err) { aiB.innerHTML = icon("ai") + " סכם את כל ההרצאה עם AI"; toast("הסיכום לא הצליח: " + (err.detail || (err.message === "badkey" ? "המפתח של Gemini לא עובד" : "נסה שוב בעוד דקה")), true) }
           finally { aiB.classList.remove("is-busy") }
         };
         // right: the transcript, lit up word by word with the sound
@@ -1726,12 +1738,29 @@ async function renderHistory(){
           r.append(...words); r._w = words; r.onclick = e => { if (!audio) return; const w = e.target.closest(".w"); playAt((w && w._t != null ? w._t : l.at) / 1000) }; tbox.appendChild(r); return r;
         });
         // the exact second of every word, when the recording kept them (from Whisper); otherwise spread over the sentence
-        const flat = [];
-        if (wordsAll.length && lines.length) { const tm = alignWords(lines, wordsAll);
-          rows.forEach((r, i) => { r._w.forEach((w, j) => { w._t = tm[i][j]; flat.push({i, j, t: tm[i][j]}) }); if (tm[i].length) { lines[i].at = tm[i][0]; r.firstChild.textContent = fmt(tm[i][0]) } }) }
-        else rows.forEach((r, i) => { const a = lines[i].at, b = lines[i+1] ? lines[i+1].at : a + 6000, n = r._w.length, chars = r._w.map(w => w.textContent.length), tot = chars.reduce((x, y) => x + y, 0) || 1; let c = 0;
-          r._w.forEach((w, j) => { w._t = a + (b - a) * c / tot; c += chars[j]; flat.push({i, j, t: w._t}) }) });   // longer words take longer to say
-        flat.sort((x, y) => x.t - y.t);
+        let flat = [];
+        const applyWords = () => { flat = [];
+          if (wordsAll.length && lines.length) { const tm = alignWords(lines, wordsAll);
+            rows.forEach((r, i) => { r._w.forEach((w, j) => { w._t = tm[i][j]; flat.push({i, j, t: tm[i][j]}) }); if (tm[i].length) { lines[i].at = tm[i][0]; r.firstChild.textContent = fmt(tm[i][0]) } }) }
+          else rows.forEach((r, i) => { const a = lines[i].at, b = lines[i+1] ? lines[i+1].at : a + 6000, chars = r._w.map(w => w.textContent.length), tot = chars.reduce((x, y) => x + y, 0) || 1; let c = 0;
+            r._w.forEach((w, j) => { w._t = a + (b - a) * c / tot; c += chars[j]; flat.push({i, j, t: w._t}) }) });   // longer words take longer to say
+          flat.sort((x, y) => x.t - y.t) };
+        applyWords();
+        // a recording without word times: Whisper listens to the sound file once, and the transcript is matched to it word by word (then kept with the recording)
+        const runAlign = async () => {
+          if (!groqKey()) { detail._close(); openSheet("aiCard"); return say("כדי לדייק את התמלול לפי הקול מחברים את Groq (בחינם): מדביקים את המפתח שלו באותו שדה של Gemini.") }
+          alignBtn.disabled = true; alignBtn.classList.add("busy");
+          try { const all = [];
+            for (const [k, a] of audios.entries()) {
+              const ws = await wordsFromAudio(a, (i, n, wait) => alignBtn.textContent = wait ? `🎯 מחכה ל-Groq… (${i + 1}/${n})` : `🎯 מדייק לפי הקול… ${Math.round(i / n * 100)}%` + (audios.length > 1 ? ` · חלק ${k + 1}` : ""));
+              all.push(...ws.map(w => ({t: w.t + offs[k], w: w.w})));
+              const v = views.find(x => stampOf2(x) === stampOf2(a)); let pack = {v: 1, slides: []}; if (v) { try { pack = JSON.parse(await v.blob.text()) } catch(e){} }
+              pack.words = ws.map(w => [w.t, w.w]); const b = new Blob([JSON.stringify(pack)], {type: "application/json"});
+              await writeData(v ? v.name : a.name.replace(/^הרצאה/, "תצוגה").replace(/\.\w+$/, ".json"), b); if (v) v.blob = b }
+            if (!all.length) throw Object.assign(new Error("empty"), {detail: "לא נשמעו מילים בהקלטה"});
+            wordsAll = all; applyWords(); drawMarks(); cur = -1; sync(); alignBtn.hidden = true; const hn = ht.querySelector(".hint"); if (hn) hn.textContent = "לחיצה על מילה מנגנת ממנה"; toast("✓ התמלול מדויק עכשיו לפי הקול, מילה במילה") }
+          catch(e) { alignBtn.disabled = false; alignBtn.classList.remove("busy"); alignBtn.textContent = "🎯 דייק לפי הקול"; toast("הדיוק לא הצליח: " + (e.detail || (e.message === "badkey" ? "המפתח של Groq לא עובד" : "נסה שוב בעוד כמה דקות")), true) } };
+        alignBtn.hidden = !!wordsAll.length || !audio || !lines.length; alignBtn.onclick = runAlign;
         colT.append(ht, tbox);
         if (summ) detail.append(colS, colT);
         if (!slideBox) detail.classList.add("nodeck");
@@ -1757,6 +1786,9 @@ async function renderHistory(){
           lines.forEach(l => { if (l.qa === "q") mk("q", l.at, 0, "שאלה: " + l.text.slice(0, 60)) });
           stars2.forEach(s => mk("st", s.a, s.b - s.a, "קטע חשוב"));
           vclips.forEach((v, i) => { if (v.dur) mk("vd", v.at, v.dur, `סרטון ${i + 1}`) });
+          // what the marks on the bar mean (only the kinds this lecture has); a click on a mark jumps there
+          const kinds = [["sl", deck.length, "שקף חדש"], ["q", lines.some(l => l.qa === "q"), "שאלה"], ["st", stars2.length, "קטע שסימנת כחשוב"], ["vd", vclips.some(v => v.dur), "סרטון"]].filter(x => x[1]);
+          leg.innerHTML = kinds.length ? kinds.map(([c, , t]) => `<span><i class="lk ${c}"></i>${t}</span>`).join("") + '<span class="lh">לחיצה על סימן קופצת אליו</span>' : "";
         }
         var marksReady = true; drawMarks();
         let cur = -1, curSec = -1, userScroll = 0, docScroll = 0, lastClip = null;
@@ -1791,6 +1823,7 @@ async function renderHistory(){
           const tick = () => { if (!detail.isConnected) return; if (!player.paused && !detail.hidden) sync(); requestAnimationFrame(tick) }; tick();   // every frame: the word lights up when it is said
           sync(); detail._open(); if (player.paused || gtime() < 300) playAt(gtime() > 300 ? gtime() / 1000 : 0) }   // opening the lecture starts it: everything runs together
         else detail._open();
+        if (!alignBtn.hidden && groqKey()) runAlign();   // exact timing by itself, in the background, the first time
       };
       const clips = list.filter(f => f.type === "סרטון").sort(byName);
       if (clips.length) {   // one button: the video itself, or all of them on one page
@@ -2092,6 +2125,56 @@ function addWords(t0abs, words){
 }
 const tokNorm = w => String(w).replace(/[^֐-׿a-zA-Z0-9]/g, "").replace(/[֑-ׇ]/g, "");
 function tokSame(a, b){ if (!a || !b) return false; if (a === b) return true; const st = x => x.replace(/^[והבלמשכ]{1,2}(?=..)/, ""); if (st(a) === st(b)) return true; return a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)) }
+/* Exact timing for a recording made before word times were kept: the sound file is cut into pieces of ~15 minutes
+   (an MP4 or WebM recording is a header followed by small self-contained fragments, so header + some fragments is a
+   valid file), each piece goes to Whisper for the second of every word, and the pieces' times are added up. */
+function mediaPieces(u8, type, maxBytes = 6e6){
+  const u32 = p => ((u8[p] << 24) >>> 0) + (u8[p+1] << 16) + (u8[p+2] << 8) + u8[p+3];
+  const str = (p, n) => String.fromCharCode(...u8.subarray(p, p + n));
+  if (str(4, 4) === "ftyp") {   // MP4: ftyp + moov, then moof+mdat fragments; a fragment's start is in its tfdt box
+    const boxes = []; for (let p = 0; p + 8 <= u8.length;) { let sz = u32(p); const tp = str(p + 4, 4); if (sz === 1) sz = u32(p + 8) * 4294967296 + u32(p + 12); else if (sz === 0) sz = u8.length - p; if (sz < 8) break; boxes.push({p, sz, tp}); p += sz }
+    const fi = boxes.findIndex(b => b.tp === "moof"); if (fi < 0) return null;
+    const init = u8.subarray(0, boxes[fi].p), find = (a, b, t) => { for (let p = a; p < b - 4; p++) if (u8[p] === t.charCodeAt(0) && str(p, 4) === t) return p; return -1 };
+    const md = find(0, init.length, "mdhd"); if (md < 0) return null; const ts = u32(md + 4 + 4 + (u8[md + 4] === 1 ? 16 : 8)) || 48000;
+    const frags = []; for (let i = fi; i < boxes.length; i++) if (boxes[i].tp === "moof") { const tf = find(boxes[i].p, boxes[i].p + boxes[i].sz, "tfdt"), v = tf >= 0 ? u8[tf + 4] : 0;
+      const base = tf < 0 ? null : v === 1 ? u32(tf + 8) * 4294967296 + u32(tf + 12) : u32(tf + 8); frags.push({p: boxes[i].p, t: base == null ? null : base / ts}) }
+    return cut(init, frags, "audio/mp4", "part.m4a");
+  }
+  if (u8[0] === 0x1A && u8[1] === 0x45 && u8[2] === 0xDF && u8[3] === 0xA3) {   // WebM: the header, then Clusters that each start with their time (ms)
+    const frags = []; for (let p = 4; p < u8.length - 12; p++) { if (u8[p] !== 0x1F || u8[p+1] !== 0x43 || u8[p+2] !== 0xB6 || u8[p+3] !== 0x75) continue;
+      let q = p + 4, l = 1; while (l <= 8 && !(u8[q] & (0x80 >> (l - 1)))) l++; if (l > 8) continue; q += l; if (u8[q] !== 0xE7) continue;
+      const len = u8[q+1] & 0x80 ? (u8[q+1] & 0x7F) : null; if (!len || len > 8) continue; let tc = 0; for (let k = 0; k < len; k++) tc = tc * 256 + u8[q + 2 + k];
+      frags.push({p, t: tc / 1000}) }
+    if (!frags.length) return null; return cut(u8.subarray(0, frags[0].p), frags, "audio/webm", "part.webm");
+  }
+  return null;
+  function cut(init, frags, mime, fname){
+    const out = []; let a = 0;
+    while (a < frags.length) { let b = a + 1; while (b < frags.length && frags[b].p - frags[a].p + init.length < maxBytes) b++;
+      const end = b < frags.length ? frags[b].p : u8.length; out.push({blob: new Blob([init, u8.subarray(frags[a].p, end)], {type: mime}), name: fname, off: frags[a].t || 0, first: a === 0}); a = b }
+    return out;
+  }
+}
+async function groqWordsFile(blob, name){   // Whisper on a ready sound file: every word and its second
+  const fd = new FormData(); fd.append("file", blob, name); fd.append("model", "whisper-large-v3"); fd.append("language", "he");
+  fd.append("response_format", "verbose_json"); fd.append("timestamp_granularities[]", "word");
+  const r = await fetch(GROQ + "audio/transcriptions", {method: "POST", headers: {"Authorization": "Bearer " + groqKey()}, body: fd}); aiCount("groq");
+  if (!r.ok) { const x = new Error(r.status === 401 ? "badkey" : r.status === 429 ? "rate" : "busy"); x.status = r.status; x.wait = +(r.headers.get("retry-after") || 0); throw x }
+  const j = await r.json(); return (j.words || []).map(w => ({w: String(w.word || "").trim(), s: +w.start || 0})).filter(w => w.w);
+}
+async function wordsFromAudio(file, onStep){   // → [{t (ms from the start of this file), w}]
+  const u8 = new Uint8Array(await file.blob.arrayBuffer()), parts = mediaPieces(u8, file.blob.type);
+  if (!parts) throw Object.assign(new Error("format"), {detail: "לא הצלחתי לקרוא את קובץ הקול"});
+  const out = [];
+  for (let i = 0; i < parts.length; i++) { const pc = parts[i]; onStep && onStep(i, parts.length);
+    let ws = null; for (let tries = 0; !ws; tries++) { try { ws = await groqWordsFile(pc.blob, pc.name) } catch(e) { if (e.message === "badkey" || tries > 6) throw e; onStep && onStep(i, parts.length, true); await new Promise(r => setTimeout(r, Math.max(15, Math.min(120, e.wait || 30 * (tries + 1))) * 1000)) } }
+    if (!ws.length) continue;
+    // Whisper counts from the start of the piece, unless the decoder kept the fragment's own time; check which
+    const abs = !pc.first && pc.off > 60 && ws[0].s > pc.off * 0.8, add = abs ? 0 : pc.off;
+    for (const w of ws) out.push({t: Math.round((w.s + add) * 1000), w: w.w});
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
 /* lines [{text, at}] and words [{t, w}] → for every line, the time of each of its words (split by spaces).
    Words are matched in order (allowing for Gemini's corrections), near the time the line was written; the rest are spread between the matches. */
 function alignWords(lines, words){
