@@ -202,6 +202,7 @@ details.day[open]>summary{border-bottom:0}
 .tw .a,.sumdoc p.a,.trbox div.a,.tl.a{background:none;color:#0b7a4b}
 .trbox div.q,.trbox div.a,.tl.q,.tl.a{padding:2px 6px}
 .trbox div.triv{opacity:.45;font-size:.82rem}
+.trbox div.prov{color:#56625e;border-inline-start:2px dashed #cfd8d4;padding-inline-start:6px}
 .sumdoc p.q,.sumdoc p.a{padding:4px 8px;margin:4px 0}
 .sumdoc p.q{font-weight:600}
 .tw::after{content:"";display:inline-block;width:2px;height:1em;background:var(--go);margin-inline-start:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
@@ -582,7 +583,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 68</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 69</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1897,7 +1898,7 @@ async function groqAsk(prompt, opt = {}){
   const parts = Array.isArray(prompt) ? prompt : [{text: prompt}];
   let text = parts.filter(p => p.text).map(p => p.text).join("\n");
   const au = parts.find(p => p.inline_data);
-  if (au) { const heard = await groqHear(au.inline_data.data);
+  if (au) { const heard = opt.heard || await groqHear(au.inline_data.data);   // the live Whisper lines already cover this sound: don't hear it twice
     text = `התמלול של קטע האודיו (זיהוי דיבור אוטומטי, בלי שמות דוברים – הסק מההקשר מי המרצה ומי תלמיד):\n${heard}\n\n` + text.replace("זה קטע אודיו", "זה התמלול של קטע אודיו") }
   for (const model of ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]) {
     const ac = new AbortController(), lim = setTimeout(() => ac.abort(), opt.timeout || 60000);
@@ -2079,8 +2080,26 @@ function pcmStartTap(){
   aiProc.onaudioprocess = e => {
     const x = e.inputBuffer.getChannelData(0), n = Math.floor(x.length / step), o = new Int16Array(n);
     for (let i=0;i<n;i++){ const v = x[Math.floor(i*step)]; o[i] = Math.max(-1, Math.min(1, v)) * 32767 }
-    pcm.push(o); pcmN += n;
+    pcm.push(o); pcmN += n; if (liveW) { lpcm.push(o); lpcmN += n }
   };
+}
+/* computer sound without Chrome's live recognition: every ~12 s the last seconds go to Whisper (Groq, free), so the
+   words run in the panel and the transcript tab right away; Gemini still writes the exact transcript every minute */
+let liveW = false, liveWT = null, lpcm = [], lpcmN = 0, lpcmT0 = 0, lwBusy = false, lwPause = 0, whisperLog = [], lastAiOk = 0;
+const WHISPER_JUNK = /^(תודה( רבה)?( לכם)?|שלום|כתוביות.*|.*amara\.org.*|תרגום.*|\.+)[.!]?$/i;
+async function liveWhisper(){
+  if (!liveW || lwBusy || Date.now() < lwPause || lpcmN < 16000*3) return;
+  const chunks = lpcm, n = lpcmN, t0 = lpcmT0, t1 = Date.now(); lpcm = []; lpcmN = 0; lpcmT0 = t1;
+  let e = 0, c = 0; for (const a of chunks) for (let i = 0; i < a.length; i += 8) { e += a[i]*a[i]; c++ }
+  if (Math.sqrt(e / Math.max(1, c)) < 250) return;   // silence: Whisper would invent words
+  lwBusy = true;
+  try {
+    const text = fixText(await groqHear(await b64(wavOf(chunks, n))));
+    if (!text || WHISPER_JUNK.test(text.trim())) return;
+    whisperLog.push({t0, t1, text}); if (whisperLog.length > 400) whisperLog.shift();
+    lastSttAt = Date.now(); sttUttStart = t0; uttSegStart = twSegs.length + twQueue.length; twPush(text); onSegment(text, true); sttUttStart = 0;
+  } catch(err) { lwPause = Date.now() + (err.status === 429 ? 60000 : 15000) }
+  finally { lwBusy = false }
 }
 function wavOf(chunks, n){
   const buf = new ArrayBuffer(44 + n*2), v = new DataView(buf); let p = 0;
@@ -2094,7 +2113,7 @@ async function aiAudioChunk(final, force){
   if ((!aiAudio && !force) || aiAudioBusy || pcmN < 16000*(final ? 5 : 30)) return;
   aiAudioBusy = true; aiBusySince = Date.now();
   const chunks = pcm, n = pcmN, t0 = pcmStart, t1 = Date.now(); pcm = []; pcmN = 0; pcmStart = t1;
-  const done = sumBullets();
+  const done = sumBullets(), heard = liveW ? whisperLog.filter(w => w.t1 > t0 - 2000 && w.t0 < t1).map(w => w.text).join(" ") : "";
   try {
     setStt("🤖 Gemini מתמלל…", false);
     const data = await b64(wavOf(chunks, n));
@@ -2126,17 +2145,18 @@ ${AI_RULES_FN()}
 החזר JSON בלבד: {"transcript": [{"who": "מרצה", "kind": "", "trivial": false, "text": "..."}], "topic": "...", "points": ["...", "..."]}
 
 נקודות קודמות:
-${done || "(עדיין אין)"}`}], {json: true});
+${done || "(עדיין אין)"}`}], {json: true, heard});
     let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
     let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, kind: x.kind, triv: x.trivial === true, text: x.text})
       : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
     sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: fixText(String(x.text || "").trim())})).filter(x => x.text);
     labelLive(sents);
     const base = Math.max(0, t0 - partStart), span = t1 - t0;
+    lastAiOk = Date.now(); $("trText").querySelectorAll(".prov").forEach(r => { if (+r.dataset.at < t1 - partStart) r.remove() });   // the exact text replaces the quick live lines of the same minute
     sents.forEach((x, i) => { const at = base + Math.round(span * i / Math.max(1, sents.length));
       const qa = x.triv ? "" : /שאלה/.test(x.kind) ? "q" : /תשובה/.test(x.kind) ? "a" : x.kind === "" && Array.isArray(j.transcript) && j.transcript.some(y => y && y.kind) ? "" : qaClass(x.text, x.who);
-      trLines.push({at, text: x.text, who: x.who, qa, triv: x.triv}); addTrRow(at, x.text, x.who, sttOn, qa, x.triv); if (!x.triv) qaToSummary(qa, x.text, x.who); if (qa === "q" && !sttLiveOnly) noteQuestion(x.text); if (qa === "q" && x.who === "מרצה" && !sttLiveOnly && autoAns() && Date.now() - lastQAt > 30000) showAnswer(x.text) });
-    const pts = (j.points || []).map(p => "• " + String(p).replace(/^[•\-*]\s*/, "").trim()).filter(p => p.length > 3);
+      trLines.push({at, text: x.text, who: x.who, qa, triv: x.triv}); addTrRow(at, x.text, x.who, sttOn || liveW, qa, x.triv); if (!x.triv) qaToSummary(qa, x.text, x.who); if (qa === "q" && !sttLiveOnly) noteQuestion(x.text); if (qa === "q" && x.who === "מרצה" && !sttLiveOnly && autoAns() && Date.now() - lastQAt > 30000) showAnswer(x.text) });
+    const pts = (j.points || []).map(p => "• " + String(p).replace(/^([•\-]|\*(?!\*))\s*/, "").trim()).filter(p => p.length > 3);
     if (pts.length) { const d = new Date(); appendSummary(`## ${String(j.topic || "נקודות").replace(/[#*]/g, "").trim()} · ${pad(d.getHours())}:${pad(d.getMinutes())}\n` + pts.join("\n")) }
     setStt(sttOn ? "● בלייב · Gemini מדייק ברקע" : "🤖 Gemini · מתמלל כל דקה", false); saveNotesSoon();
   } catch(err) {
@@ -2148,13 +2168,15 @@ const autoAns = () => ls.get("autoAns", true);
 function startNotes(){
   liveLines = []; lastQ = ""; heardQ = ""; qHist = []; pipView = -1; fixQ = []; renderQHist(); $("ansCard").hidden = true; $("lastQ").textContent = "";
   trLines = []; recentBullets = []; lastHeadAt = -1e9; clearTr();
-  aiAudio = !!gemKey(); aiLive = false; clearInterval(aiTimer);
-  sttLiveOnly = false;
-  if (aiAudio) { pcmStartTap(); nextAiAt = Date.now() + 40e3; clearTimeout(aiTimer);
+  aiAudio = !!(gemKey() || groqKey()); aiLive = false; clearInterval(aiTimer); clearInterval(liveWT);
+  sttLiveOnly = false; liveW = false; whisperLog = []; lastAiOk = Date.now();
+  if (aiAudio) { liveW = recSrc === "pc" && !!groqKey() && !(pcTrack && SR_TRACK()); lpcm = []; lpcmN = 0; lpcmT0 = Date.now(); lwPause = 0;
+    pcmStartTap(); nextAiAt = Date.now() + 32e3; clearTimeout(aiTimer);
     const loop = async () => { await aiAudioChunk(false).catch(()=>{}); nextAiAt = Date.now() + 60e3; aiTimer = setTimeout(loop, 60e3) };
-    aiTimer = setTimeout(loop, 40e3);
+    aiTimer = setTimeout(loop, 32e3);
     if (recSrc !== "pc") { sttLiveOnly = true; sttStart(true) }   // live words from Chrome while Gemini prepares the exact transcript
     else if (pcTrack && SR_TRACK()) { sttLiveOnly = true; sttStart(true, pcTrack) }   // computer sound: live words too
+    else if (liveW) { sttLiveOnly = true; liveWT = setInterval(() => liveWhisper().catch(()=>{}), 12000) }   // computer sound: live words from Whisper
     setStt(sttLiveOnly ? "● בלייב · Gemini מדייק ברקע" : "🤖 Gemini · מתמלל כל דקה", false) }
   else if (recSrc !== "pc") sttStart();
   else if (pcTrack && SR_TRACK()) sttStart(false, pcTrack);
@@ -2168,9 +2190,9 @@ function liveTick(){   // every second: say what the transcript is doing, and un
     else if (Date.now() - lastSttAt > 20000 && loud && stt) { lastSttAt = Date.now(); try { stt.abort() } catch(e){} }
   }
   if (aiAudio) {
-    const left = Math.max(0, Math.round((nextAiAt - Date.now())/1000)), when = `${Math.floor(left/60)}:${pad(left%60)}`;
-    if (aiAudioBusy) setLiveStatus(sttOn ? (loud ? "בלייב · המילים מופיעות תוך כדי" : "שקט – מחכה לדיבור") : "Gemini כותב את התמלול…");
-    else setLiveStatus(sttOn ? (loud ? "בלייב · המילים מופיעות תוך כדי" : "שקט – מחכה לדיבור") : `${loud ? "מקשיב" : "שקט"} · התמלול הבא בעוד ${when}`);
+    const left = Math.max(0, Math.round((nextAiAt - Date.now())/1000)), when = `${Math.floor(left/60)}:${pad(left%60)}`, lv = sttOn || liveW;
+    if (aiAudioBusy) setLiveStatus(lv ? (loud ? "בלייב · המילים מופיעות תוך כדי" : "שקט – מחכה לדיבור") : "Gemini כותב את התמלול…");
+    else setLiveStatus(lv ? (loud ? "בלייב · המילים מופיעות תוך כדי" : "שקט – מחכה לדיבור") : `${loud ? "מקשיב" : "שקט"} · התמלול הבא בעוד ${when}`);
   } else if (sttOn) {
     if (sttUttStart && Date.now() - sttUttStart > 14000 && stt && !sttCut) { sttCut = true; try { stt.stop() } catch(e){} }
     else if (Date.now() - lastSttAt > 20000 && loud && stt) { lastSttAt = Date.now(); try { stt.abort() } catch(e){} setLiveStatus("מחדש את התמלול…") }   // sound but no words for 20 s: restart it
@@ -2178,7 +2200,7 @@ function liveTick(){   // every second: say what the transcript is doing, and un
   } else if (recSrc === "pc") setLiveStatus("לתמלול של קול המחשב מחברים Gemini");
 }
 async function stopNotes(){
-  clearInterval(aiTimer); clearTimeout(aiTimer);
+  clearInterval(aiTimer); clearTimeout(aiTimer); clearInterval(liveWT); liveW = false;
   if (aiAudio) {   // don't make "סיים" wait: the last minute is transcribed in the background, and the summary file is updated afterwards
     try { aiProc && aiProc.disconnect() } catch(e){} aiProc = null; aiAudio = false;
     const pending = pcmN >= 16000*5;
@@ -2334,13 +2356,16 @@ function topWords(text){   // a name from the words said most often (when there 
   const cnt = {}; for (const w of keyWords(text)) if (w.length > 2) cnt[w] = (cnt[w] || 0) + 1;
   return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4).filter(x => x[1] > 1).map(x => x[0]).join(", ");
 }
-function addTrRow(at, text, who, noType, qa, triv){
+function addTrRow(at, text, who, noType, qa, triv, prov){
   const box = $("trText"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   box.querySelector(".empty")?.remove();
   const row = document.createElement("div"), tm = document.createElement("span"); tm.textContent = fmt(at); row.className = who && who !== "מרצה" ? "oth" : who ? "lec" : "";
-  if (qa) row.classList.add(qa); if (triv) row.classList.add("triv"); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; w.style.cssText = whoStyle(who); row.append(w) } row.append(document.createTextNode(text)); box.appendChild(row);
+  if (qa) row.classList.add(qa); if (triv) row.classList.add("triv"); row.append(tm); if (qa) { const m = document.createElement("b"); m.textContent = qa === "q" ? "❓ " : "💡 "; row.append(m) } if (who) { const w = document.createElement("em"); w.textContent = who; w.style.cssText = whoStyle(who); row.append(w) } row.append(document.createTextNode(text));
+  const firstProv = box.querySelector(".prov");
+  if (prov) { row.classList.add("prov"); row.dataset.at = at; row.title = "נכתב בלייב. בעוד רגע יוחלף בתמלול המדויק"; box.appendChild(row) }
+  else if (firstProv) box.insertBefore(row, firstProv); else box.appendChild(row);
   if (atEnd) box.scrollTop = box.scrollHeight; else $("trJump").hidden = false;
-  $("trCount").textContent = `(${trLines.length})`; liveText = text; if (!noType) twPush(text, triv ? "triv" : qa, who);
+  $("trCount").textContent = `(${box.querySelectorAll(":scope > div:not(.empty)").length})`; liveText = text; if (!noType) twPush(text, triv ? "triv" : qa, who);
   return row;
 }
 function clearTr(){ liveBuf = []; $("trText").innerHTML = '<div class="empty hint">התמלול יופיע כאן.</div>'; $("trCount").textContent = ""; $("trJump").hidden = true; setLive("") }
@@ -2419,7 +2444,9 @@ function qaClass(text, who){   // a question; then the next one or two sentences
 }
 function qaToSummary(cls, text, who){   // a question and its answer also go into the live summary (not dialogue from a video in class)
   if (who === "אחר" || text.split(/\s+/).length < 4) return;
-  if (cls === "q") { const t = cleanQ(text), e = appendSummary("❓ " + t)[0]; if (e) { qEls.set(text, e); tidyQ(e, t) } }
+  if (cls === "q") { const t = cleanQ(text), norm = s => s.replace(/[^֐-׿0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    if (sumGet().slice(-2500).split("\n").some(l => l.startsWith("❓") && similar(norm(l.slice(1)), norm(t)))) return;   // the live words already put this question in
+    const e = appendSummary("❓ " + t)[0]; if (e) { qEls.set(text, e); tidyQ(e, t) } }
   else if (cls === "a") appendSummary("💡 " + cleanFill(text));
 }
 /* questions as they were said are messy ("כמה כאילו כמה צריך לעבור? כמה פעמים? 3פעמים בכנסת?").
@@ -2629,8 +2656,13 @@ function lastQuestion(){   // the most recent question that was said, or else th
 function onSegment(raw, typed){
   const text = cleanSeg(raw); if (!text) { if (typed) twDrop(uttSegStart); return }
   const triv = isTrivial(text);
-  if (sttLiveOnly) { if (!triv) { const ln = {at: Math.max(0, (sttUttStart || Date.now()) - partStart), text}; liveLines.push(ln); if (liveLines.length > 600) liveLines.shift(); if (typed) queueFix(text, ln) }
-    if (triv && typed) twMark(uttSegStart, "triv"); else if (typed) { const qa2 = qaClass(text, ""); if (qa2) twMark(uttSegStart, qa2); if (qa2 === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) } } return }   // Gemini writes the transcript; Chrome only feeds the live line
+  if (sttLiveOnly) {   // Gemini writes the exact transcript every minute; until then the live words show at once, also in the transcript tab
+    const at = Math.max(0, (sttUttStart || Date.now()) - partStart), qa2 = triv ? "" : qaClass(text, "");
+    const row = addTrRow(at, text, "", true, qa2, triv, true);
+    if (!triv) { const ln = {at, text}; liveLines.push(ln); if (liveLines.length > 600) liveLines.shift(); if (typed && !liveW) queueFix(text, ln, row) }
+    if (triv && typed) twMark(uttSegStart, "triv"); else if (typed) { if (qa2) twMark(uttSegStart, qa2); if (qa2 === "q") { noteQuestion(text); if (autoAns()) showAnswer(text) } }
+    if (!triv && !qa2 && Date.now() - lastAiOk > 150000 && segScore(text) >= 3 && !recentBullets.some(b => similar(b, text))) { addPoint(text, at); saveNotesSoon() }   // Gemini is late or busy: the summary keeps going from the live words
+    return }
   if (triv && typed) twMark(uttSegStart, "triv");
   const at = Math.max(0, (sttUttStart || Date.now()) - partStart);
   const qa = triv ? "" : qaClass(text, "");
