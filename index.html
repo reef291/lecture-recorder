@@ -581,7 +581,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 65</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 66</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1391,7 +1391,7 @@ async function renderHistory(){
     const sum = el("summary"), hd = el("div","dayhead2");
     const nRec = Object.keys(recs).length;
     const left = Math.max(0, KEEP_DAYS-Math.floor((Date.now()-Math.min(...all.map(f=>f.at)))/864e5));
-    const headOwn = ls.get("dayHeads", {})[k];
+    const headOwn = ls.get("dayHeads", {})[k] || autoHead(k);
     const t = el("b"); t.innerHTML = icon("calendar") + " " + esc(headOwn || `יום ${dayName(k)}, ${shortDate(k)}`) + '<span class="daytot"></span>';
     const sub = el("div", "daysub", [headOwn ? `יום ${dayName(k)}, ${shortDate(k)}` : "", dayNo(k) ? `יום ${dayNo(k)} בהקלטות` : ""].filter(Boolean).join(" · "));
     const ch = el("div","chips");
@@ -1698,6 +1698,13 @@ function openNotebook(day, noFolder){
 /* ---------- course days & stats ---------- */
 const courseDays = () => ls.get("courseDays", []);
 const dayNo = d => courseDays().indexOf(d) + 1;          // 0 = not a course day (a short test)
+function autoHead(k){   // a day title with a number ("מפגש 3 – …") continues by itself: the next course day is "מפגש 4"
+  const n = dayNo(k); if (!n) return ""; const heads = ls.get("dayHeads", {}), days = courseDays();
+  let best = null;
+  for (const d of Object.keys(heads)) { const m = heads[d].match(/^(.*?)(\d+)/); const dn = dayNo(d); if (!m || !dn || d === k) continue;
+    if (!best || Math.abs(dn - n) < Math.abs(best.dn - n) || (Math.abs(dn - n) === Math.abs(best.dn - n) && dn < n)) best = {dn, pre: m[1], num: +m[2]} }
+  if (!best) return ""; const v = best.num + (n - best.dn); return v >= 1 ? (best.pre + v).trim() : "";
+}
 const hrs = ms => { const m = Math.round(ms/60000); return Math.floor(m/60) + ":" + pad(m%60) };
 function addStats(day, ms, stars){
   const st = ls.get("stats", {}); const x = st[day] || {ms:0, stars:0}; x.ms += ms; x.stars += stars; st[day] = x; ls.set("stats", st);
