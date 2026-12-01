@@ -581,7 +581,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 63</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 64</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -2494,9 +2494,16 @@ ${sumGet().slice(-4000)}`, {json: true, timeout: 15000, model: lite || undefined
     return {answer: cl(j.answer), clean: cl(j.question), shortQ: cl(j.short_q), short: cl(j.short), at: tm ? ((+tm[1])*3600 + (+tm[2])*60 + (+tm[3]))*1000 : null, found: j.found !== false, how: "ai"};
   } catch(e) { const l = localAnswer(q); if (l) return l; throw e }
 }
-let lastQ = "", lastQAt = 0, ansBusy = false;
+let lastQ = "", lastQAt = 0, ansBusy = false, ansNext = null;
+async function recheckAnswer(q, tries){   // no answer yet (or only general knowledge): look again after more was said, and update by itself
+  if (!rec || !gemKey()) return; const e = qHist.find(x => x.q === q); if (!e || (e.found && e.answer && e.how === "ai")) return;
+  if (ansBusy) { setTimeout(() => recheckAnswer(q, tries), 5000); return }
+  try { const a = await findAnswer(q); if (a && a.answer && (a.found !== false || !e.answer)) { upQ(Object.assign({q}, a)); const last = qHist[qHist.length - 1];
+      if (last && last.q === q) setAnswerCard(cardOf(qEntry(q)), true); else renderQ(); if (a.found !== false) { markAnswer(a); toast("💡 נמצאה תשובה לשאלה: " + (a.short || a.answer).slice(0, 60)) } }
+    if ((!a || a.found === false) && tries > 1) setTimeout(() => recheckAnswer(q, tries - 1), 45000) } catch(err){}
+}
 async function showAnswer(q, manual){
-  q = String(q || "").trim(); if (!q || ansBusy) return; if (!manual && q === lastQ) return;
+  q = String(q || "").trim(); if (!q) return; if (ansBusy) { if (q !== lastQ) ansNext = [q, manual]; return } if (!manual && q === lastQ) return;
   lastQ = q; lastQAt = Date.now(); ansBusy = true;
   { const quick = gemKey() ? localAnswer(q) : null; setAnswerCard(quick ? Object.assign({q, quick: true}, quick) : {q, state: "busy"}) }
   let answered = false;
@@ -2510,7 +2517,9 @@ async function showAnswer(q, manual){
         const ae = lineEl(ans); ae.classList.add("fresh"); qe.after(ae); setTimeout(() => ae.classList.remove("fresh"), 2500); saveNotesSoon();
       } else appendSummary(`❓ ${cq}\n${ans}`) } }
   catch(e) { setAnswerCard({q, state: "none"}) }
-  finally { ansBusy = false }
+  finally { ansBusy = false;
+    { const e = qEntry(q); if (!(e.found && e.answer && e.how === "ai")) setTimeout(() => recheckAnswer(q, 2), 25000) }
+    if (ansNext) { const [nq, nm] = ansNext; ansNext = null; setTimeout(() => showAnswer(nq, nm), 300) } }
 }
 function answerHtml(c){
   const head = `<div class="ansl">❓ השאלה:</div><div class="ansq">${esc(c.clean ? c.clean.replace(/[?.\s]+$/, "") + "?" : cleanQ(c.q))}</div>`;
@@ -2910,7 +2919,7 @@ function watchSlides(src){
   savedSigs = []; prevSig = null; stableN = 0; stableHist = []; autoTimes = []; pauseUntil = 0; lastSaved = null;
   sidePanel(true); $("snapBtn").hidden = false;
   const surf = (slideSrc.getVideoTracks()[0].getSettings() || {}).displaySurface;
-  maskOwn = surf === "monitor"; $("monWarn").hidden = true; $("liveBox").hidden = surf === "monitor"; $("winBtn").hidden = surf !== "monitor" || !CAN_SCREEN; $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
+  maskOwn = surf === "monitor"; $("monWarn").hidden = true; $("liveBox").hidden = surf === "monitor"; $("winBtn").hidden = true;   // one Chrome sharing bar only: screens of people alone are skipped anyway $("slideHint").textContent = "שקף נשמר לבד כשמופיע משהו חדש ונשאר על המסך כמה שניות. וידאו של אנשים לא נשמר. ✕ מוחק שקף מיותר.";
   slideTimer = setInterval(() => captureSlide(false), 2000);
   slideSrc.getVideoTracks()[0].onended = () => { clearInterval(slideTimer);
     if (slideSrc === winStream && screenStream && screenStream.getVideoTracks()[0] && screenStream.getVideoTracks()[0].readyState === "live") { winStream = null; watchSlides(screenStream); toast("שיתוף החלון הופסק – השקפים נלקחים שוב מכל המסך"); return }
@@ -2950,7 +2959,8 @@ async function openPip(){
     #n button{font:inherit;font-size:13px;border:0;background:#0b6e4f;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
     .bad{background:#fde2e1;color:#a40000;font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px;display:none}
     #tbox{position:relative;flex:1 1 auto;min-height:38px;display:flex}
-    #t{flex:1;background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;overflow:hidden;scroll-behavior:smooth}
+    #t{flex:1;background:#fff;border:1px solid #eadfb8;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.45;color:#222;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+    #tdn{display:none;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);border:0;border-radius:14px;background:#0d6b58;color:#fff;font:700 12px "Segoe UI",Arial;padding:3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;z-index:3}
     #tw .q{color:#1a5fb4;font-weight:600} #tw .a{color:#0b7a4b} #tw .triv{color:#a0a7a5;font-weight:400}
     #tw .hit{color:#0b7a4b;font-weight:700;text-decoration:underline 2px;text-underline-offset:2px}
     #tw .who{font-weight:800;margin-inline-end:3px;color:#7b3fb0}
@@ -2986,7 +2996,7 @@ async function openPip(){
     <div id="lg" title="מקרא: באיזה צבע כתוב כל דובר"></div>
     <div class="bad" id="a"></div>
     <div id="pa"></div>
-    <div id="tbox"><div id="t"><span id="tw"></span></div>
+    <div id="tbox"><div id="t"><span id="tw"></span></div><button id="tdn" type="button">⬇ חדש</button>
       <div id="n"><input id="v" maxlength="80" placeholder="מה היה חשוב? (לא חובה)"><button id="ok" type="button">שמור</button></div></div>
     <div id="ts"></div>
     <div id="lqa" title="לחץ כדי לראות את כל השאלה והתשובה"><div class="qnav"><button id="qprev" type="button">› הקודמת</button><small id="qn">השאלה האחרונה</small><button id="qnext" type="button">הבאה ‹</button></div><div class="ql" id="lqq"></div><div class="la wait" id="lqa2"></div></div>
@@ -2999,6 +3009,9 @@ async function openPip(){
   const mk = async (b, sec) => { await star($("starBtn"), sec); const old = b.innerHTML; b.classList.add("ok"); b.textContent = "✓ סומן"; setTimeout(() => { b.classList.remove("ok"); b.innerHTML = old }, 1200);
     q("v").value = ""; q("n").style.display = "flex"; };
   q("s").onclick = () => mk(q("s"), 60);
+  const tt = q("t"); tt._stick = true;
+  tt.addEventListener("scroll", () => { tt._stick = tt.scrollHeight - tt.scrollTop - tt.clientHeight < 12; if (tt._stick) q("tdn").style.display = "none" });
+  q("tdn").onclick = () => { tt._stick = true; tt.scrollTop = tt.scrollHeight; q("tdn").style.display = "none" };
   q("ask").onclick = () => showAnswer(lastQuestion(), true);
   q("lqa").onclick = () => { const e = curQ(); if (e && e.answer) pipAns(cardOf(e)); else showAnswer(e ? e.q : lastQuestion(), true) };
   q("qprev").onclick = ev => { ev.stopPropagation(); const i = qHist.indexOf(curQ()); if (i > 0) { pipView = i - 1; renderQ() } };
@@ -3016,7 +3029,8 @@ function pipUpdate(){
   if (!pipWin || pipWin.closed) return; const d = pipWin.document;
   const c = d.getElementById("c"); if (c) c.textContent = fmt(Date.now()-startedAt);
   const k = d.getElementById("k"); if (k) k.textContent = [starTotal ? `⭐ ${starTotal}` : "", slideN ? `🖼 ${slideN}` : ""].filter(Boolean).join("  ");
-  const tw = d.getElementById("tw"), th = twHtml(); if (tw && tw._h !== th) { tw.innerHTML = th; tw._h = th; tw.parentElement.scrollTop = tw.parentElement.scrollHeight }
+  const tw = d.getElementById("tw"), th = twHtml(); if (tw && tw._h !== th) { tw.innerHTML = th; tw._h = th; const t = tw.parentElement;   // like a chat: follow new text only while at the bottom
+    if (t._stick !== false) t.scrollTop = t.scrollHeight; else { const b = d.getElementById("tdn"); if (b) b.style.display = "block" } }
   const ts = d.getElementById("ts"); if (ts) ts.textContent = liveStat;
   const a = d.getElementById("a"); if (a) { const on = !$("alarm").hidden; a.style.display = on ? "block" : "none"; a.textContent = on ? "⚠ בעיה בהקלטה – בדוק את החלון הראשי" : "" }
 }
