@@ -438,6 +438,15 @@ body.theater-on .pbox.stuck{display:none}
 .tleg span{display:inline-flex;align-items:center;gap:5px}.tleg .lh{opacity:.8}
 .tleg .lk{display:inline-block;width:3px;height:12px;border-radius:2px;background:#7d8c87}.tleg .lk.q{width:9px;height:9px;border-radius:50%;background:#1a5fb4}.tleg .lk.st{width:14px;height:8px;background:#f1c84a}.tleg .lk.vd{width:14px;height:8px;background:#7b3fb0}.tleg .lk.pz{width:14px;height:8px;background:repeating-linear-gradient(45deg,#b9c3bf 0 3px,#e9eeec 3px 6px)}
 .tal.busy{color:var(--go);border-color:var(--go)}
+.edpanel{display:none;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:10px;background:#fff6e5;border:1px solid #f1c84a;font-size:.85rem}
+.theater.editing .edpanel{display:flex}
+.edrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn.danger{color:#a40000;border-color:#f0b7b3}
+.dthumb .tdel{display:none;position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#c62828;color:#fff;font-style:normal;font-size:12px;line-height:22px;text-align:center;cursor:pointer;z-index:2}
+.theater.editing .dthumb .tdel{display:block}
+.dbar .sdel{display:none}.theater.editing .dbar .sdel{display:inline-flex;background:#5a1d1d;border-color:#7a2a2a}
+.theater.editing .ted{background:#0d6b58;color:#fff;border-color:#0d6b58}
+body.theater-on .modal{z-index:96}body.theater-on .bigslide{z-index:97}body.theater-on #toast{z-index:98}
 .theater .deck .stage img{cursor:pointer}
 .tspd{min-width:46px;font-weight:700;color:var(--go)}
 .thd{grid-area:head;display:flex;align-items:center;gap:8px;min-width:0}
@@ -464,6 +473,7 @@ body.theater-on .pbox.stuck{display:none}
   .detail.theater.nodeck{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "tr" "bar"}
   .theater .deck{max-height:33vh;padding:6px;gap:4px}
   .theater .deck > .row,.theater .dstrip{display:none}
+  .theater.editing .dstrip{display:flex}.theater.editing .deck{max-height:none}
   .theater .deck .dbar .dcap{font-size:.75rem}
   .thd .tsw{display:inline-block}
   .tleg .lh{display:none}
@@ -653,7 +663,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 76</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 77</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1598,10 +1608,11 @@ async function renderHistory(){
         if (PHONE) { const b=el("button","ib go"); b.innerHTML = icon("share"); b.dataset.tip = "שתף ל-NotebookLM"; b.type="button"; b.onclick=()=>shareFiles(list.filter(x=>x.src==="app").map(x=>({name:x.name, blob:x.blob})), b); return b }
         const b=el("button","ib"); b.innerHTML = icon("download"); b.dataset.tip = "הורד את הקבצים"; b.type="button"; b.onclick=()=>{ for (const x of list) saveDownload(x.blob, x.name); mark(b,true,"✓ ירד") }; return b };
       const d = dl(list[0]); if (d) row.appendChild(d);
-      if (summ || view) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = view ? "פתח את ההרצאה: השקפים, הסיכום והתמלול – זזים יחד עם ההקלטה" : "הסיכום והתמלול, ליד ההקלטה"; b.type = "button"; b.onclick = () => openDoc(b); row.appendChild(b) }
+      if (summ || view) { const b = el("button","ib go"); b.innerHTML = icon("doc"); b.dataset.tip = view ? "פתח את ההרצאה: השקפים, הסיכום והתמלול – זזים יחד עם ההקלטה" : "הסיכום והתמלול, ליד ההקלטה"; b.type = "button"; b.onclick = () => openDoc(b); row.appendChild(b); docB = b }
       let detail = null;
-      const openDoc = async btn => {
-        if (detail && detail.isConnected) { detail.hidden ? detail._open() : detail._close(); return }
+      var docB;   // the lecture button (set above), for the edit button below
+      const openDoc = async (btn, opt = {}) => {
+        if (detail && detail.isConnected) { if (opt.edit) detail._edit(true); if (detail.hidden) detail._open(); else if (!opt.edit) detail._close(); return }
         btn.classList.add("on");
         let full = summ ? await summ.blob.text() : "";
         if (summs.length > 1 && !/מאוחד/.test(summ.name)) {   // merged: one summary and one transcript, times running across the parts
@@ -1623,18 +1634,19 @@ async function renderHistory(){
         const thd = el("div","thd"), tname = el("b", null, recTitle(rk) || `הקלטה ${list[0].time}`), tsw = el("button","tsk tsw", "📝 סיכום"), tx = el("button","tsk tx", "✕ סגור");
         [pp, bk, fw, tsw, tx].forEach(b => b.type = "button"); bk.title = "10 שניות אחורה (חץ שמאלה)"; fw.title = "10 שניות קדימה (חץ ימינה)"; pp.title = "נגן / עצור (רווח)"; tx.title = "סגור (Esc). פתיחה מחדש ממשיכה מאותה שנייה";
         const alignBtn = el("button","tsk tal", "🎯 דייק לפי הקול"); alignBtn.type = "button"; alignBtn.title = "התמלול יסומן בדיוק לפי השנייה שבה נאמרה כל מילה (Whisper מאזין להקלטה פעם אחת, והתוצאה נשמרת)";
-        thd.append(tname, alignBtn, tsw, tx);
+        const edBtn = el("button","tsk ted", "✏️ עריכה"); edBtn.type = "button"; edBtn.title = "למחוק שקפים וסרטונים מההקלטה";
+        thd.append(tname, alignBtn, edBtn, tsw, tx);
         const spd = el("button","tsk tspd", "1×"); spd.type = "button"; spd.title = "מהירות ההשמעה";
         spd.onclick = () => { const L = [1, 1.25, 1.5, 1.75, 2], v = L[(L.indexOf(player ? player.playbackRate : 1) + 1) % L.length]; if (player) { player.playbackRate = v; player.defaultPlaybackRate = v } spd.textContent = v + "×" };
         track.append(fill, knob); const trow = el("div","trow"); trow.append(bk, pp, fw, clock, spd); const leg = el("div","tleg"); tlb.append(nowL, track, leg, trow);
         detail.append(thd, tlb);   // the name and ✕ on top, the controls at the bottom (like a video player)
-        [pp, bk, fw, tsw, tx, spd, alignBtn].forEach(b => { b.tabIndex = -1; b.addEventListener("mousedown", e => e.preventDefault()) });   // buttons never keep the focus, so the space key is never pressed twice
+        [pp, bk, fw, tsw, tx, spd, alignBtn, edBtn].forEach(b => { b.tabIndex = -1; b.addEventListener("mousedown", e => e.preventDefault()) });   // buttons never keep the focus, so the space key is never pressed twice
         tsw.onclick = () => { const on = detail.classList.toggle("showsum"); tsw.textContent = on ? "🎙 תמלול" : "📝 סיכום" };   // phone: transcript or summary
         // a full-screen player: nothing to scroll, closes and opens again at the same second
         const keys = e => { if (detail.hidden || e.defaultPrevented || e.target.closest("[contenteditable], input, textarea")) return;
           if (e.key === " " || e.key === "k") { e.preventDefault(); pp.click() } else if (e.key === "Escape") detail._close();
           else if (e.key === "ArrowRight") { e.preventDefault(); fw.click() } else if (e.key === "ArrowLeft") { e.preventDefault(); bk.click() } };
-        detail._open = () => { detail.hidden = false; document.body.classList.add("theater-on"); btn.classList.add("on"); document.addEventListener("keydown", keys); if (player && player.paused) player.play().catch(()=>{}) };
+        detail._open = noPlay => { detail.hidden = false; document.body.classList.add("theater-on"); btn.classList.add("on"); document.addEventListener("keydown", keys); if (!noPlay && player && player.paused) player.play().catch(()=>{}) };
         detail._close = () => { if (player) player.pause(); detail.hidden = true; document.body.classList.remove("theater-on"); btn.classList.remove("on"); document.removeEventListener("keydown", keys) };
         tx.onclick = () => detail._close();
         const totalMs = () => { const last = audios.length - 1, pd = player && curPart === last && isFinite(player.duration) && player.duration > 0 ? player.duration*1000 : 0;
@@ -1655,12 +1667,12 @@ async function renderHistory(){
         bk.onclick = () => seekTo(gtime() - 10000); fw.onclick = () => seekTo(gtime() + 10000);
         const into = (box, e) => { const d = e.getBoundingClientRect().top - box.getBoundingClientRect().top; if (d < 0 || d > box.clientHeight - e.offsetHeight) box.scrollTo({top: box.scrollTop + d - box.clientHeight / 3, behavior: "smooth"}) };   // scroll inside the box only, never the page
         // the lecture's videos, at the second they were shown
-        const vclips = clips.map(c => { const m = c.name.match(/- (\d\d)-(\d\d)-(\d\d)\.\w+$/); if (!m) return null; const u = URL.createObjectURL(c.blob); blobUrls.push(u); return {u, at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000 + offOf(c), dur: 0} }).filter(Boolean);
+        const vclips = clips.map(c => { const m = c.name.match(/- (\d\d)-(\d\d)-(\d\d)\.\w+$/); if (!m) return null; const u = URL.createObjectURL(c.blob); blobUrls.push(u); return {u, f: c, at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000 + offOf(c), dur: 0} }).filter(Boolean);
         vclips.forEach(v => { const p = document.createElement("video"); p.preload = "metadata"; p.muted = true; p.src = v.u;
           p.onloadedmetadata = () => { if (isFinite(p.duration) && p.duration > 0) { v.dur = p.duration*1000; drawMarks(); return } p.currentTime = 1e7; p.ontimeupdate = () => { if (isFinite(p.duration)) { v.dur = p.duration*1000; p.ontimeupdate = null; drawMarks() } } } });
         // the presentation: big slide, arrows, a strip of all slides; it follows the sound unless you browse on your own
-        let deck = [], follow = true, shown = -1, slideBox = null, wordsAll = [], pausesAll = [];
-        for (const v of views) { try { const j = JSON.parse(await v.blob.text()), off = offOf(v); deck = deck.concat((j.slides || []).map(x => Object.assign(x, {at: x.at + off})));
+        let deck = [], follow = true, shown = -1, slideBox = null, wordsAll = [], pausesAll = [], removedN = 0;
+        for (const v of views) { try { const j = JSON.parse(await v.blob.text()), off = offOf(v); deck = deck.concat((j.slides || []).map(x => Object.assign(x, {_v: v, _at0: x.at, at: x.at + off}))); removedN += (j.removed || []).length;
           wordsAll = wordsAll.concat((j.words || []).map(([t, w]) => ({t: t + off, w}))); pausesAll = pausesAll.concat((j.pauses || []).map(x => ({a: x.a + off, b: x.b + off}))) } catch(e){} }
         deck.sort((a, b) => a.at - b.at);
         if (deck.length) {
@@ -1672,6 +1684,7 @@ async function renderHistory(){
           here.innerHTML = icon("play") + " נגן מהשקף הזה"; here.dataset.tip = "ההקלטה קופצת לרגע שבו השקף הוצג";
           const strip = el("div","dstrip");
           const thumbs = deck.map((d, i) => { const t = el("button","dthumb"); t.type = "button"; const im = el("img"); im.src = d.img; im.alt = ""; t.append(im, el("span", null, String(i+1)));
+            const tdl = el("i", "tdel", "✕"); tdl.title = "מחק את השקף הזה"; tdl.onclick = e => { e.stopPropagation(); delSlide(i) }; t.appendChild(tdl);
             t.onclick = () => goSlide(i); strip.appendChild(t); return t });
           const setFollow = v => { follow = v; fol.innerHTML = v ? icon("check") + " השקף זז עם ההקלטה" : icon("play") + " חזור לעקוב אחרי ההקלטה"; fol.classList.toggle("on", v) };
           const show2 = i => { if (i < 0 || i >= deck.length || i === shown) return; shown = i; img.src = deck[i].img;
@@ -1685,7 +1698,8 @@ async function renderHistory(){
           img.onclick = () => goSlide(shown); img.title = "לחיצה: ההקלטה קופצת לרגע שבו השקף הוצג";
           const zm = el("button","ib"); zm.type = "button"; zm.innerHTML = "🔍"; zm.dataset.tip = "הגדל את השקף";
           zm.onclick = () => { const o = el("div","bigslide"); const i2 = el("img"); i2.src = img.src; o.appendChild(i2); o.onclick = () => o.remove(); document.body.appendChild(o) };
-          const bar = el("div","dbar"); bar.append(prev, cap, zm, next);
+          const sdl = el("button","ib sdel"); sdl.type = "button"; sdl.innerHTML = "🗑"; sdl.dataset.tip = "מחק את השקף הזה"; sdl.onclick = () => delSlide(shown);
+          const bar = el("div","dbar"); bar.append(prev, cap, zm, sdl, next);
           stage.append(img); slideBox.append(stage, bar, strip);
           slideBox.tabIndex = 0;
           slideBox.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { e.preventDefault(); next.click() } if (e.key === "ArrowRight") { e.preventDefault(); prev.click() } });
@@ -1824,11 +1838,51 @@ async function renderHistory(){
           if (i >= 0 && lines[i].who) bits.push("מדבר: " + lines[i].who);
           const nt = bits.join("  ·  "); if (nowL.textContent !== nt) nowL.textContent = nt;
         };
+        /* editing after the lecture: slides and videos that should not be there are taken out. A deleted slide is kept aside
+           in the data file (so it can come back), and the slides PDF is made again without it; a video goes to the trash. */
+        function setupEdit(){
+          edBtn.hidden = !deck.length && !vclips.length && !removedN;
+          const edp = el("div","edpanel"); tlb.prepend(edp);
+          const draw = () => { edp.innerHTML = "";
+            edp.append(el("b", null, "✏️ עריכה"), el("span", "hint", deck.length ? "✕ על שקף ברצועה (או 🗑 ליד השקף הגדול) מוחק אותו." : ""));
+            vclips.forEach((v, i) => { const r = el("div","edrow"), go = el("button","btn small"), dl = el("button","btn small danger");
+              go.type = dl.type = "button"; go.textContent = "▶ הצג"; dl.textContent = "🗑 מחק";
+              r.append(el("span", null, `🎬 סרטון ${i + 1} · התחיל ב-${fmt(v.at)}${v.dur ? " · " + fmtDur(v.dur) : ""}`), go, dl);
+              go.onclick = () => seekTo(v.at, true); dl.onclick = () => delClip(v, i); edp.appendChild(r) });
+            if (removedN) { const rb = el("button","btn small"); rb.type = "button"; rb.textContent = `↺ החזר ${removedN === 1 ? "שקף שנמחק" : removedN + " שקפים שנמחקו"}`; rb.onclick = restoreSlides; edp.appendChild(rb) } };
+          detail._edit = on => { detail.classList.toggle("editing", on); edBtn.textContent = on ? "✓ סיום עריכה" : "✏️ עריכה"; if (on) draw() };
+          edBtn.onclick = () => detail._edit(!detail.classList.contains("editing"));
+        }
+        const reopen = () => { const at = gtime(), play = player && !player.paused; detail._close(); detail.remove(); detail = null; openDoc(btn, {edit: true, at, play}) };
+        const saveView = async (v, pack) => { const b = new Blob([JSON.stringify(pack)], {type: "application/json"}); if (v.src === "app") await keepFile(v.name, v.day, b); else await writeData(v.name, b); v.blob = b };
+        const remakePdf = async (v, slides) => {   // the slides PDF of that part, made again from the slides that are left
+          const pdf = list.find(f => f.type === "שקפים" && /\.pdf$/i.test(f.name) && stampOf2(f) === stampOf2(v)); if (!pdf) return;
+          if (!slides.length) { try { await pdf.del() } catch(e){} return }
+          if (!window.jspdf) return toast("קובץ ה-PDF של השקפים לא עודכן (הספרייה לא נטענה). נסה שוב אחרי רענון", true);
+          const off = offOf(v), stf = starsAll.find(f => stampOf2(f) === stampOf2(v)), stars = stf ? await readStars(stf.blob).catch(() => []) : [];
+          const ss = []; for (const s of slides) ss.push({at: s.at, w: s.w, h: s.h, blob: await (await fetch(s.img)).blob()});
+          const b = await slidesPdf(ss, stars, lines.map(l => ({at: l.at - off, text: l.text, who: l.who})));
+          if (pdf.src === "dir") { const fh = await dir.getFileHandle(pdf.name, {create: true}); const w = await fh.createWritable(); await w.write(b); await w.close() } else await keepFile(pdf.name, pdf.day, b);
+          pdf.blob = b };
+        const delSlide = async i => { const d = deck[i]; if (!d || !d._v) return;
+          if (!(await ask(`למחוק את שקף ${i + 1}?`, "הוא יוצא מהתצוגה ומקובץ ה-PDF של השקפים. אם תתחרט, אפשר להחזיר אותו במצב עריכה.", "מחק שקף"))) return;
+          try { const v = d._v, pack = JSON.parse(await v.blob.text()), k = (pack.slides || []).findIndex(s => s.at === d._at0 && s.img === d.img); if (k < 0) throw new Error("missing");
+            const [gone] = pack.slides.splice(k, 1); (pack.removed ||= []).push(gone); await saveView(v, pack); await remakePdf(v, pack.slides);
+            toast("🗑 השקף נמחק"); reopen() } catch(e) { toast("השקף לא נמחק, נסה שוב", true) } };
+        const restoreSlides = async () => {
+          try { for (const v of views) { const pack = JSON.parse(await v.blob.text()); if (!(pack.removed || []).length) continue;
+              pack.slides = (pack.slides || []).concat(pack.removed).sort((a, b) => a.at - b.at); delete pack.removed; await saveView(v, pack); await remakePdf(v, pack.slides) }
+            toast("↺ השקפים חזרו"); reopen() } catch(e) { toast("לא הצלחתי להחזיר את השקפים", true) } };
+        const delClip = async (v, i) => {
+          if (!(await ask(`למחוק את סרטון ${i + 1}?`, `הוא עובר לפח. אפשר להחזיר אותו מהפח (למעלה) במשך ${KEEP_DAYS} ימים.`, "העבר לפח"))) return;
+          try { await v.f.del(); const k = clips.indexOf(v.f); if (k >= 0) clips.splice(k, 1); toast("🗑 הסרטון עבר לפח"); reopen(); renderHistory() } catch(e) { toast("הסרטון לא נמחק – אולי הוא פתוח בתוכנה אחרת", true) } };
+
         if (player) { player.addEventListener("timeupdate", sync); player.addEventListener("seeked", sync); player.addEventListener("pause", sync); player.addEventListener("play", sync);
           player.addEventListener("loadedmetadata", drawMarks);
           const tick = () => { if (!detail.isConnected) return; if (!player.paused && !detail.hidden) sync(); requestAnimationFrame(tick) }; tick();   // every frame: the word lights up when it is said
-          sync(); detail._open(); if (player.paused || gtime() < 300) playAt(gtime() > 300 ? gtime() / 1000 : 0) }   // opening the lecture starts it: everything runs together
+          sync(); if (opt.at != null) { detail._open(true); seekTo(opt.at, !!opt.play) } else { detail._open(); if (player.paused || gtime() < 300) playAt(gtime() > 300 ? gtime() / 1000 : 0) } }   // opening the lecture starts it: everything runs together
         else detail._open();
+        setupEdit(); if (opt.edit) detail._edit(true);
         if (!alignBtn.hidden && groqKey()) runAlign();   // exact timing by itself, in the background, the first time
       };
       const clips = list.filter(f => f.type === "סרטון").sort(byName);
@@ -1837,6 +1891,7 @@ async function renderHistory(){
         b.dataset.tip = clips.length > 1 ? `${clips.length} סרטונים מתוך ההרצאה` : "סרטון מתוך ההרצאה";
         b.onclick = () => clips.length > 1 ? openClips(clips) : openNamed(clips[0].blob, clips[0].name); row.appendChild(b);
       }
+      if (docB && (view || clips.length)) { const eb = el("button","ib"); eb.innerHTML = icon("edit"); eb.type = "button"; eb.dataset.tip = "עריכה: למחוק שקפים וסרטונים מההקלטה"; eb.onclick = () => openDoc(docB, {edit: true}); row.appendChild(eb) }
       for (const [f, label] of [[slides,"slides"]]) if (f) {
         const b=el("button","ib"); b.innerHTML = icon(label); b.type="button"; b.dataset.tip = "פתח את השקפים";
         b.onclick=()=>openNamed(f.blob, f.name); row.appendChild(b);
