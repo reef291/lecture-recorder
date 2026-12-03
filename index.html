@@ -665,7 +665,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 79</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 80</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -1174,6 +1174,47 @@ async function readStars(blob){
   return out;
 }
 const SUM_SPLIT = "==== תמלול מלא (אוטומטי, יכול להכיל טעויות) ====";
+/* Gemini sometimes answers with JSON that does not parse (cut off, or with a stray character). Then the sentences are taken out of it
+   one by one, instead of saving the raw JSON as if it were the lecture. */
+function aiObjs(raw){   // the {"who", "kind", "trivial", "text"} objects inside a JSON answer, even a broken one
+  const out = [], str = k => { const m = k.match(/^"((?:[^"\\]|\\.)*)"/); if (!m) return null; try { return JSON.parse('"' + m[1] + '"') } catch(e) { return m[1] } };
+  for (const m of String(raw).matchAll(/\{[^{}]*?"text"\s*:\s*"(?:[^"\\]|\\.)*"[^{}]*\}?/g)) {
+    const o = {}; for (const f of m[0].matchAll(/"(who|kind|trivial|text)"\s*:\s*("(?:[^"\\]|\\.)*"|true|false)/g)) o[f[1]] = f[2] === "true" ? true : f[2] === "false" ? false : str(f[2]);
+    if (o.text) out.push(o);
+  }
+  return out;
+}
+function parseAi(out){
+  const t = String(out).replace(/^\s*```(json)?/, "").replace(/```\s*$/, "").trim();
+  try { return JSON.parse(t) } catch(e){}
+  const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)) } catch(e){} }
+  const objs = aiObjs(t), pts = (t.match(/"points"\s*:\s*\[([\s\S]*?)(\]|$)/) || [])[1], tp = (t.match(/"topic"\s*:\s*"((?:[^"\\]|\\.)*)"/) || [])[1];
+  if (objs.length) return {transcript: objs, topic: tp || "", points: pts ? [...pts.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]) : []};
+  if (/^\s*[{\[]/.test(t)) return {transcript: [], points: []};   // JSON with no sentences in it: nothing to show
+  return {transcript: t, points: []};
+}
+const JUNK_RE = /^\s*(```|[{}\[\],]+\s*$|"(transcript|who|kind|trivial|text|topic|points)"\s*:)/;
+function fixJunkLines(lines){   // older recordings: lines of raw JSON that were saved as the transcript are turned back into sentences
+  const out = []; let i = 0;
+  while (i < lines.length) {
+    if (!JUNK_RE.test(lines[i].text) || lines[i].who) { out.push(lines[i++]); continue }
+    const grp = []; while (i < lines.length && !lines[i].who && (JUNK_RE.test(lines[i].text) || /^\s*"/.test(lines[i].text))) grp.push(lines[i++]);
+    let cur = null; const flush = () => { if (cur && cur.text && cur.trivial !== true) { const who = /מרצה/.test(cur.who || "") ? "מרצה" : /(\d+)/.test(cur.who || "") ? "תלמיד " + cur.who.match(/(\d+)/)[1] : cur.who ? "תלמיד" : "";
+      out.push({at: cur.at, who, qa: /שאלה/.test(cur.kind || "") ? "q" : /תשובה/.test(cur.kind || "") ? "a" : "", text: cur.text}) } cur = null };
+    for (const l of grp) {
+      const m = l.text.match(/^\s*"(who|kind|trivial|text)"\s*:\s*(.*?)\s*,?\s*$/);
+      if (/^\s*\{/.test(l.text) || (m && m[1] === "who" && cur && cur.who != null)) flush();
+      if (m) { cur ||= {at: l.at}; const v = m[2]; cur[m[1]] = v === "true" ? true : v === "false" ? false : (() => { try { return JSON.parse(v.replace(/,$/, "")) } catch(e) { return v.replace(/^"|",?$|"$/g, "") } })() }
+      if (/^\s*\}/.test(l.text)) flush();
+    }
+    flush();
+  }
+  return out;
+}
+function trParse(tail){   // the transcript part of a saved summary file -> [{at, who, qa, text}]
+  return fixJunkLines(String(tail).replace(SUM_SPLIT, "").split("\n").map(l => l.replace(/\r$/, "").match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד(?: \d+)?|אחר):\s*)?(.*)$/)).filter(Boolean)
+    .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} }));
+}
 const sizeTxt = b => b<1048576 ? Math.max(1,Math.round(b/1024))+"KB" : (b/1048576).toFixed(0)+"MB";
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e }
 async function toFolderTrash(name, h){   // move a file into the "פח" folder inside the recordings folder
@@ -1631,8 +1672,7 @@ async function renderHistory(){
         const cut = full.indexOf(SUM_SPLIT);
         const head = (cut < 0 ? full : full.slice(0, cut)).replace(/^\ufeff/, ""), tail = cut < 0 ? "" : full.slice(cut);
         const hl = head.split("\n"), top = hl.slice(0, 2).join("\n"), body = hl.slice(2).join("\n").trim();
-        const lines = tail.replace(SUM_SPLIT, "").split("\n").map(l => l.match(/^\[(\d\d):(\d\d):(\d\d)\]\s*(?:(מרצה|תלמיד(?: \d+)?|אחר):\s*)?(.*)$/)).filter(Boolean)
-          .map(m => { const q = /^❓\s*/.test(m[5]) ? "q" : /^💡\s*/.test(m[5]) ? "a" : ""; return {at: ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000, who: m[4] || "", qa: q, text: m[5].replace(/^(❓|💡)\s*/, "")} });
+        const lines = trParse(tail);
         if (audio) mkPlayer();
         detail = el("div","detail theater");
         // one time bar for everything: the exact second, play/pause, and where the slides, questions, important parts and videos are
@@ -2504,7 +2544,7 @@ ${AI_RULES_FN()}
 
 נקודות קודמות:
 ${done || "(עדיין אין)"}`}], {json: true, heard});
-    let j; try { j = JSON.parse(out.replace(/^```(json)?/,"").replace(/```$/,"").trim()) } catch(e) { j = {transcript: out, points: []} }
+    const j = parseAi(out);
     let sents = Array.isArray(j.transcript) ? j.transcript.map(x => typeof x === "string" ? {text: x} : {who: x.who, kind: x.kind, triv: x.trivial === true, text: x.text})
       : String(j.transcript || "").split(/\n+|(?<=[.?!])\s+/).map(x => ({text: x}));
     sents = sents.map(x => ({who: /מרצה/.test(x.who || "") ? "מרצה" : /(\d+)/.test(x.who || "") ? "תלמיד " + (x.who.match(/(\d+)/)[1]) : x.who ? "תלמיד" : "", kind: x.kind || "", triv: !!x.triv || isTrivial(String(x.text || "")), text: fixText(String(x.text || "").trim())})).filter(x => x.text);
@@ -4045,7 +4085,7 @@ async function nbDocx(day, files){   // one day (all its recordings), or the who
     const summs = pick("סיכום"), summ = summs.find(f => /מאוחד/.test(f.name)) || summs[0];
     const sumTxt = await txtOf(summ), [sumPart, trPart = ""] = sumTxt.split(SUM_SPLIT);
     const sumLines = sumPart.split("\n"); while (sumLines.length && (/^סיכום ההרצאה|^\(נכתב/.test(sumLines[0]) || !sumLines[0].trim())) sumLines.shift();
-    const tr = trPart.split("\n").map(l => l.match(/^\[(\d+:\d\d(?::\d\d)?)\]\s*(.*)$/)).filter(Boolean).map(m => ({at: hms2ms(m[1]), text: m[2]})).filter(l => l.text.trim());
+    const tr = trParse(trPart).filter(l => l.text.trim()).map(l => ({at: l.at, text: (l.who ? l.who + ": " : "") + (l.qa === "q" ? "❓ " : l.qa === "a" ? "💡 " : "") + l.text}));
     const stars = afterBlank(await txtOf(pick("חשוב")[0])), qa = afterBlank(await txtOf(pick("שאלות")[0]));
     let slides = []; const view = pick("תצוגה")[0];
     if (view) { try { slides = (JSON.parse(await txtOf(view)).slides || []).slice().sort((x, y) => x.at - y.at) } catch(e){} }
