@@ -450,6 +450,7 @@ body.theater-on .pbox.stuck{display:none}
 .jitem input{position:absolute;top:9px;right:9px;width:20px;height:20px;margin:0;accent-color:#c62828}
 .jitem img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#222;border-radius:6px;display:block}
 .jitem small{font-size:.75rem;line-height:1.3}
+.jtop{display:flex;justify-content:flex-start;margin-top:6px}
 @media (max-width:480px){.jgrid{grid-template-columns:repeat(2,1fr)}}
 .btn.danger{color:#a40000;border-color:#f0b7b3}
 .dthumb .tdel{display:none;position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#c62828;color:#fff;font-style:normal;font-size:12px;line-height:22px;text-align:center;cursor:pointer;z-index:2}
@@ -673,7 +674,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 81</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 82</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -693,7 +694,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <section class="card sheet news" id="whatsNew" hidden>
     <h2><i data-i="news"></i> מה חדש במקליט</h2>
     <ul>
-      <li><span>🤖</span><div><b>סינון שקפים עם AI</b><small>כש-Gemini מחובר, הוא בודק כל שקף שנשמר. מסך עם משתתפים בזום בלבד, או מסך ריק, יורד מהשקפים. בעריכה של הרצאה יש גם כפתור "סנן שקפים עם AI": הוא מראה מה עומד להימחק, ורק אחרי אישור זה עובר לפח.</small></div></li>
+      <li><span>🤖</span><div><b>סינון שקפים עם AI</b><small>כש-Gemini מחובר, הוא בודק כל שקף שנשמר. מסך עם משתתפים בזום בלבד, או מסך ריק, יורד מהשקפים. בעריכה של הרצאה יש גם כפתור "סנן שקפים עם AI": הוא מראה מה עומד להימחק, ורק אחרי אישור זה עובר לפח. שם אפשר גם לבחור שקפים מסוימים למחיקה, או למחוק את כולם.</small></div></li>
       <li><span>❓</span><div><b>"מה התשובה?"</b><small>המרצה שאל אותך ולא שמעת? הכפתור (גם בחלון הצף) מחפש את התשובה במה שנאמר עד עכשיו ומראה מתי זה נאמר. אפשר גם שיחפש לבד לכל שאלה.</small></div></li>
       <li><span>📝</span><div><b>סיכום מסודר ותמלול עם דוברים</b><small>הסיכום החי נראה כמו מסמך: כותרת לכל נושא, נקודות ומילים מודגשות, ואפשר לערוך. בתמלול (עם Gemini) כתוב ליד כל משפט אם אמר אותו המרצה או "אחר".</small></div></li>
       <li><span>🎬</span><div><b>סרטון נשמר כסרטון</b><small>כשמתנגן סרטון במצגת, הוא נשמר כקובץ וידאו אחד – ולא עשרות שקפים.</small></div></li>
@@ -1900,7 +1901,9 @@ async function renderHistory(){
           const edp = el("div","edpanel"); tlb.prepend(edp);
           const draw = () => { edp.innerHTML = "";
             edp.append(el("b", null, "✏️ עריכה"), el("span", "hint", deck.length ? "✕ על שקף ברצועה (או 🗑 ליד השקף הגדול) מוחק אותו." : ""));
-            if (deck.length) { const fb = el("button","btn small primary", "🤖 סנן שקפים עם AI"); fb.type = "button"; fb.title = "מוצא תמונות שהן לא שקפים (רק משתתפים בזום, מסך ריק) ומראה אותן לפני שהן עוברות לפח"; fb.onclick = () => filterSlides(fb); edp.appendChild(fb) }
+            if (deck.length) { const fb = el("button","btn small primary", "🤖 סנן שקפים עם AI"); fb.type = "button"; fb.title = "מוצא תמונות שהן לא שקפים (רק משתתפים בזום, מסך ריק) ומראה אותן לפני שהן עוברות לפח"; fb.onclick = () => filterSlides(fb); edp.appendChild(fb);
+              const pb = el("button","btn small", "☑ בחר שקפים למחיקה"); pb.type = "button"; pb.onclick = pickSlides;
+              const ab = el("button","btn small danger", "🗑 מחק את כל השקפים"); ab.type = "button"; ab.onclick = delAllSlides; edp.append(pb, ab) }
             vclips.forEach((v, i) => { const r = el("div","edrow"), go = el("button","btn small"), dl = el("button","btn small danger");
               go.type = dl.type = "button"; go.textContent = "▶ הצג"; dl.textContent = "🗑 מחק";
               r.append(el("span", null, `🎬 סרטון ${i + 1} · התחיל ב-${fmt(v.at)}${v.dur ? " · " + fmtDur(v.dur) : ""}`), go, dl);
@@ -1934,13 +1937,21 @@ async function renderHistory(){
           catch(e) { b.disabled = false; b.textContent = label; return toast(e.message === "badkey" ? "המפתח של Gemini לא עובד" : "ה-AI לא הצליח לבדוק עכשיו, נסה שוב בעוד דקה", true) }
           b.disabled = false; b.textContent = label;
           if (!bad.length) return toast("✓ כל התמונות הן שקפים, אין מה למחוק");
-          const pick = await reviewJunk(bad); if (!pick.length) return;
+          const pick = await reviewJunk(bad); if (pick.length) await trashSlides(pick) };
+        const deckItems = () => deck.map((d, i) => ({d, img: d.img, label: `שקף ${i + 1} · ${fmt(d.at)}`, why: ""}));
+        const pickSlides = async () => {
+          const pick = await reviewJunk(deckItems(), {checked: false, title: "☑ אילו שקפים למחוק?", text: "מסמנים את השקפים שיעברו לפח, או \"סמן הכל\". מה שלא מסומן נשאר. אחרי זה אפשר להחזיר אותם כאן בעריכה."});
+          if (pick.length) await trashSlides(pick) };
+        const delAllSlides = async () => {
+          if (!(await ask(`למחוק את כל ${deck.length} השקפים?`, "הם יוצאים מהתצוגה, וקובץ ה-PDF של השקפים נמחק. אפשר להחזיר אותם כאן בעריכה.", "מחק הכל"))) return;
+          await trashSlides(deckItems()) };
+        const trashSlides = async pick => {   // the chosen slides are kept aside in the data file, and the slides PDF is made again without them
           try { const byV = new Map(); for (const x of pick) { if (!x.d._v) continue; if (!byV.has(x.d._v)) byV.set(x.d._v, []); byV.get(x.d._v).push(x) }
             for (const [v, xs] of byV) { const pack = JSON.parse(await v.blob.text());
               for (const x of xs) { const k = (pack.slides || []).findIndex(s => s.at === x.d._at0 && s.img === x.d.img); if (k < 0) continue;
-                const [gone] = pack.slides.splice(k, 1); gone.why = x.why || "לא שקף"; (pack.removed ||= []).push(gone) }
+                const [gone] = pack.slides.splice(k, 1); if (x.why) gone.why = x.why; (pack.removed ||= []).push(gone) }
               await saveView(v, pack); await remakePdf(v, pack.slides) }
-            toast(pick.length === 1 ? "🗑 התמונה עברה לפח. אפשר להחזיר אותה כאן בעריכה" : `🗑 ${pick.length} תמונות עברו לפח. אפשר להחזיר אותן כאן בעריכה`); reopen() }
+            toast(pick.length === 1 ? "🗑 השקף עבר לפח. אפשר להחזיר אותו כאן בעריכה" : `🗑 ${pick.length} שקפים עברו לפח. אפשר להחזיר אותם כאן בעריכה`); reopen() }
           catch(e) { toast("התמונות לא נמחקו, נסה שוב", true) } };
         const restoreSlides = async () => {
           try { for (const v of views) { const pack = JSON.parse(await v.blob.text()); if (!(pack.removed || []).length) continue;
@@ -3386,24 +3397,28 @@ async function judgeFlush(){   // before the files are made: the slides still wa
   while ((judgeQ.length || judgeBusy) && Date.now() - t0 < 45000 && Date.now() >= gemPause) { if (!judgeBusy) judgeRun(); await new Promise(r => setTimeout(r, 300)) }
   judgeQ = [];
 }
-function reviewJunk(items){   // the pictures the AI wants to take out, each with a tick; resolves with the ones the user approved
+function reviewJunk(items, o = {}){   // pictures of slides, each with a tick; resolves with the ones the user approved for the trash
   return new Promise(res => {
     const m = el("div","modal"), c = el("div","card jcard");
-    const h = el("h2", null, `🤖 ${items.length === 1 ? "נמצאה תמונה אחת שהיא לא שקף" : `נמצאו ${items.length} תמונות שהן לא שקפים`}`);
-    const p = el("p", "hint", "מה שמסומן עובר לפח, ומה שלא מסומן נשאר. לחיצה על תמונה מורידה או מחזירה את הסימון. גם אחרי זה אפשר להחזיר אותן מהעריכה.");
+    const h = el("h2", null, o.title || `🤖 ${items.length === 1 ? "נמצאה תמונה אחת שהיא לא שקף" : `נמצאו ${items.length} תמונות שהן לא שקפים`}`);
+    const p = el("p", "hint", o.text || "מה שמסומן עובר לפח, ומה שלא מסומן נשאר. לחיצה על תמונה מורידה או מחזירה את הסימון. גם אחרי זה אפשר להחזיר אותן מהעריכה.");
     const grid = el("div","jgrid"), boxes = [];
-    for (const it of items) { const lab = el("label","jitem"), cb = el("input"); cb.type = "checkbox"; cb.checked = true; boxes.push(cb);
+    const allB = el("button","btn small"); allB.type = "button";
+    const top = el("div","jtop"); top.append(allB);
+    for (const it of items) { const lab = el("label","jitem"), cb = el("input"); cb.type = "checkbox"; cb.checked = o.checked !== false; boxes.push(cb);
       const im = el("img"); im.src = it.img; im.alt = it.label;
       lab.append(cb, im, el("small", null, it.label + (it.why ? " · " + it.why : ""))); grid.appendChild(lab) }
     const row = el("div","row"), ok = el("button","btn danger"), no = el("button","btn"); row.style.justifyContent = "flex-start";
     ok.type = no.type = "button"; no.textContent = "ביטול";
-    const upd = () => { const n = boxes.filter(b => b.checked).length; ok.innerHTML = icon("trash") + ` העבר לפח (${n})`; ok.disabled = !n };
+    const upd = () => { const n = boxes.filter(b => b.checked).length; ok.innerHTML = icon("trash") + ` העבר לפח (${n})`; ok.disabled = !n;
+      allB.textContent = n === boxes.length ? "בטל את כל הסימונים" : `סמן הכל (${boxes.length})` };
+    allB.onclick = () => { const on = boxes.some(b => !b.checked); boxes.forEach(b => b.checked = on); upd() };
     boxes.forEach(b => b.onchange = upd); upd();
     const done = v => { m.remove(); document.removeEventListener("keydown", key); res(v) };
     const key = e => { if (e.key === "Escape") done([]) };
     ok.onclick = () => done(items.filter((_, k) => boxes[k].checked)); no.onclick = () => done([]); m.onclick = e => { if (e.target === m) done([]) };
     document.addEventListener("keydown", key);
-    row.append(ok, no); c.append(h, p, grid, row); m.appendChild(c); document.body.appendChild(m); no.focus();
+    row.append(ok, no); c.append(h, p, top, grid, row); m.appendChild(c); document.body.appendChild(m); no.focus();
   });
 }
 /* ---------- video clips: when a big part of the screen keeps moving during a presentation (a video is played) ---------- */
