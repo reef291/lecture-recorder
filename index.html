@@ -443,6 +443,14 @@ body.theater-on .pbox.stuck{display:none}
 .edpanel{display:none;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:10px;background:#fff6e5;border:1px solid #f1c84a;font-size:.85rem}
 .theater.editing .edpanel{display:flex}
 .edrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.jcard{max-width:760px;width:100%}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:58vh;overflow:auto;margin:10px 0;padding:2px}
+.jitem{position:relative;display:flex;flex-direction:column;gap:4px;border:2px solid #e57373;border-radius:9px;padding:4px;cursor:pointer;background:#fff}
+.jitem:has(input:not(:checked)){border-color:#ddd;opacity:.5}
+.jitem input{position:absolute;top:9px;right:9px;width:20px;height:20px;margin:0;accent-color:#c62828}
+.jitem img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#222;border-radius:6px;display:block}
+.jitem small{font-size:.75rem;line-height:1.3}
+@media (max-width:480px){.jgrid{grid-template-columns:repeat(2,1fr)}}
 .btn.danger{color:#a40000;border-color:#f0b7b3}
 .dthumb .tdel{display:none;position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#c62828;color:#fff;font-style:normal;font-size:12px;line-height:22px;text-align:center;cursor:pointer;z-index:2}
 .theater.editing .dthumb .tdel{display:block}
@@ -665,7 +673,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 80</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 81</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -685,6 +693,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
   <section class="card sheet news" id="whatsNew" hidden>
     <h2><i data-i="news"></i> מה חדש במקליט</h2>
     <ul>
+      <li><span>🤖</span><div><b>סינון שקפים עם AI</b><small>כש-Gemini מחובר, הוא בודק כל שקף שנשמר. מסך עם משתתפים בזום בלבד, או מסך ריק, יורד מהשקפים. בעריכה של הרצאה יש גם כפתור "סנן שקפים עם AI": הוא מראה מה עומד להימחק, ורק אחרי אישור זה עובר לפח.</small></div></li>
       <li><span>❓</span><div><b>"מה התשובה?"</b><small>המרצה שאל אותך ולא שמעת? הכפתור (גם בחלון הצף) מחפש את התשובה במה שנאמר עד עכשיו ומראה מתי זה נאמר. אפשר גם שיחפש לבד לכל שאלה.</small></div></li>
       <li><span>📝</span><div><b>סיכום מסודר ותמלול עם דוברים</b><small>הסיכום החי נראה כמו מסמך: כותרת לכל נושא, נקודות ומילים מודגשות, ואפשר לערוך. בתמלול (עם Gemini) כתוב ליד כל משפט אם אמר אותו המרצה או "אחר".</small></div></li>
       <li><span>🎬</span><div><b>סרטון נשמר כסרטון</b><small>כשמתנגן סרטון במצגת, הוא נשמר כקובץ וידאו אחד – ולא עשרות שקפים.</small></div></li>
@@ -1891,6 +1900,7 @@ async function renderHistory(){
           const edp = el("div","edpanel"); tlb.prepend(edp);
           const draw = () => { edp.innerHTML = "";
             edp.append(el("b", null, "✏️ עריכה"), el("span", "hint", deck.length ? "✕ על שקף ברצועה (או 🗑 ליד השקף הגדול) מוחק אותו." : ""));
+            if (deck.length) { const fb = el("button","btn small primary", "🤖 סנן שקפים עם AI"); fb.type = "button"; fb.title = "מוצא תמונות שהן לא שקפים (רק משתתפים בזום, מסך ריק) ומראה אותן לפני שהן עוברות לפח"; fb.onclick = () => filterSlides(fb); edp.appendChild(fb) }
             vclips.forEach((v, i) => { const r = el("div","edrow"), go = el("button","btn small"), dl = el("button","btn small danger");
               go.type = dl.type = "button"; go.textContent = "▶ הצג"; dl.textContent = "🗑 מחק";
               r.append(el("span", null, `🎬 סרטון ${i + 1} · התחיל ב-${fmt(v.at)}${v.dur ? " · " + fmtDur(v.dur) : ""}`), go, dl);
@@ -1915,6 +1925,23 @@ async function renderHistory(){
           try { const v = d._v, pack = JSON.parse(await v.blob.text()), k = (pack.slides || []).findIndex(s => s.at === d._at0 && s.img === d.img); if (k < 0) throw new Error("missing");
             const [gone] = pack.slides.splice(k, 1); (pack.removed ||= []).push(gone); await saveView(v, pack); await remakePdf(v, pack.slides);
             toast("🗑 השקף נמחק"); reopen() } catch(e) { toast("השקף לא נמחק, נסה שוב", true) } };
+        const filterSlides = async b => {   // the AI looks at every slide; the ones that are not slides are shown, and go to the trash only if the user approves
+          if (!gemKey()) { detail._close(); openSheet("aiCard"); $("aiSetup").open = true; return say("כדי לסנן שקפים עם AI מחברים קודם את Gemini (בחינם, 2 דקות).") }
+          const label = b.textContent, bad = []; b.disabled = true;
+          try { for (let i = 0; i < deck.length; i += 8) { b.textContent = `🤖 בודק שקפים ${Math.min(i + 8, deck.length)} מתוך ${deck.length}…`;
+              const res = await aiJudgeSlides(deck.slice(i, i + 8).map(d => d.img));
+              res.forEach((r, k) => { if (!r.keep) bad.push({d: deck[i + k], img: deck[i + k].img, label: `שקף ${i + k + 1} · ${fmt(deck[i + k].at)}`, why: r.why}) }) } }
+          catch(e) { b.disabled = false; b.textContent = label; return toast(e.message === "badkey" ? "המפתח של Gemini לא עובד" : "ה-AI לא הצליח לבדוק עכשיו, נסה שוב בעוד דקה", true) }
+          b.disabled = false; b.textContent = label;
+          if (!bad.length) return toast("✓ כל התמונות הן שקפים, אין מה למחוק");
+          const pick = await reviewJunk(bad); if (!pick.length) return;
+          try { const byV = new Map(); for (const x of pick) { if (!x.d._v) continue; if (!byV.has(x.d._v)) byV.set(x.d._v, []); byV.get(x.d._v).push(x) }
+            for (const [v, xs] of byV) { const pack = JSON.parse(await v.blob.text());
+              for (const x of xs) { const k = (pack.slides || []).findIndex(s => s.at === x.d._at0 && s.img === x.d.img); if (k < 0) continue;
+                const [gone] = pack.slides.splice(k, 1); gone.why = x.why || "לא שקף"; (pack.removed ||= []).push(gone) }
+              await saveView(v, pack); await remakePdf(v, pack.slides) }
+            toast(pick.length === 1 ? "🗑 התמונה עברה לפח. אפשר להחזיר אותה כאן בעריכה" : `🗑 ${pick.length} תמונות עברו לפח. אפשר להחזיר אותן כאן בעריכה`); reopen() }
+          catch(e) { toast("התמונות לא נמחקו, נסה שוב", true) } };
         const restoreSlides = async () => {
           try { for (const v of views) { const pack = JSON.parse(await v.blob.text()); if (!(pack.removed || []).length) continue;
               pack.slides = (pack.slides || []).concat(pack.removed).sort((a, b) => a.at - b.at); delete pack.removed; await saveView(v, pack); await remakePdf(v, pack.slides) }
@@ -3178,7 +3205,7 @@ function sidePanel(on){
 }
 function addThumb(blob, at, key, sig){
   const url = URL.createObjectURL(blob); thumbUrls.push(url);
-  const b = document.createElement("div"); b.className = "thumb new";
+  const b = document.createElement("div"); b.className = "thumb new"; b.dataset.key = key;
   const img = document.createElement("img"); img.src = url; img.alt = `שקף ${slideN}`;
   const t = document.createElement("small"); t.textContent = `שקף ${slideN} · ${fmt(at)}`;
   const x = document.createElement("button"); x.type = "button"; x.className = "tx"; x.textContent = "✕"; x.title = "מחק את השקף הזה";
@@ -3292,6 +3319,7 @@ async function saveSlide(sig){
     savedSigs.push({g: sig, ink: inkMask(sig)}); if (savedKeysSid !== sid) { savedKeys = []; savedKeysSid = sid } savedKeys.push(slideKey(sig)); lastKeyIdx = savedKeys.length - 1; slideN++; $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
     addThumb(blob, at, key, sig);
     lastSaved = {key, sid, at, idx: savedSigs.length - 1, thumb: $("strip").firstElementChild, savedAt: Date.now() - 6000};
+    judgeLater(key);
     return true;
   } finally { snapBusy = false }
 }
@@ -3308,6 +3336,75 @@ async function refreshLastSlide(sig, newAt){   // same slide, something was adde
     if (img) { const url = URL.createObjectURL(blob); thumbUrls.push(url); img.src = url; lastSaved.thumb.classList.remove("new"); void lastSaved.thumb.offsetWidth; lastSaved.thumb.classList.add("new") }
     return true;
   } finally { snapBusy = false }
+}
+/* ---------- AI check of the slides: a screen with only people on Zoom (faces, name tiles), or an empty screen, is not a slide.
+   During the recording every new slide is shown to Gemini (a few together); one that is not a slide leaves the strip and
+   is kept aside in the data file (so it can come back from the editing of the lecture). ---------- */
+async function aiThumb(src, maxW = 640){   // a slide (data url or blob) -> a small jpeg as base64, enough to see what is on it
+  const blob = typeof src === "string" ? await (await fetch(src)).blob() : src;
+  const img = await createImageBitmap(blob), k = Math.min(1, maxW / img.width), w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+  return b64(await new Promise(r => c.toBlob(r, "image/jpeg", 0.6)));
+}
+async function aiJudgeSlides(srcs){   // -> [{keep, why}] for each picture; when unsure, it is a slide
+  if (Date.now() < gemPause) { const e = new Error("busy"); throw e }
+  const parts = [];
+  for (let i = 0; i < srcs.length; i++) parts.push({text: `תמונה ${i + 1}:`}, {inline_data: {mime_type: "image/jpeg", data: await aiThumb(srcs[i])}});
+  parts.push({text: `אלה ${srcs.length} צילומי מסך שנשמרו אוטומטית כ"שקפים" מהרצאה (${courseK()}), לרוב מזום.
+לכל תמונה החלט אם לשמור אותה:
+  "keep": true – מוצג בה תוכן: שקף או מצגת, מסמך, לוח או כתב יד, טבלה, תרשים, קוד, אתר, חוק או פסק דין. גם אם בצד או בפינה יש ריבועי וידאו של משתתפים – שומרים.
+  "keep": false – אין בה שום תוכן שמוצג: רק אנשים במצלמה, גלריה של משתתפים או ריבועים עם שמות, מסך שחור או ריק, מסך המתנה ("המארח יתחיל בקרוב"), שולחן עבודה ריק, או מסך טעינה.
+אם אתה לא בטוח – "keep": true.
+החזר JSON בלבד: {"slides":[{"n":1,"keep":true,"why":"..."}]} – פריט אחד לכל תמונה, לפי הסדר. "why" – עד 4 מילים בעברית שמתארות מה רואים (למשל "רק משתתפים במצלמה").`});
+  const out = await geminiCore(parts, {json: true, timeout: 90000});
+  const j = JSON.parse(out.replace(/^```(json)?/, "").replace(/```$/, "").trim()), arr = Array.isArray(j) ? j : (j.slides || []);
+  return srcs.map((_, i) => { const it = arr.find(x => x && +x.n === i + 1) || arr[i]; return {keep: !it || it.keep !== false, why: it && it.why ? String(it.why).slice(0, 60) : ""} });
+}
+let judgeQ = [], judgeBusy = false, judgeT = 0;
+function judgeLater(key){ if (!gemKey()) return; judgeQ.push({key, tries: 0}); clearTimeout(judgeT); judgeT = setTimeout(judgeRun, judgeQ.length >= 6 ? 0 : 20000) }
+async function judgeRun(){
+  if (judgeBusy || !judgeQ.length) return;
+  if (Date.now() < gemPause) { clearTimeout(judgeT); judgeT = setTimeout(judgeRun, 60000); return }
+  judgeBusy = true; const batch = judgeQ.splice(0, 8);
+  try {
+    const recs = []; for (const q of batch) { const r = await req("slides", "readonly", st => st.get(q.key)); if (r && !r.junk) recs.push({q, r}) }   // the newest picture of each slide (it may have been refreshed)
+    if (recs.length) { const res = await aiJudgeSlides(recs.map(x => x.r.blob));
+      for (let i = 0; i < recs.length; i++) if (!res[i].keep) await junkSlide(recs[i].q.key, res[i].why) }
+  } catch(e) { judgeQ.unshift(...batch.filter(q => !q.tries++)) }   // one more try later, then it stays as it is
+  finally { judgeBusy = false; if (judgeQ.length) { clearTimeout(judgeT); judgeT = setTimeout(judgeRun, 20000) } }
+}
+async function junkSlide(key, why){
+  const r = await req("slides", "readonly", st => st.get(key)); if (!r || r.junk) return;
+  r.junk = why || "לא שקף"; await req("slides", "readwrite", st => st.put(r, key));
+  const th = $("strip").querySelector(`.thumb[data-key="${key}"]`); if (!th) return;
+  th.remove(); if (lastSaved && lastSaved.key === key) lastSaved = null;
+  slideN = Math.max(0, slideN - 1); $("slideCount").textContent = `נשמרו ${slideN} שקפים.`; pipUpdate();
+  toast(`🤖 הורדתי תמונה שהיא לא שקף${why ? ` (${why})` : ""}`);
+}
+async function judgeFlush(){   // before the files are made: the slides still waiting are checked now (up to 45 seconds)
+  clearTimeout(judgeT); const t0 = Date.now();
+  while ((judgeQ.length || judgeBusy) && Date.now() - t0 < 45000 && Date.now() >= gemPause) { if (!judgeBusy) judgeRun(); await new Promise(r => setTimeout(r, 300)) }
+  judgeQ = [];
+}
+function reviewJunk(items){   // the pictures the AI wants to take out, each with a tick; resolves with the ones the user approved
+  return new Promise(res => {
+    const m = el("div","modal"), c = el("div","card jcard");
+    const h = el("h2", null, `🤖 ${items.length === 1 ? "נמצאה תמונה אחת שהיא לא שקף" : `נמצאו ${items.length} תמונות שהן לא שקפים`}`);
+    const p = el("p", "hint", "מה שמסומן עובר לפח, ומה שלא מסומן נשאר. לחיצה על תמונה מורידה או מחזירה את הסימון. גם אחרי זה אפשר להחזיר אותן מהעריכה.");
+    const grid = el("div","jgrid"), boxes = [];
+    for (const it of items) { const lab = el("label","jitem"), cb = el("input"); cb.type = "checkbox"; cb.checked = true; boxes.push(cb);
+      const im = el("img"); im.src = it.img; im.alt = it.label;
+      lab.append(cb, im, el("small", null, it.label + (it.why ? " · " + it.why : ""))); grid.appendChild(lab) }
+    const row = el("div","row"), ok = el("button","btn danger"), no = el("button","btn"); row.style.justifyContent = "flex-start";
+    ok.type = no.type = "button"; no.textContent = "ביטול";
+    const upd = () => { const n = boxes.filter(b => b.checked).length; ok.innerHTML = icon("trash") + ` העבר לפח (${n})`; ok.disabled = !n };
+    boxes.forEach(b => b.onchange = upd); upd();
+    const done = v => { m.remove(); document.removeEventListener("keydown", key); res(v) };
+    const key = e => { if (e.key === "Escape") done([]) };
+    ok.onclick = () => done(items.filter((_, k) => boxes[k].checked)); no.onclick = () => done([]); m.onclick = e => { if (e.target === m) done([]) };
+    document.addEventListener("keydown", key);
+    row.append(ok, no); c.append(h, p, grid, row); m.appendChild(c); document.body.appendChild(m); no.focus();
+  });
 }
 /* ---------- video clips: when a big part of the screen keeps moving during a presentation (a video is played) ---------- */
 let clipRec = null, clipParts = [], clipStart = 0, motionN = 0, calmN = 0, clipBusy = null, clipTicks = 0, clipMoving = 0;
@@ -3742,10 +3839,11 @@ function stop(){
 }
 
 /* ---------- saving ---------- */
-async function slidesPack(slides, words, pauses){
+async function slidesPack(slides, words, pauses, junk){
   const toUrl = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b) });
   const list = []; for (const x of slides) list.push({at: x.at, w: x.w, h: x.h, img: await toUrl(x.blob)});
-  return new Blob([JSON.stringify({v: 1, slides: list, words: (words || []).map(w => [w.t, w.w]), pauses: pauses || []})], {type: "application/json"});
+  const removed = []; for (const x of junk || []) removed.push({at: x.at, w: x.w, h: x.h, img: await toUrl(x.blob), why: x.junk});
+  return new Blob([JSON.stringify(Object.assign({v: 1, slides: list, words: (words || []).map(w => [w.t, w.w]), pauses: pauses || []}, removed.length ? {removed} : {}))], {type: "application/json"});
 }
 async function writeData(name, blob){   // helper files go to a "נתונים" folder inside the recordings folder, so the folder stays clean
   if (dir && await grant()) {
@@ -4224,13 +4322,14 @@ ${said.map(l => `[${fmt(l.at)}] ${l.who ? l.who + ": " : ""}${l.text}`).join("\n
       } catch(e){}
     })();
   }
-  const slides = await bySid("slides",id);
+  if (judgeQ.length || judgeBusy) { $("saveProgress").textContent = "🤖 בודק שהשקפים האחרונים הם באמת שקפים…"; await judgeFlush() }
+  const allSlides = await bySid("slides",id), slides = allSlides.filter(s => !s.junk), junk = allSlides.filter(s => s.junk);   // not slides (only people on Zoom): kept aside, not in the PDF
   if (slides.length) {
     $("saveProgress").textContent = `קובץ השקפים (${slides.length} שקפים)…`;
     if (window.jspdf) { const n=`שקפים ${stamp}${tag}.pdf`; await out(n, await slidesPdf(slides, sess.stars || [], sess.transcript || [])); made.push(n); count++ }
     else for (const s of slides) { const n=`שקפים ${stamp} ${fmt(s.at).replace(/:/g,"-")}.jpg`; await out(n, s.blob); made.push(n); count++ }
   }
-  if (slides.length || (sess.words || []).length || (sess.pauses || []).length) { try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides, sess.words || [], sess.pauses || [])) } catch(e){} }   // for the lecture view: the slides and the second of every word
+  if (allSlides.length || (sess.words || []).length || (sess.pauses || []).length) { try { await writeData(`תצוגה ${stamp}${tag}.json`, await slidesPack(slides, sess.words || [], sess.pauses || [], junk)) } catch(e){} }   // for the lecture view: the slides and the second of every word
   await wipe(id); await cleanFolder(); await cleanKept();
   if (silent) return;
   const ds = $("doneShare"); ds.textContent = ""; doneUrls.forEach(u=>URL.revokeObjectURL(u)); doneUrls = [];
