@@ -109,6 +109,7 @@ details.day[open]>summary b::before{content:"▼ "}
 .dayfoot{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}
 .meta{color:var(--muted);font-size:.85rem}
 .sent{color:var(--go);font-size:.85rem;font-weight:600}
+#nbAllBtn{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px}#nbAllBtn .i{width:17px;height:17px}#nbAllBtn[hidden]{display:none}
 .nbfile{margin:8px 12px 2px;display:inline-flex;align-items:center;gap:6px}.nbfile .i{width:18px;height:18px}.nbname{font-weight:600;word-break:break-word;margin:.4em 0}.nbsteps{padding-inline-start:1.3em;margin:.5em 0 1em;line-height:1.6}
 audio{width:100%;height:36px}
 .path{font-family:Consolas,monospace;font-size:.85rem;background:#eef2f1;border-radius:8px;padding:6px 10px;direction:ltr;text-align:left;overflow-wrap:anywhere}
@@ -664,7 +665,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 78</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 79</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -832,7 +833,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 
   <!-- History -->
   <section class="card" id="histCard">
-    <div class="sechead"><h2><i data-i="headphones"></i> ההקלטות שלי</h2><button class="btn small" id="selBtn" type="button" data-tip="בחירת כמה הקלטות כדי למזג אותן להקלטה אחת">בחר</button><button class="fchip" id="openFolderBtn" type="button"></button></div>
+    <div class="sechead"><h2><i data-i="headphones"></i> ההקלטות שלי</h2><button class="btn small primary" id="nbAllBtn" type="button" data-tip="כל הקורס בקובץ אחד: כל הימים, הסיכומים, הרגעים החשובים, השאלות והשקפים עם מה שנאמר בזמנם"><i data-i="notebook"></i> כל הקורס ל-NotebookLM</button><button class="btn small" id="selBtn" type="button" data-tip="בחירת כמה הקלטות כדי למזג אותן להקלטה אחת">בחר</button><button class="fchip" id="openFolderBtn" type="button"></button></div>
     <div class="alert bad nofolder" id="noFolderWarn" hidden></div>
     <p class="hint" id="folderHint" hidden></p>
     <div class="path" id="folderPath" hidden></div>
@@ -1458,6 +1459,7 @@ async function renderHistory(){
   if (!document.querySelector("body > .detail.theater")) { blobUrls.forEach(u=>URL.revokeObjectURL(u)); blobUrls = [] }   // an open player keeps its sound and videos
   const files = await collectFiles();
   if (gen !== histGen) return;
+  $("nbAllBtn").hidden = !files.some(f => /סיכום|תצוגה|חשוב|שאלות/.test(f.type));
   box.textContent = "";
   if (!dir || dirOk) syncCourse(files);
   if (dir && !dirOk) {
@@ -4015,7 +4017,7 @@ function dxDoc(body){
 }
 const DX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US" w:bidi="he-IL"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/><w:spacing w:after="80" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
   + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
-  + [["Title", "title", 40, "0D6B58", ""], ["Heading1", "heading 1", 32, "0D6B58", '<w:outlineLvl w:val="0"/>'], ["Heading2", "heading 2", 26, "10241F", '<w:outlineLvl w:val="1"/>'], ["Heading3", "heading 3", 23, "7A5200", '<w:outlineLvl w:val="2"/>']]
+  + [["Title", "title", 40, "0D6B58", ""], ["Heading1", "heading 1", 32, "0D6B58", '<w:outlineLvl w:val="0"/>'], ["Heading2", "heading 2", 26, "10241F", '<w:outlineLvl w:val="1"/>'], ["Heading3", "heading 3", 23, "7A5200", '<w:outlineLvl w:val="2"/>'], ["Heading4", "heading 4", 22, "7A5200", '<w:outlineLvl w:val="3"/>']]
     .map(([id, nm, sz, col, lvl]) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nm}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${sz * 8}" w:after="100"/>${lvl}</w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="${col}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr></w:style>`).join("")
   + `</w:styles>`;
 async function dxJpeg(src){   // a slide (data url or blob) -> jpeg bytes, at most 1400px wide
@@ -4027,14 +4029,17 @@ async function dxJpeg(src){   // a slide (data url or blob) -> jpeg bytes, at mo
 }
 const hms2ms = t => { const p = String(t).split(":").map(Number); return ((p.length > 2 ? p[0] * 3600 : 0) + p[p.length - 2] * 60 + p[p.length - 1]) * 1000 };
 const afterBlank = t => { const i = t.indexOf("\n\n"); return (i < 0 ? t : t.slice(i + 2)).trim() };
-async function nbDocx(day, files){   // everything of one day (all its recordings) as one .docx
-  const recs = {}; for (const f of files) (recs[f.key] ||= []).push(f);
-  const media = [], head = ls.get("dayHeads", {})[day] || autoHead(day), n = dayNo(day);
-  const dayLabel = head || (n ? `יום ${n}` : `יום ${dayName(day)}`), topics = ls.get("dayTitles", {})[day] || "";
+async function nbDocx(day, files){   // one day (all its recordings), or the whole course when day is null, as one .docx
+  const days = day ? [day] : [...new Set(files.map(f => f.day))].sort(), whole = !day, off = whole ? 1 : 0, H = l => "Heading" + (l + off);
+  const media = [], labelOf = d => { const head = ls.get("dayHeads", {})[d] || autoHead(d), n = dayNo(d); return head || (n ? `יום ${n}` : `יום ${dayName(d)}`) };
+  const dayLabel = whole ? "כל הקורס" : labelOf(day), topics = whole ? "" : ls.get("dayTitles", {})[day] || "";
   let b = dxP(dxRun(`${courseK()} – ${dayLabel}`), "Title")
-    + dxP(dxRun(`${heDate(day)}` + (topics ? `  ·  נושאים: ${topics}` : ""), '<w:color w:val="5C6B66"/>'))
-    + dxP(dxRun(`מה יש במסמך: ההרצאות של היום הזה בקורס "${courseK()}". לכל הרצאה: סיכום, הרגעים שסימנתי כחשובים בזמן ההרצאה (כדאי לתת להם עדיפות), שאלות ותשובות שעלו בהרצאה, ואחר כך כל ההרצאה לפי הסדר – כל שקף, ומתחתיו מה שהמרצה אמר בזמן שהשקף היה על המסך. הזמנים הם הזמן בהקלטה (שעות:דקות:שניות). התמלול אוטומטי ויכול להכיל טעויות.`, '<w:i/><w:iCs/>'));
+    + dxP(dxRun(whole ? `${days.length} ימים: מ-${heDate(days[0])} עד ${heDate(days[days.length - 1])}` : `${heDate(day)}` + (topics ? `  ·  נושאים: ${topics}` : ""), '<w:color w:val="5C6B66"/>'))
+    + dxP(dxRun(`מה יש במסמך: ${whole ? `כל ההרצאות בקורס "${courseK()}", יום אחרי יום` : `ההרצאות של היום הזה בקורס "${courseK()}"`}. לכל הרצאה: סיכום, הרגעים שסימנתי כחשובים בזמן ההרצאה (כדאי לתת להם עדיפות), שאלות ותשובות שעלו בהרצאה, ואחר כך כל ההרצאה לפי הסדר – כל שקף, ומתחתיו מה שהמרצה אמר בזמן שהשקף היה על המסך. הזמנים הם הזמן בהקלטה (שעות:דקות:שניות). התמלול אוטומטי ויכול להכיל טעויות.`, '<w:i/><w:iCs/>'));
   let nSlides = 0, nLines = 0;
+  for (const d of days) {
+  const recs = {}; for (const f of files) if (f.day === d) (recs[f.key] ||= []).push(f);
+  if (whole) { const tp = ls.get("dayTitles", {})[d] || ""; b += dxP(dxRun(`${labelOf(d)} – ${heDate(d)}`), "Heading1") + (tp ? dxP(dxRun("נושאים: " + tp, '<w:color w:val="5C6B66"/>')) : "") }
   for (const key of Object.keys(recs).sort()) {
     const list = recs[key], pick = t => list.filter(f => f.type === t).sort((x, y) => x.name.localeCompare(y.name));
     const summs = pick("סיכום"), summ = summs.find(f => /מאוחד/.test(f.name)) || summs[0];
@@ -4047,25 +4052,25 @@ async function nbDocx(day, files){   // everything of one day (all its recording
     const clips = pick("סרטון").map(f => ({at: hms2ms(clipAt(f.name) || "0:0:0"), clip: true})).filter(c => c.at > 0);
     if (!tr.length && !slides.length && !sumLines.join("").trim() && !stars && !qa) continue;
     const title = recTitle(key), tm = key.split(" ")[1] || "";
-    b += dxP(dxRun(`הרצאה שהתחילה ב-${tm.slice(0, 2)}:${tm.slice(2, 4)}` + (title ? ` – ${title}` : "")), "Heading1");
+    b += dxP(dxRun(`הרצאה שהתחילה ב-${tm.slice(0, 2)}:${tm.slice(2, 4)}` + (title ? ` – ${title}` : "")), H(1));
     const sumBody = sumLines.join("\n").trim();
     if (sumBody && !/^\(אין נקודות\)$/.test(sumBody)) {
-      b += dxP(dxRun("סיכום"), "Heading2");
+      b += dxP(dxRun("סיכום"), H(2));
       for (const l of sumLines) { const t = l.trim(); if (!t) continue;
-        b += t.startsWith("## ") ? dxP(dxRuns(t.slice(3)), "Heading3") : dxP(dxRuns(t.replace(/^[•\-*]\s*/, "• "))) }
+        b += t.startsWith("## ") ? dxP(dxRuns(t.slice(3)), H(3)) : dxP(dxRuns(t.replace(/^[•\-*]\s*/, "• "))) }
     }
-    if (stars) { b += dxP(dxRun("⭐ רגעים שסימנתי כחשובים"), "Heading2"); for (const l of stars.split("\n")) if (l.trim()) b += dxP(dxRuns(l.trim())) }
-    if (qa) { b += dxP(dxRun("❓ שאלות ותשובות מההרצאה"), "Heading2"); for (const l of qa.split("\n")) if (l.trim()) b += dxP(dxRuns(l.trim())) }
+    if (stars) { b += dxP(dxRun("⭐ רגעים שסימנתי כחשובים"), H(2)); for (const l of stars.split("\n")) if (l.trim()) b += dxP(dxRuns(l.trim())) }
+    if (qa) { b += dxP(dxRun("❓ שאלות ותשובות מההרצאה"), H(2)); for (const l of qa.split("\n")) if (l.trim()) b += dxP(dxRuns(l.trim())) }
     if (tr.length || slides.length) {
-      b += dxP(dxRun(slides.length ? "ההרצאה לפי השקפים – מה נאמר בזמן כל שקף" : "התמלול המלא"), "Heading2");
+      b += dxP(dxRun(slides.length ? "ההרצאה לפי השקפים – מה נאמר בזמן כל שקף" : "התמלול המלא"), H(2));
       const said = (from, to) => { let out = ""; for (const l of tr) if (l.at >= from && l.at < to) { out += dxP(dxRun(fmt(l.at) + "  ", TIME_RPR) + dxRuns(l.text)); nLines++ }
         for (const c of clips) if (c.at >= from && c.at < to) out += dxP(dxRun(`🎬 ב-${fmt(c.at)} הוצג סרטון בהרצאה.`, '<w:i/><w:iCs/><w:color w:val="5C6B66"/>'));
         return out };
-      if (slides.length && slides[0].at > 0) { const pre = said(0, slides[0].at); if (pre) b += dxP(dxRun("לפני השקף הראשון"), "Heading3") + pre }
+      if (slides.length && slides[0].at > 0) { const pre = said(0, slides[0].at); if (pre) b += dxP(dxRun("לפני השקף הראשון"), H(3)) + pre }
       if (!slides.length) b += said(0, Infinity);
       for (let i = 0; i < slides.length; i++) {
         const s = slides[i], next = slides[i + 1] ? slides[i + 1].at : Infinity; nSlides++;
-        b += dxP(dxRun(`שקף ${i + 1}  ·  הוצג ב-${fmt(s.at)}`), "Heading3");
+        b += dxP(dxRun(`שקף ${i + 1}  ·  הוצג ב-${fmt(s.at)}`), H(3));
         try { const j = await dxJpeg(s.img || s.blob), id = media.length + 1, cx = 5900000, cy = Math.round(cx * j.h / j.w);
           media.push(j.data);
           b += `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:keepNext/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="slide${id}" descr="${xEsc(`שקף ${i + 1} שהוצג ב-${fmt(s.at)}`)}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="slide${id}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
@@ -4073,6 +4078,7 @@ async function nbDocx(day, files){   // everything of one day (all its recording
         const t = said(s.at, next); b += t || dxP(dxRun("(לא נאמר כלום בזמן השקף הזה, או שאין תמלול)", '<w:color w:val="8A8F8C"/>'));
       }
     }
+  }
   }
   const enc = new TextEncoder(), x = s => enc.encode(s);
   const rels = media.map((_, i) => `<Relationship Id="rImg${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/slide${i + 1}.jpg"/>`).join("");
@@ -4084,13 +4090,13 @@ async function nbDocx(day, files){   // everything of one day (all its recording
     {name: "word/document.xml", data: x(dxDoc(b))},
     ...media.map((d, i) => ({name: `word/media/slide${i + 1}.jpg`, data: d}))
   ], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-  const name = `ל-NotebookLM – ${courseK()} – ${dayLabel} – ${day}.docx`.replace(/[\\/:*?"<>|]/g, "-");
+  const name = `ל-NotebookLM – ${courseK()} – ${dayLabel} – ${day || days[days.length - 1]}.docx`.replace(/[\\/:*?"<>|]/g, "-");
   return {blob, name, nSlides, nLines};
 }
 async function txtOf(f){ return f ? (await f.blob.text()).replace(/^﻿/, "").replace(/\r/g, "") : "" }
 async function makeNbFile(day, btn){   // builds the file, saves it, and shows what to do next
-  const files = (histFiles || []).filter(f => f.day === day);
-  if (!files.some(f => /סיכום|תצוגה|חשוב|שאלות/.test(f.type))) return toast("אין עדיין סיכום, תמלול או שקפים ליום הזה", true);
+  const files = (histFiles || []).filter(f => !day || f.day === day);
+  if (!files.some(f => /סיכום|תצוגה|חשוב|שאלות/.test(f.type))) return toast(day ? "אין עדיין סיכום, תמלול או שקפים ליום הזה" : "אין עדיין סיכומים, תמלולים או שקפים בקורס", true);
   const old = btn && btn.innerHTML; if (btn) { btn.disabled = true; btn.textContent = "מכין את הקובץ…" }
   let r; try { r = await nbDocx(day, files) } catch(e) { toast("הכנת הקובץ לא הצליחה: " + e.message, true); return } finally { if (btn) { btn.disabled = false; btn.innerHTML = old } }
   let where = "downloads";
@@ -4099,14 +4105,14 @@ async function makeNbFile(day, btn){   // builds the file, saves it, and shows w
   const nb = currentNb(), m = el("div", "modal"), c = el("div", "card"); c.style.maxWidth = "460px";
   c.innerHTML = `<h2>${icon("notebook")} הקובץ ל-NotebookLM מוכן</h2>
     <p class="nbname">📄 קובץ Word: <bdi>${esc(r.name.replace(/\.docx$/, ""))}</bdi></p>
-    <p class="hint">בתוכו: הסיכום, הרגעים החשובים, השאלות והתשובות${r.nSlides ? `, ${r.nSlides} שקפים ומתחת לכל שקף מה שנאמר בזמן שהוא הוצג` : ", והתמלול המלא"}. הכל טקסט אמיתי, אז NotebookLM קורא כל מילה.</p>
+    <p class="hint">${day ? "" : "כל הימים שנשמרו, יום אחרי יום. "}בתוכו: הסיכום, הרגעים החשובים, השאלות והתשובות${r.nSlides ? `, ${r.nSlides} שקפים ומתחת לכל שקף מה שנאמר בזמן שהוא הוצג` : ", והתמלול המלא"}. הכל טקסט אמיתי, אז NotebookLM קורא כל מילה.</p>
     <ol class="nbsteps">${PHONE ? `<li>לוחצים "שתף" ובוחרים NotebookLM.</li><li>בוחרים את המחברת של הקורס.</li>`
       : `<li>${where === "folder" ? `הקובץ נשמר בתיקייה "${esc(dir.name)}".` : "הקובץ ירד לתיקיית ההורדות (הוא מופיע גם למעלה בחלון ההורדות של Chrome)."}</li><li>פותחים את המחברת, לוחצים "הוספת מקור" וגוררים את הקובץ פנימה.</li>`}
       <li>אין צורך להעלות גם את קבצי הסיכום והשקפים הנפרדים: הכל כבר בקובץ הזה, ונשאר מקום במחברת.</li></ol>`;
   const row = el("div", "row"); row.style.cssText = "justify-content:center;flex-wrap:wrap;gap:8px";
   if (PHONE) { const sh = el("button", "btn primary", "📤 שתף ל-NotebookLM"); sh.type = "button"; sh.onclick = () => shareFiles([{name: r.name, blob: r.blob}], sh); row.append(sh) }
   const go = el("button", "btn" + (PHONE ? "" : " primary"), nb ? `📒 פתח את "${nb.name}"` : "📒 פתח את NotebookLM"); go.type = "button";
-  go.onclick = () => { if (nb) { const s = ls.get("sent", {}); s[day] = nb.name; ls.set("sent", s); window.open(nb.url, "_blank", "noopener") } else window.open("https://notebooklm.google.com", "_blank", "noopener"); m.remove(); setTimeout(renderHistory, 1200) };
+  go.onclick = () => { if (nb) { const s = ls.get("sent", {}); if (day) s[day] = nb.name; ls.set("sent", s); window.open(nb.url, "_blank", "noopener") } else window.open("https://notebooklm.google.com", "_blank", "noopener"); m.remove(); setTimeout(renderHistory, 1200) };
   const again = el("button", "btn", "⬇ הורד שוב"); again.type = "button"; again.onclick = () => saveDownload(r.blob, r.name);
   const no = el("button", "btn", "סגור"); no.type = "button"; no.onclick = () => m.remove();
   row.append(go, again, no); c.append(row); m.appendChild(c); m.onclick = e => { if (e.target === m) m.remove() }; document.body.appendChild(m);
@@ -4233,6 +4239,7 @@ async function renderReady(){
 }
 document.querySelectorAll('input[name="src"], #optScreen').forEach(i => i.addEventListener("change", () => setTimeout(renderReady, 0)));
 setTimeout(renderReady, 300); setInterval(renderReady, 30000);
+$("nbAllBtn").onclick = () => makeNbFile(null, $("nbAllBtn"));
 $("selBtn").onclick = () => { const on = !document.body.classList.contains("selmode"); document.body.classList.toggle("selmode", on); $("selBtn").textContent = on ? "סיום בחירה" : "בחר";
   if (!on) document.querySelectorAll("#hist .pick").forEach(x => x.checked = false); updateMergeBar() };
 $("mergeNo").onclick = () => $("selBtn").click();
