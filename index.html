@@ -674,7 +674,7 @@ button.rd{cursor:pointer} button.rd:hover{border-color:var(--go)}
 </head>
 <body>
 <div class="wrap">
-<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 82</p>
+<p id="verTag" style="position:fixed;bottom:4px;left:8px;margin:0;font-size:.72rem;color:#9aa;z-index:1">גרסה 83</p>
   <header class="brand">
     <div class="logo" data-tip="בבוקר: התחל. בערב: סיים. הקבצים עולים ל-NotebookLM."><i data-i="mic"></i></div>
     <h1>הקלטת הרצאה</h1>
@@ -3755,14 +3755,20 @@ async function newPart(){
   rec.ondataavailable = e => { if (e.data && e.data.size) { lastChunk = Date.now(); add("chunks",{sid:id, blob:e.data}).catch(()=>{}) } };
   rec.start(SLICE_MS);
 }
-const SILENCE_MS = 5*60e3;
+const SILENCE_MS = 5*60e3; let deadSince = 0;
 function watch(){   // warns when the mic hears nothing for 5 minutes, or when recording has stopped by itself
   if (!rec || stopping || paused) return;
   const buf = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(buf);
   let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v-128));
   if (m > 3) lastLoud = Date.now();
+  /* a mic that Windows or the laptop blocked (the mute key, or the privacy setting) sends exact zeros and Chrome marks it muted.
+     A quiet room still has a little noise, so this is told apart from a pause and shown at once, not after 5 minutes. */
+  const mt = micStream && micStream.getAudioTracks()[0], micIn = mt && mt.readyState === "live" && recSrc !== "pc";
+  if (!micIn || m > 0) deadSince = 0; else if (!deadSince) deadSince = Date.now();
+  const dead = micIn && (mt.muted || (deadSince && Date.now() - deadSince > 15000));
   let p = "";
   if (rec.state !== "recording" || Date.now()-lastChunk > 30000) p = "ההקלטה נעצרה! לחץ סיים ואז התחל מחדש.";
+  else if (dead) p = "המיקרופון חסום במחשב, ולא נקלט שום קול. בדוק: 1. מקש השתקת המיקרופון במקלדת (לרוב יש עליו נורה). 2. ב-Windows: הגדרות, פרטיות ואבטחה, מיקרופון, שהגישה למיקרופון מופעלת וגם \"אפשר לאפליקציות שולחן עבודה לגשת\". ההקלטה ממשיכה, והקול יתחיל להיקלט ברגע שזה יסודר.";
   else if (Date.now()-lastLoud > SILENCE_MS) p = "המיקרופון לא קולט קול כבר 5 דקות. אם זו הפסקה, הכול בסדר. אם לא, בדוק שהמיקרופון מחובר ולא מושתק.";
   setAlarm(p);
 }
